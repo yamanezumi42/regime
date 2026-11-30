@@ -5,6 +5,8 @@ import { icon } from '../../icons/icons.js';
 import { mmss, hhmm, esc } from '../fmt.js';
 
 let timer = 0;
+let off = () => {};
+const DAY = 24 * 3600 * 1000;
 
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
@@ -22,6 +24,7 @@ export function mount(el, app) {
       <span class="home-ver-at">${esc(v.label || '')}</span>
       ${app.beta ? `<span class="home-beta">${icon('flask')}</span>` : ''}
       ${app.bad.size ? `<span class="home-bad">${icon('alert')}<b>${app.bad.size}</b></span>` : ''}
+      <span class="home-out" hidden>${icon('upload')}<b></b></span>
     </header>
     ${news ? `<ul class="home-news">${news}</ul>` : ''}
     <main class="home-cards">
@@ -46,6 +49,17 @@ export function mount(el, app) {
     n.textContent = hhmm(app.clock.now() + Number(/** @type {HTMLElement} */ (n).dataset.end) * 1000);
   });
   timer = setInterval(refresh, 15000);
+  // 未送信の件数（0 なら出さない）。24時間より古い溜めがあれば色を変える（§5-8）
+  const out = /** @type {HTMLElement} */ (el.querySelector('.home-out'));
+  const drawOut = () => {
+    const n = app.outbox.count();
+    const old = app.outbox.oldest();
+    out.hidden = n === 0;
+    /** @type {HTMLElement} */ (out.querySelector('b')).textContent = String(n);
+    out.classList.toggle('is-old', old != null && app.clock.now() - old > DAY);
+  };
+  drawOut();
+  off = app.bus.on('outbox', drawOut);
 }
 
-export function unmount() { clearInterval(timer); }
+export function unmount() { clearInterval(timer); off(); }

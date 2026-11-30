@@ -33,6 +33,12 @@ export function makeSession(deps) {
     }
   }
 
+  function mark(k) {
+    const ev = { t: clock.now(), k };
+    st.events.push(ev);
+    deps.bus?.emit('run.event', ev);
+  }
+
   const op = (fn) => (...a) => { if (st) handle(fn(st, ...a, clock.now())); };
 
   return {
@@ -66,8 +72,8 @@ export function makeSession(deps) {
     prev: op(R.prev),
     adjust: (sec) => { if (st) handle(R.adjust(st, sec, clock.now())); },
     quit: op(R.quit),
-    hidden() { if (st && !st.done) { st.events.push({ t: clock.now(), k: 'hidden' }); save(clock.now()); } },
-    shown() { if (st && !st.done) { st.events.push({ t: clock.now(), k: 'shown' }); } },
+    hidden() { if (st && !st.done) { mark('hidden'); save(clock.now()); } },
+    shown() { if (st && !st.done) mark('shown'); },
     view() {
       if (!st) return null;
       const now = clock.now();

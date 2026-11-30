@@ -1,0 +1,14 @@
+/* 子：入口の START 待ち。実行と同じく項目の色の全面（親の --c-cN を指す）。 */
+.start { position: fixed; inset: 0; background: var(--run-bg, var(--c-c1)); color: var(--c-on-item); display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 22px); }
+.start-top { display: flex; }
+.start-home { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-s); background: var(--c-shade); }
+.start-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+.start-name { margin: 0; font-size: clamp(32px, 10vw, 56px); line-height: 1.2; }
+.start-nums { display: flex; gap: 18px; align-items: center; font-family: var(--font-num); font-size: 24px; }
+.start-end { display: inline-flex; align-items: center; gap: 5px; }
+.start-end .ic { width: 22px; height: 22px; }
+.start-go { height: 96px; border-radius: var(--radius); background: var(--c-shade); display: flex; align-items: center; justify-content: center; gap: 12px;
+  font-size: 26px; font-weight: 700; letter-spacing: .1em; }
+.start-go .ic { width: 44px; height: 44px; }
+.start-go:active { filter: brightness(1.2); }

@@ -1,0 +1,8 @@
+/* 子：下のタブ（ホーム・設定）。ホームと設定の時だけ出す。親の変数を指すだけ。 */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: none; justify-content: center; gap: 8px;
+  padding: 6px 16px calc(env(safe-area-inset-bottom) + 6px); background: var(--c-surface); border-top: 1px solid var(--c-line); }
+#app[data-screen="home"] ~ .tabs, #app[data-screen="settings"] ~ .tabs { display: flex; }
+.tab { flex: 1; max-width: 200px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0;
+  color: var(--c-fg-dim); font-size: 11px; border-radius: var(--radius-s); text-decoration: none; }
+.tab .ic { width: 26px; height: 26px; }
+.tab[aria-current="page"] { color: var(--c-accent); }

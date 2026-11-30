@@ -1,5 +1,5 @@
 /* 子：ホーム。親の変数を指すだけ。 */
-.home { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+.home { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
 .home-ver { display: flex; align-items: center; gap: 8px; color: var(--c-fg-dim); font-size: 13px; min-height: 24px; }
 .home-ver-at { font-family: var(--font-num); letter-spacing: .02em; }
 .home-beta { color: var(--c-accent); display: inline-flex; }
@@ -20,3 +20,8 @@
   width: 92px; background: var(--card-band); color: var(--c-on-item); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
 .card-start .ic { width: 30px; height: 30px; }
 .card-start:active { filter: brightness(1.15); }
+.home-out { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--c-fg-dim); font-family: var(--font-num); }
+.home-out .ic { width: 18px; height: 18px; }
+.home-out.is-old { color: var(--c-warn); }
+.home-out[hidden] { display: none; }
+.home-bad + .home-out { margin-left: 8px; }
