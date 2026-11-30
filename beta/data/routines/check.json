@@ -6,19 +6,19 @@
   "color": "c9",
   "items": [
     {
-      "id": "k01",
-      "name": "準備",
-      "sec": 8,
-      "color": "c2",
-      "say": "準備",
-      "media": null
-    },
-    {
       "id": "k02",
       "name": "手を洗う",
       "sec": 7,
       "color": "c5",
       "say": "手を洗う",
+      "media": null
+    },
+    {
+      "id": "k01",
+      "name": "準備",
+      "sec": 8,
+      "color": "c2",
+      "say": "準備",
       "media": null
     },
     {
@@ -38,6 +38,13 @@
       "media": null
     }
   ],
+  "stamp": {
+    "order": {
+      "at": "2026-12-01T00:04:27.622+09:00",
+      "by": "wxm2fp",
+      "seq": 3
+    }
+  },
   "updatedAt": "2026-11-30T19:00:00+09:00",
   "updatedBy": "claude"
 }
