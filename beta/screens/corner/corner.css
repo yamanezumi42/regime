@@ -34,3 +34,6 @@
 .cn-ver { display: flex; align-items: center; gap: 8px; min-height: 40px; font-family: var(--font-num); color: var(--c-fg-dim); }
 .cn-ver .ic { width: 18px; height: 18px; color: var(--c-accent); }
 .cn-news-list { margin: 0; padding: 4px 0 6px 18px; font-size: 15px; line-height: 1.7; }
+/* 直す（4つ目）が出ている時は、角の幅を1つ分広げる */
+#app:has(.cn-tweak:not([hidden])) { --corner-w: 194px; }
+.cn-tweak[hidden] { display: none; }

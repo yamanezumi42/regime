@@ -54,6 +54,9 @@ export function mount(el, app) {
       ${(app.registry || []).map((p) => `
       <div class="set-row" data-tipname="${esc(partName(p.id))}" data-tip="${esc(partTip(p.id))}"><span class="set-name">${icon('link')}${esc(partName(p.id))}</span>
         <button class="set-sw" data-part="${esc(p.id)}" role="switch" aria-checked="${(s.parts || {})[p.id] ?? p.default}" aria-label="${esc(partName(p.id))}" data-tip="${esc(partTip(p.id))}"><i></i></button></div>`).join('')}
+      ${[{ id: 'tweak', default: true }].map((p) => `
+      <div class="set-row" data-tipname="${partName(p.id)}" data-tip="${partTip(p.id)}"><span class="set-name">${icon('pencil')}${partName(p.id)}</span>
+        <button class="set-sw" data-part="${p.id}" role="switch" aria-checked="${(s.parts || {})[p.id] ?? p.default}" aria-label="${partName(p.id)}" data-tip="${partTip(p.id)}"><i></i></button></div>`).join('')}
       <div class="set-row" data-tip="この端末で直して、まだ置き場へ送っていないルーティン・予定の数">
         <span class="set-name">${icon('folder')}直し</span>
         <b class="set-num" data-v="edits"></b>

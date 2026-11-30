@@ -139,6 +139,7 @@ async function boot() {
   audio.prefetch(voiceUrls(homeSteps));
   window.addEventListener('hashchange', show);
   app.sendNow();
+  app.tweakFlush();
   app.pubSync.flush();
   app.planSync.flush();
   app.pullPlan();
@@ -195,7 +196,9 @@ function wireRecords(store, clock) {
     app.history.add(ev, st.run, st.flow);
     if (ev.k === 'run_end') app.sendNow();
   });
-  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); };
+  // 直しモードの送り待ち（SPEC_直しモード §3-5）：溜めがある時だけ送る係を読む
+  app.tweakFlush = () => { if ((store.get('tweak.box') || []).length) import('./tweak/send.js').then((m) => m.flush(app)).catch(() => {}); };
+  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); app.tweakFlush(); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); });
   window.addEventListener('online', all);
 }

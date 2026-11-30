@@ -27,28 +27,28 @@ export function mount(el, app) {
     const tags = [...day.tags].map((t) => `<span class="home-tag ${day.carried.has(t) ? 'is-carried' : ''}">${esc(tagName(app, t))}</span>`).join('');
     el.innerHTML = `
   <div class="home">
-    <header class="home-ver">
-      ${app.beta ? `<span class="home-beta" aria-label="試し版" data-tip="今開いているのは試し版（本番とは別）">${icon('flask')}</span>` : ''}
-      ${app.bad.size ? `<span class="home-bad" aria-label="読めなかったルーティン" data-tip="中身が壊れていて読めなかったルーティンの数">${icon('alert')}<b>${app.bad.size}</b></span>` : ''}
-      <span class="home-out" aria-label="未送信の記録" data-tip="まだ置き場へ送っていない記録と直しの数" hidden>${icon('upload')}<b></b></span>
+    <header class="home-ver" data-ui="regime/home/head">
+      ${app.beta ? `<span class="home-beta" data-ui="regime/home/beta" aria-label="試し版" data-tip="今開いているのは試し版（本番とは別）">${icon('flask')}</span>` : ''}
+      ${app.bad.size ? `<span class="home-bad" data-ui="regime/home/bad" aria-label="読めなかったルーティン" data-tip="中身が壊れていて読めなかったルーティンの数">${icon('alert')}<b>${app.bad.size}</b></span>` : ''}
+      <span class="home-out" data-ui="regime/home/out" aria-label="未送信の記録" data-tip="まだ置き場へ送っていない記録と直しの数" hidden>${icon('upload')}<b></b></span>
     </header>
-    ${tags ? `<div class="home-tags">${tags}</div>` : ''}
-    <main class="home-cards">
+    ${tags ? `<div class="home-tags" data-ui="regime/home/tags">${tags}</div>` : ''}
+    <main class="home-cards" data-ui="regime/home/cards">
       ${cards.map((c) => `
-      <section class="card ${c.isShort ? 'is-short' : ''}" style="--card-band: var(--c-${esc(c.r.color || 'c1')})">
+      <section class="card ${c.isShort ? 'is-short' : ''}" style="--card-band: var(--c-${esc(c.r.color || 'c1')})" data-ui="regime/home/card" data-ui-key="${esc(c.r.id)}">
         <div class="card-band"></div>
         <div class="card-body">
           <div class="card-head">
-            <h2 class="card-name">${esc(c.r.name)}</h2>
-            <a class="card-more" href="#/edit/${esc(c.r.id)}" aria-label="編集" data-tip="この流れの中身を直す">${icon('dots')}</a>
+            <h2 class="card-name" data-ui="regime/home/name" data-ui-key="${esc(c.r.id)}">${esc(c.r.name)}</h2>
+            <a class="card-more" data-ui="regime/home/more" data-ui-key="${esc(c.r.id)}" href="#/edit/${esc(c.r.id)}" aria-label="編集" data-tip="この流れの中身を直す">${icon('dots')}</a>
           </div>
-          <div class="card-nums">
+          <div class="card-nums" data-ui="regime/home/nums" data-ui-key="${esc(c.r.id)}">
             <span class="card-total">${mmss(c.total)}</span>
             <span class="card-end">${icon('flag')}<b data-end="${c.total}">${hhmm(now + c.total * 1000)}</b></span>
-            ${c.showShort ? `<button class="card-short" data-short="${esc(c.r.id)}" aria-pressed="${c.isShort}" aria-label="短い版" data-tip="寝る時刻を越える時に出る。押すと短い版で始める">${icon('moon')}</button>` : ''}
+            ${c.showShort ? `<button class="card-short" data-ui="regime/home/short" data-ui-key="${esc(c.r.id)}" data-short="${esc(c.r.id)}" aria-pressed="${c.isShort}" aria-label="短い版" data-tip="寝る時刻を越える時に出る。押すと短い版で始める">${icon('moon')}</button>` : ''}
           </div>
         </div>
-        <button class="card-start" data-flow="${esc(c.r.id)}" aria-label="START" data-tip="この流れを始める">${icon('play')}<span>START</span></button>
+        <button class="card-start" data-ui="regime/home/start" data-ui-key="${esc(c.r.id)}" data-flow="${esc(c.r.id)}" aria-label="START" data-tip="この流れを始める">${icon('play')}<span>START</span></button>
       </section>`).join('')}
     </main>
   </div>`;
