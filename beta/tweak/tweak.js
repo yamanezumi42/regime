@@ -2,8 +2,11 @@
 // 直しモード 段1（SPEC_直しモード §1・§5 の段1）：覆い → 選ぶ（枠と番号・親・触る）→ メモ → 送る → やめる（捨てる／残す）。
 // 見せるだけ。本物の見た目・データは変えない。覆いの下の本物の画面は動いたまま（タイマー・音は止めない）。
 // 下書きは画面（#）ごとに store の 'tweak.draft' へ。1回の送り＝画面1つ（本人決定 2026-12-01 §6-8）。
+// 段2：選んだ部品を指で引いてずらす・四隅（同じ比）と辺（その辺だけ）で大きさ（move.js）。帯は選んだ部品と重なれば反対側へ。
 import { icon } from '../icons/icons.js';
 import { pickAt, parentOf, describe, findAgain, viewInfo } from './pick.js';
+import { moveOut, deltaText, moved, barSide } from '../core/tweak.js';
+import { show, hide, frames, nudge, wireDrag, plainRect } from './move.js';
 
 /** @type {any} */
 let st = null;
@@ -35,6 +38,12 @@ export function enter(app) {
         ${B('flip', 'flip', '上下', '帯を上の端か下の端へ寄せる')}
         ${B('exit', 'close', 'やめる', '直しモードを閉じる')}
       </div>
+      <div class="tw-nudge" hidden>
+        ${B('nl', 'back', '左へ', '選んだ部品を左へずらす')}${B('nu', 'aup', '上へ', '選んだ部品を上へずらす')}
+        ${B('nd', 'adown', '下へ', '選んだ部品を下へずらす')}${B('nr', 'arrow', '右へ', '選んだ部品を右へずらす')}
+        <button class="tw-b tw-step" data-tw="step" aria-label="刻み" data-tip="矢印1回でずらす量（1か4）">1</button>
+        ${B('reset', 'undo', '戻す', 'ずらした量と大きさを元に戻す')}
+      </div>
       <div class="tw-ask" hidden>
         ${B('drop', 'trash', '捨てる', '印とメモを捨てて閉じる')}
         ${B('keep', 'keep', '残す', '下書きとしてこの端末に残して閉じる')}
@@ -46,11 +55,14 @@ export function enter(app) {
       <textarea class="tw-memo" rows="4" aria-label="メモ"></textarea></div>`;
   root.classList.toggle('is-top', app.store.get('tweak.top') === true); // 帯の位置は前の時のまま
   document.body.appendChild(root);
-  st = { app, root, marks: [], cur: -1, memo: '', touch: false, hash: hashNow(), pop: null, timer: 0, busy: false };
+  st = { app, root, marks: [], cur: -1, memo: '', touch: false, hash: hashNow(), pop: null, timer: 0, busy: false, step: 1 };
   const q = (s) => /** @type {HTMLElement} */ (root.querySelector(s));
   st.q = q;
   loadDraft();
-  q('.tw-ov').addEventListener('click', (e) => { e.stopPropagation(); tap(e.clientX, e.clientY); });
+  const vi = viewInfo(app.settings);
+  st.safeTop = vi.safe.top;
+  st.safeBot = Math.max(0, vi.safe.bottom - vi.clipGap);
+  wireDrag(st, { tap, grab, draw });
   root.addEventListener('click', onBar);
   q('.tw-layer').addEventListener('click', (e) => {
     const n = /** @type {HTMLElement} */ (e.target).closest('[data-n]');
@@ -78,8 +90,18 @@ function tap(x, y) {
   if (!el) { st.cur = -1; draw(); return; }
   const i = st.marks.findIndex((m) => m.el === el);
   if (i >= 0) st.cur = i;
-  else { st.marks.push({ el, memo: '' }); st.cur = st.marks.length - 1; }
+  else { st.marks.push({ el, memo: '', mv: null }); st.cur = st.marks.length - 1; }
   draw();
+}
+
+const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+
+/** 引き始めの点：選んでいる部品の枠の中ならそれ、違えばその点の部品を選んで動かす */
+function grab(x, y) {
+  const m = st.marks[st.cur];
+  if (m?.el?.isConnected && inside({ x, y }, frames(m).r1)) return st.cur;
+  tap(x, y);
+  return st.cur;
 }
 
 function onBar(e) {
@@ -97,10 +119,11 @@ function onBar(e) {
     const m = st.marks[st.cur];
     if (!m) return;
     const p = parentOf(m.el);
-    if (p !== m.el && !st.marks.some((x) => x.el === p)) { m.el = p; draw(); }
+    if (p !== m.el && !st.marks.some((x) => x.el === p)) { hide(m); m.el = p; show(m); draw(); }
   } else if (a === 'memo') openPop(st.marks[st.cur] ? st.cur : 'all');
   else if (a === 'send') send();
-  else if (a === 'flip') st.app.store.set('tweak.top', st.root.classList.toggle('is-top'));
+  else if (nudge(st, a)) draw();
+  else if (a === 'flip') { st.app.store.set('tweak.top', st.app.store.get('tweak.top') !== true); draw(); }
   else if (a === 'exit') {
     closePop();
     if (!st.marks.length && !st.memo.trim()) { close(true); return; }
@@ -109,7 +132,7 @@ function onBar(e) {
   else if (a === 'drop') close(true);
   else if (a === 'keep') close(false);
   else if (a === 'unmark') {
-    if (typeof st.pop === 'number') { st.marks.splice(st.pop, 1); st.cur = -1; }
+    if (typeof st.pop === 'number') { hide(st.marks[st.pop] || {}); st.marks.splice(st.pop, 1); st.cur = -1; }
     else st.memo = '';
     closePop(); draw();
   } else if (a === 'popok') closePop();
@@ -134,22 +157,57 @@ function closePop() {
   st.q('.tw-pop').hidden = true;
 }
 
-/** 枠と番号の札を描き直す（流す・画面の中身が変わるのに合わせて） */
+const HANDLES = ['-1,-1', '0,-1', '1,-1', '1,0', '1,1', '0,1', '-1,1', '-1,0'];
+const box = (r) => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+
+/** 枠と番号の札を描き直す（流す・中身が変わる・指で引くのに合わせて）。動かした印は元の枠（点線）と差の数字 */
 function draw() {
   if (!st) return;
   const layer = st.q('.tw-layer');
   let html = '';
+  let curF = null;
   st.marks.forEach((m, i) => {
-    if (!m.el || !m.el.isConnected) m.el = findAgain(m.d || {}) || m.el;
+    if (!m.el || !m.el.isConnected) { m.el = findAgain(m.d || {}) || m.el; m.prev = null; if (m.el?.isConnected && m.mv) show(m); }
     if (!m.el || !m.el.isConnected) return;
-    const r = m.el.getBoundingClientRect();
+    const { r0, r1 } = frames(m);
     const cur = i === st.cur ? ' is-cur' : '';
-    html += `<div class="tw-frame${cur}" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"></div>
-      <button class="tw-lab${cur}${m.memo.trim() ? ' has-memo' : ''}" data-n="${i}" aria-label="${i + 1}" data-notip="1"
-        style="left:${Math.max(0, r.left)}px;top:${Math.max(0, r.top - 22)}px">${i + 1}</button>`;
+    if (cur) curF = [r0, r1];
+    const mv = moved(m.mv);
+    if (mv) html += `<div class="tw-from" style="${box(r0)}"></div>`;
+    html += `<div class="tw-frame${cur}" style="${box(r1)}"></div>`;
+    const lx = Math.max(0, r1.x + 20);
+    const ly = r1.y < 24 ? r1.y + r1.h + 2 : r1.y - 22;
+    html += `<button class="tw-lab${cur}${m.memo.trim() ? ' has-memo' : ''}" data-n="${i}" aria-label="${i + 1}" data-notip="1"
+        style="left:${lx}px;top:${ly}px">${i + 1}</button>`;
+    if (mv) html += `<b class="tw-num" style="left:${lx + 32}px;top:${ly}px">${esc(deltaText(m.mv))}</b>`;
+    if (cur && !st.touch) {
+      for (const h of HANDLES) {
+        const [hx, hy] = h.split(',').map(Number);
+        html += `<i class="tw-h${hx && hy ? ' is-c' : ''}" data-h="${h}"
+          style="left:${r1.x + (hx + 1) * r1.w / 2}px;top:${r1.y + (hy + 1) * r1.h / 2}px"></i>`;
+      }
+    }
   });
   if (layer.innerHTML !== html) layer.innerHTML = html;
   st.q('[data-tw="memo"]').classList.toggle('has-memo', !!st.memo.trim());
+  st.q('.tw-nudge').hidden = !curF || st.touch || !st.q('.tw-ask').hidden;
+  st.q('.tw-step').textContent = String(st.step);
+  placeBar(curF);
+}
+
+/** 帯の位置：好み（上下のボタン）の側。選んだ部品と重なる時だけ反対側へ。下は下のタブの上に置く（タブを隠さない） */
+function placeBar(curF) {
+  const bar = st.q('.tw-bar');
+  const bh = bar.offsetHeight;
+  const tr = plainRect(document.querySelector('nav.tabs'));
+  const floor = tr && tr.height > 0 && tr.top > innerHeight / 2 ? tr.top : innerHeight - st.safeBot;
+  const ys = { top: st.safeTop + 8, bottom: floor - 8 - bh };
+  const R = (y) => ({ x: 0, y, w: innerWidth, h: bh });
+  const pref = st.app.store.get('tweak.top') === true ? 'top' : 'bottom';
+  const side = curF ? barSide(pref, curF, { top: R(ys.top), bottom: R(ys.bottom) }) : pref;
+  st.root.classList.toggle('is-top', side === 'top');
+  bar.style.top = `${Math.round(ys[side])}px`;
+  bar.style.bottom = 'auto';
 }
 
 function drawBox(n) {
@@ -164,7 +222,7 @@ function toDraft() {
   return {
     marks: st.marks.filter((m) => m.el).map((m) => {
       const d = m.el.isConnected ? describe(m.el) : (m.d || {});
-      return { ui: d.ui, key: d.key, path: d.path, memo: m.memo };
+      return { ui: d.ui, key: d.key, path: d.path, memo: m.memo, mv: m.mv || null };
     }),
     memo: st.memo,
   };
@@ -181,7 +239,11 @@ function loadDraft() {
   st.marks = [];
   st.memo = d?.memo || '';
   st.cur = -1;
-  for (const m of d?.marks || []) st.marks.push({ el: findAgain(m), d: m, memo: m.memo || '' });
+  for (const m of d?.marks || []) {
+    const k = { el: findAgain(m), d: m, memo: m.memo || '', mv: m.mv || null };
+    st.marks.push(k);
+    if (k.mv) show(k);
+  }
 }
 
 /** 画面を移った：前の画面の印は下書きへ、移った先の下書きを出す */
@@ -189,6 +251,7 @@ function switchScreen() {
   const h = hashNow();
   if (h === st.hash) return;
   saveDraft(true);
+  st.marks.forEach(hide);
   closePop();
   st.hash = h;
   window.setTimeout(() => { if (st) { loadDraft(); draw(); } }, 60);
@@ -202,14 +265,18 @@ async function send() {
   const btn = st.q('.tw-send');
   btn.innerHTML = icon('spin', 'tw-spin');
   const app = st.app;
-  const marks = st.marks.filter((m) => m.el && m.el.isConnected).map((m) => ({ ...describe(m.el), memo: m.memo }));
+  st.marks.forEach(hide); // 送るのは元の位置と見た目（当てた物を外してから測る・写す）
+  const marks = st.marks.filter((m) => m.el && m.el.isConnected).map((m) => {
+    const d = describe(m.el);
+    return { ...d, ...moveOut(d.rect, m.mv), memo: m.memo };
+  });
   const screen = { hash: st.hash, name: document.getElementById('app')?.dataset.screen || '', part: 'regime' };
   const view = viewInfo(app.settings);
   const [{ makeSnap }, { sendTweak }] = await Promise.all([import('./snap.js'), import('./send.js')]);
   const r = await sendTweak(app, { screen, view, marks, memo: st.memo, snap: makeSnap() });
   if (!st) return;
   st.busy = false;
-  if (r.status === -9) { btn.innerHTML = icon('alert'); return; }
+  if (r.status === -9) { btn.innerHTML = icon('alert'); st.marks.forEach(show); return; }
   btn.innerHTML = r.sent ? icon('check') : icon('upload');
   st.marks = []; st.memo = '';
   saveDraft(false);
@@ -220,6 +287,7 @@ async function send() {
 export function close(drop = true) {
   if (!st) return;
   saveDraft(!drop);
+  st.marks.forEach(hide);
   window.removeEventListener('hashchange', st.onHash);
   window.removeEventListener('scroll', st.onScroll, true);
   window.removeEventListener('resize', st.onScroll);

@@ -1,6 +1,6 @@
 // @ts-check
 // 見本の指の動き：
-//  長押し → 上下で並べ替え（まとまりをまたいでよい）・左右で段を上げ下げ。
+//  長押し → 上下で並べ替え（まとまりをまたいでよい）・左右で段を上げ下げ。ほかの行は滑って場所を空ける。
 //  左へはじく → 右端に「編集」とごみ箱が出る。
 import { find, height, range, target, LV } from './tree.js';
 
@@ -8,10 +8,12 @@ const HOLD = 380;     // 長押しと見なす ms
 const SLOP = 8;       // これより動いたら長押しではない
 const STEP = 36;      // 横にこれだけずらすと1段
 const OPEN = 136;     // はじいて出る幅（編集＋ごみ箱）
+const IND = 22;       // 1段の字下げ（edit.css の --d × 22px と同じ）
+const SETTLE = 160;   // 指を離してから収まるまで ms
 
 /**
  * @param {HTMLElement} app
- * @param {{root:()=>any, rows:()=>any[], swiped:()=>string, setSwiped:(id:string)=>void, drop:(n:any, t:any, L:number)=>void}} api
+ * @param {{root:()=>any, rows:()=>any[], swiped:()=>string, off:()=>boolean, setSwiped:(id:string)=>void, drop:(n:any, t:any, L:number)=>void}} api
  */
 export function wireGestures(app, api) {
   /** @type {any} */
@@ -30,7 +32,7 @@ export function wireGestures(app, api) {
 
   app.addEventListener('pointerdown', (ev) => {
     const t = /** @type {HTMLElement} */ (ev.target);
-    if (g || t.closest('input, .mk-acts, .mk-ed')) return;
+    if (g || api.off() || t.closest('input, .mk-acts, .mk-ed')) return;
     const li = /** @type {HTMLElement | null} */ (t.closest('.mk-row'));
     if (!li) return;
     const id = li.dataset.id || '';
@@ -40,6 +42,8 @@ export function wireGestures(app, api) {
     if (!isRoot) g.timer = setTimeout(() => startDrag(), HOLD);
   });
 
+  // 持ち上げた行は指に吸い付き、ほかの行は滑って場所を空ける（iOS の並べ替えの動き）。
+  // 位置は持ち上げた時の並びで測り、動かすのは transform だけ（並びの計算をやり直さない）。
   function startDrag() {
     if (!g || g.mode !== 'wait') return;
     const hit = find(api.root(), g.id);
@@ -50,19 +54,21 @@ export function wireGestures(app, api) {
     const rows = api.rows();
     // 動かす行の中身（開いていれば）は隠す＝中身ごと動く
     const others = [];
+    let oi = 0;
     for (const el of all) {
       const r = rows[Number(el.dataset.row)];
-      if (r.n === hit.n) continue;
+      if (r.n === hit.n) { oi = others.length; continue; }
       if (r.path.includes(hit.n)) { el.style.display = 'none'; continue; }
-      others.push({ el, r });
+      others.push({ el, r, top: 0, h: 0, s: 0 });
     }
     for (const s of list.querySelectorAll('.mk-ed')) /** @type {HTMLElement} */ (s).style.display = 'none';
-    const mark = document.createElement('div');
-    mark.className = 'mk-mark';
-    list.appendChild(mark);
+    const lt = list.getBoundingClientRect().top;
+    for (const o of others) { const b = o.el.getBoundingClientRect(); o.top = b.top - lt; o.h = b.height; }
+    const lb = g.li.getBoundingClientRect();
     g.li.classList.add('is-drag');
-    Object.assign(g, { mode: 'drag', n: hit.n, h: height(hit.n), others, list, mark, top0: app.scrollTop, y: g.y0, x: g.x0, raf: 0 });
-    g.dot = g.li.querySelector('.mk-dot');
+    for (const o of others) o.el.classList.add('is-slide');
+    Object.assign(g, { mode: 'drag', n: hit.n, h: height(hit.n), lv0: hit.n.lv, others, oi, list, H: lb.height, T0: lb.top - lt,
+      line: g.li.querySelector('.mk-line'), dot: g.li.querySelector('.mk-dot'), y: g.y0, x: g.x0, raf: 0, ly0: g.y0 - lt });
     place();
     const loop = () => { if (!g || g.mode !== 'drag') return; autoScroll(); g.raf = requestAnimationFrame(loop); };
     g.raf = requestAnimationFrame(loop);
@@ -80,28 +86,29 @@ export function wireGestures(app, api) {
   }
 
   function place() {
-    const dy = g.y - g.y0 + (app.scrollTop - g.top0);
+    const ly = g.y - g.list.getBoundingClientRect().top;   // 指の位置（並びの中の座標）
+    const dy = ly - g.ly0;
     g.li.style.transform = `translateY(${dy}px)`;
+    // 持ち上げた行の真ん中が、ほかの行の真ん中を越えたら入れ替わる
+    const mid = g.T0 + dy + g.H / 2;
     let k = 0;
-    for (const o of g.others) {
-      const b = o.el.getBoundingClientRect();
-      if (g.y > b.top + b.height / 2) k++;
-    }
+    for (const o of g.others) if (mid > o.top + o.h / 2) k++;
+    g.others.forEach((o, j) => {
+      const s = j >= k && j < g.oi ? g.H : (j < k && j >= g.oi ? -g.H : 0);
+      if (s !== o.s) { o.s = s; o.el.style.transform = s ? `translateY(${s}px)` : ''; }
+    });
     const rows = g.others.map((o) => o.r);
     const rg = range(rows, k, g.h, g.n.lv);
     const dx = g.x - g.x0;
     const steps = dx > 0 ? Math.floor(dx / STEP) : -Math.floor(-dx / STEP);
     const L = Math.max(rg.lo, Math.min(rg.hi, rg.def + steps));
-    const t = target(api.root(), rows, k, L);
-    g.k = k; g.L = L; g.t = t;
-    g.li.style.setProperty('--d', String(L - 1));
+    g.k = k; g.L = L; g.t = target(api.root(), rows, k, L);
+    // 横：段の字下げの位置へ滑り、余りの分だけ指について行く
+    const rest = dx - (L - g.lv0) * IND;
+    g.lineX = (L - g.lv0) * IND + Math.max(-IND, Math.min(IND, rest * 0.35));
+    g.line.style.transform = `translateX(${g.lineX}px)`;
     if (g.dot) g.dot.className = `mk-dot lv${L}`;
     g.li.dataset.lv = LV[L];
-    const lr = g.list.getBoundingClientRect();
-    const y = t.mark < 0 ? (g.others[0] ? g.others[0].el.getBoundingClientRect().top : lr.top)
-      : g.others[t.mark].el.getBoundingClientRect().bottom;
-    g.mark.style.top = `${y - lr.top - 1}px`;
-    g.mark.style.setProperty('--d', String(L - 1));
   }
 
   window.addEventListener('pointermove', (ev) => {
@@ -141,8 +148,13 @@ export function wireGestures(app, api) {
     } else if (cur.mode === 'drag') {
       cancelAnimationFrame(cur.raf);
       swallowClick();
-      cur.mark.remove();
-      api.drop(cur.n, cancel ? null : cur.t, cur.L);
+      // 空いた所へ滑って収まってから並びを書き直す
+      const k = cur.k;
+      const top = k <= cur.oi ? (cur.others[k] ? cur.others[k].top : cur.T0) : cur.others[k - 1].top + cur.others[k - 1].h - cur.H;
+      cur.li.classList.add('is-settle');
+      cur.li.style.transform = `translateY(${cancel ? 0 : top - cur.T0}px)`;
+      cur.line.style.transform = cancel ? '' : `translateX(${(cur.L - cur.lv0) * IND}px)`;
+      setTimeout(() => api.drop(cur.n, cancel ? null : cur.t, cur.L), SETTLE);
     }
   };
   window.addEventListener('pointerup', (e) => end(e, false));

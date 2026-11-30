@@ -1,21 +1,24 @@
 // @ts-check
-// 編集画面の見本 2版目（触れる・保存しない）。夜の流れを本物のデータから読み、木の形で直す。
+// 編集画面の見本 3版目（触れる・保存しない）。夜の流れを本物のデータから読み、木の形で直す。
 // 直した物はこのページの中だけ。閉じれば元に戻る。
 import { icon } from '../icons/icons.js';
-import { LV, MAX, load, isGroup, total, mmss, flatten, find, makeNode, addTarget, moveTo } from './tree.js';
+import { LV, MAX, load, isGroup, total, mmss, flatten, find, makeNode, addAt, moveTo } from './tree.js';
 import { wireGestures } from './drag.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CHEV = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5.5 15.5 12 9 18.5 7.6 17.1 12.7 12 7.6 6.9z"/></svg>';
 
+// ＋で行を押した時の足し方：'same'＝押した行のすぐ下に同じ段／'inside'＝押した行の中に1つ下の段
+const ADD_MODE = 'same';
+
 const app = /** @type {HTMLElement} */ (document.getElementById('app'));
 const st = {
   root: /** @type {any} */ (null),
   rows: /** @type {any[]} */ ([]),
-  focus: '',      // 最後に開いたまとまり（上の＋の足し先）
+  pick: false,    // ＋を押して、足す所の行を選んでいる
   swiped: '',     // はじいて「編集」とごみ箱が出ている行
   edit: '',       // 名前と秒を直している行
-  edFocus: false, // 直す欄を開いた直後だけ文字の欄に入る
+  edScroll: false, // 直す欄を開いた直後だけ見える所へ寄せる（キーボードは名前の欄を押した時だけ）
   undo: /** @type {any} */ (null),
 };
 let undoTimer = 0;
@@ -40,9 +43,10 @@ function rowHtml(n, k, d, root) {
       <button class="mk-act" data-a="edit" data-id="${n.id}">編集</button>
       ${root ? '' : `<button class="mk-act is-del" data-a="del" data-id="${n.id}" aria-label="削除">${icon('trash')}</button>`}
     </div>`;
-  return `<li class="mk-row${root ? ' is-root' : ''}${k % 2 ? ' is-alt' : ''}${sw ? ' is-swiped' : ''}" data-row="${k}" data-id="${n.id}" style="--d:${d}">
+  const tag = root ? '<span class="mk-tag">見本</span>' : '';
+  return `<li class="mk-row${root ? ' is-root' : ''}${k % 2 ? ' is-alt' : ''}${sw ? ' is-swiped' : ''}${st.pick ? ' is-pick' : ''}" data-row="${k}" data-id="${n.id}" style="--d:${d}">
     ${acts}
-    <div class="mk-line">${tog}<span class="mk-dot lv${n.lv}"></span><span class="mk-name${grp || root ? ' is-grp' : ''}">${label(n)}</span>${time}</div>
+    <div class="mk-line">${tog}<span class="mk-dot lv${n.lv}"></span><span class="mk-name${grp || root ? ' is-grp' : ''}">${label(n)}</span>${tag}${time}</div>
   </li>${st.edit === n.id ? edHtml(n, d) : ''}`;
 }
 
@@ -63,18 +67,17 @@ function draw() {
   const root = st.root;
   app.innerHTML = `<div class="mk">
     <header class="mk-head">
-      <div class="mk-top"><button class="mk-add" data-a="add" aria-label="足す">${icon('plus')}</button><span class="mk-tag">見本</span></div>
       <ol class="mk-rootrow">${rowHtml(root, -1, 0, true)}</ol>
       <nav class="mk-crumb" id="crumb">${crumbHtml([root])}</nav>
     </header>
     <ol class="mk-list" id="list">${st.rows.map((r, k) => rowHtml(r.n, k, r.path.length - 1, false)).join('')}</ol>
+    <button class="mk-fab${st.pick ? ' is-pick' : ''}" data-a="${st.pick ? 'pickx' : 'add'}" aria-label="${st.pick ? 'やめる' : '足す'}">${icon(st.pick ? 'close' : 'plus')}</button>
     ${st.undo ? `<div class="mk-undo"><span>「${label(st.undo.n)}」を削除</span><button data-a="undo">元に戻す</button></div>` : ''}
   </div>`;
   app.scrollTop = top;
   const inp = /** @type {HTMLInputElement | null} */ (app.querySelector('.mk-in'));
-  if (inp && st.edFocus) {
-    st.edFocus = false;
-    inp.focus(); inp.select();
+  if (inp && st.edScroll) {
+    st.edScroll = false;
     inp.closest('.mk-ed')?.scrollIntoView({ block: 'nearest' });
   }
   crumb();
@@ -106,18 +109,19 @@ function act(a, el) {
     case 'tog':
       if (!hit) return;
       hit.n.open = !hit.n.open;
-      if (hit.n.open) st.focus = hit.n.id;
       break;
-    case 'edit': closeEdit(); st.edit = id; st.edFocus = true; st.swiped = ''; break;
+    case 'edit': closeEdit(); st.edit = id; st.edScroll = true; st.swiped = ''; break;
     case 'edok': closeEdit(); break;
     case 'step': if (hit) hit.n.sec = Math.max(1, hit.n.sec + Number(el.dataset.v)); break;
-    case 'add': {
-      closeEdit();
-      const t = addTarget(st.root, st.focus);
+    case 'add': closeEdit(); st.pick = true; st.swiped = ''; break;
+    case 'pickx': st.pick = false; break;
+    case 'pick': {
+      st.pick = false;
+      const t = addAt(st.root, id, ADD_MODE);
       const n = makeNode(t.p.lv + 1);
       t.p.kids.splice(t.at, 0, n);
       t.p.open = true;
-      st.edit = n.id; st.edFocus = true; st.swiped = '';
+      st.edit = n.id; st.edScroll = true;
       break;
     }
     case 'del': {
@@ -139,6 +143,11 @@ function act(a, el) {
 app.addEventListener('click', (ev) => {
   const t = /** @type {HTMLElement} */ (ev.target);
   const el = /** @type {HTMLElement | null} */ (t.closest('[data-a]'));
+  // 足す所を選んでいる時：行を押す＝その行に足す
+  if (st.pick) {
+    const li = /** @type {HTMLElement | null} */ (t.closest('.mk-row'));
+    if (li) { act('pick', li); return; }
+  }
   // はじいて開いている行は、ほかを押すと閉じるだけ
   if (st.swiped && !t.closest('.mk-acts')) { setSwiped(''); return; }
   if (!el) return;
@@ -174,6 +183,7 @@ wireGestures(app, {
   root: () => st.root,
   rows: () => st.rows,
   swiped: () => st.swiped,
+  off: () => st.pick,
   setSwiped,
   drop: (n, t, L) => {
     if (t && L >= 1 && L <= MAX) moveTo(st.root, n, t, L);
@@ -185,7 +195,7 @@ load('night').then((root) => {
   st.root = root;
   for (const n of root.kids) if (n.name === '風呂') {
     n.open = true;
-    for (const c of n.kids) if (c.name === 'シャンプー') { c.open = true; st.focus = c.id; }
+    for (const c of n.kids) if (c.name === 'シャンプー') c.open = true;
   }
   draw();
 }).catch((e) => { app.textContent = String(e && e.message || e); });

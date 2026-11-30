@@ -97,18 +97,17 @@ export function makeNode(lv) {
 }
 
 /**
- * 上の＋の足し先：最後に開いたまとまり（閉じていれば開いている祖先）の一番下。無ければ夜の一番上。
+ * ＋で行を押した時の足し先。
+ * 'same'＝押した行のすぐ下に同じ段（2026-12-01 04:53 本人）。'inside'＝押した行の中の一番下に1つ下の段（小分類なら同じ段）。
+ * 夜の行を押した時は、夜の一番上に大分類。
  * @returns {{p:Node, at:number}}
  */
-export function addTarget(root, focusId) {
-  const hit = focusId ? find(root, focusId) : null;
-  if (hit) {
-    const chain = [...hit.path, hit.n];
-    let g = root;
-    for (const c of chain) { if (c !== root && !c.open) break; g = c; }
-    if (g !== root && g.lv < MAX) return { p: g, at: g.kids.length };
-  }
-  return { p: root, at: 0 };
+export function addAt(root, id, mode = 'same') {
+  if (id === root.id) return { p: root, at: 0 };
+  const hit = find(root, id);
+  if (!hit) return { p: root, at: 0 };
+  if (mode === 'inside' && hit.n.lv < MAX) return { p: hit.n, at: hit.n.kids.length };
+  return { p: hit.p, at: hit.i + 1 };
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
