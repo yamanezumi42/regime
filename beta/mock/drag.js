@@ -1,15 +1,15 @@
 // @ts-check
 // 見本の指の動き：
 //  長押し → 上下で並べ替え（まとまりをまたいでよい）・左右で段を上げ下げ。ほかの行は滑って場所を空ける。
-//  左へはじく → 右端にごみ箱が出る。短く押す＝欄の開け閉め（edit.js）。
+//  左へはじく → 右端に鉛筆とごみ箱が出る（夜は鉛筆だけ）。短く押す＝時間の欄の開け閉め（edit.js）。
 import { find, height, range, target, LV } from './tree.js';
 
 const HOLD = 380;     // 長押しと見なす ms
 const SLOP = 8;       // これより動いたら長押しではない
 const STEP = 36;      // 横にこれだけずらすと1段
-const OPEN = 68;      // はじいて出る幅（ごみ箱）
 const IND = 22;       // 1段の字下げ（edit.css の --d × 22px と同じ）
-const SETTLE = 160;   // 指を離してから収まるまで ms
+const SETTLE = 150;   // 指を離してから収まるまで ms
+const LIFT = 'scale(1.03)'; // 持ち上げたカードの浮き
 
 /**
  * @param {HTMLElement} app
@@ -38,7 +38,7 @@ export function wireGestures(app, api) {
     const id = li.dataset.id || '';
     const isRoot = li.classList.contains('is-root');
     g = { mode: 'wait', id, li, isRoot, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, timer: 0,
-      base: api.swiped() === id ? -OPEN : 0 };
+      base: api.swiped() === id ? -openW(li) : 0 };
     if (!isRoot) g.timer = setTimeout(() => startDrag(), HOLD);
   });
 
@@ -106,9 +106,15 @@ export function wireGestures(app, api) {
     // 横：段の字下げの位置へ滑り、余りの分だけ指について行く
     const rest = dx - (L - g.lv0) * IND;
     g.lineX = (L - g.lv0) * IND + Math.max(-IND, Math.min(IND, rest * 0.35));
-    g.line.style.transform = `translateX(${g.lineX}px)`;
+    g.line.style.transform = `translateX(${g.lineX}px) ${LIFT}`;
     if (g.dot) g.dot.className = `mk-dot lv${L}`;
     g.li.dataset.lv = LV[L];
+  }
+
+  /** はじいて出る幅（鉛筆＋ごみ箱、夜は鉛筆だけ） */
+  function openW(li) {
+    const a = /** @type {HTMLElement | null} */ (li.querySelector('.mk-acts'));
+    return a ? a.offsetWidth + 4 : 0;
   }
 
   window.addEventListener('pointermove', (ev) => {
@@ -118,10 +124,10 @@ export function wireGestures(app, api) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
       clearTimeout(g.timer);
       const canSwipe = Math.abs(dx) > Math.abs(dy) && (dx < 0 || g.base < 0);
-      if (!canSwipe || g.isRoot) { g = null; return; }
+      if (!canSwipe) { g = null; return; }
       g.mode = 'swipe';
       g.line = g.li.querySelector('.mk-line');
-      g.max = OPEN;
+      g.max = openW(g.li);
       if (api.swiped() && api.swiped() !== g.id) api.setSwiped('');
     }
     if (g.mode === 'swipe') {
@@ -148,9 +154,9 @@ export function wireGestures(app, api) {
     } else if (cur.mode === 'drag') {
       cancelAnimationFrame(cur.raf);
       swallowClick();
-      // 空いた所へ滑って収まってから並びを書き直す
+      // 今の指の位置から、落ちる場所へまっすぐ短く滑って下りる（同じ所なら、ほぼその場で下りるだけ）
       const k = cur.k;
-      const top = k <= cur.oi ? (cur.others[k] ? cur.others[k].top : cur.T0) : cur.others[k - 1].top + cur.others[k - 1].h - cur.H;
+      const top = k < cur.oi ? cur.others[k].top : k > cur.oi ? cur.others[k - 1].top + cur.others[k - 1].h - cur.H : cur.T0;
       cur.li.classList.add('is-settle');
       cur.li.style.transform = `translateY(${cancel ? 0 : top - cur.T0}px)`;
       cur.line.style.transform = cancel ? '' : `translateX(${(cur.L - cur.lv0) * IND}px)`;

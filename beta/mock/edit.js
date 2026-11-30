@@ -1,5 +1,5 @@
 // @ts-check
-// 編集画面の見本 3版目（触れる・保存しない）。夜の流れを本物のデータから読み、木の形で直す。
+// 編集画面の見本 4版目（触れる・保存しない）。夜の流れを本物のデータから読み、木の形で直す。
 // 直した物はこのページの中だけ。閉じれば元に戻る。
 import { icon } from '../icons/icons.js';
 import { LV, MAX, load, isGroup, total, mmss, flatten, find, makeNode, addAt, moveTo } from './tree.js';
@@ -18,7 +18,8 @@ const st = {
   rows: /** @type {any[]} */ ([]),
   pick: false,    // ＋を押して、足す所の行を選んでいる
   swiped: '',     // はじいて「編集」とごみ箱が出ている行
-  edit: '',       // 名前と秒を直している行
+  edit: '',       // 下に欄を開いている行
+  kind: 'time',   // 開いている欄：'time'＝時間のダイヤル（短く押す）／'name'＝名前（はじいて鉛筆）
   edScroll: false, // 直す欄を開いた直後だけ見える所へ寄せる（キーボードは名前の欄を押した時だけ）
   undo: /** @type {any} */ (null),
 };
@@ -40,7 +41,8 @@ function rowHtml(n, k, d, root) {
     : '<span class="mk-tog"></span>';
   const time = `<span class="mk-sec${grp ? ' is-sum' : ''}">${mmss(total(n))}</span>`;
   const sw = st.swiped === n.id;
-  const acts = root ? '' : `<div class="mk-acts"><button class="mk-act is-del" data-a="del" data-id="${n.id}" aria-label="削除">${icon('trash')}</button></div>`;
+  const acts = `<div class="mk-acts"><button class="mk-act" data-a="name" data-id="${n.id}" aria-label="名前を直す">${icon('pencil')}</button>${
+    root ? '' : `<button class="mk-act is-del" data-a="del" data-id="${n.id}" aria-label="削除">${icon('trash')}</button>`}</div>`;
   const tag = root ? '<span class="mk-tag">見本</span>' : '';
   return `<li class="mk-row${root ? ' is-root' : ''}${k % 2 ? ' is-alt' : ''}${sw ? ' is-swiped' : ''}${st.pick ? ' is-pick' : ''}" data-row="${k}" data-id="${n.id}" style="--d:${d}">
     ${acts}
@@ -48,12 +50,12 @@ function rowHtml(n, k, d, root) {
   </li>${st.edit === n.id ? edHtml(n, d) : ''}`;
 }
 
-/** 行を押すと下に開く欄：名前と時間のダイヤル（分・秒）。まとまりは中の合計なので名前だけ */
+/** カードの下に開く欄：短く押す＝時間のダイヤル（分・秒）だけ／鉛筆＝名前だけ */
 function edHtml(n, d) {
-  return `<li class="mk-ed" data-ed="${n.id}" style="--d:${d}"><div class="mk-edin">
-    <input class="mk-in" data-in="${n.id}" value="${esc(n.name)}" placeholder="${LV[n.lv]}" enterkeyhint="done">
-    ${isGroup(n) ? '' : wheelHtml(n.id, n.sec)}
-  </div></li>`;
+  const body = st.kind === 'name'
+    ? `<input class="mk-in" data-in="${n.id}" value="${esc(n.name)}" placeholder="${LV[n.lv]}" enterkeyhint="done">`
+    : wheelHtml(n.id, n.sec);
+  return `<li class="mk-ed" data-ed="${n.id}" data-kind="${st.kind}" style="--d:${d}"><div class="mk-edin">${body}</div></li>`;
 }
 
 /** 書き直さずに、行の時間とまとまりの合計だけ出し直す */
@@ -80,10 +82,9 @@ function draw() {
   </div>`;
   app.scrollTop = top;
   mountWheels(app, (id, sec) => { const h = nodeOf(id); if (h) { h.n.sec = Math.max(1, sec); times(); } });
-  const inp = /** @type {HTMLInputElement | null} */ (app.querySelector('.mk-in'));
-  if (inp && st.edScroll) {
+  const ed = /** @type {HTMLElement | null} */ (app.querySelector('.mk-ed'));
+  if (ed && st.edScroll) {
     st.edScroll = false;
-    const ed = /** @type {HTMLElement} */ (inp.closest('.mk-ed'));
     slide(ed, true);
     setTimeout(() => ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), SLIDE);
   }
@@ -127,12 +128,16 @@ function act(a, el) {
       if (!hit) return;
       hit.n.open = !hit.n.open;
       break;
-    case 'row': {
-      // もう一度押す＝閉じる。ほかの行＝今の欄を閉じてその行で開く
+    case 'row':
+    case 'name': {
+      // 短く押す＝時間（まとまりは開け閉め・夜は何もしない）／鉛筆＝名前。同じ物をもう一度＝閉じる
+      if (!hit) return;
+      const kind = a === 'name' ? 'name' : 'time';
+      if (kind === 'time' && isGroup(hit.n)) { if (hit.p) { hit.n.open = !hit.n.open; break; } return; }
       const old = st.edit;
       const ed = old ? app.querySelector(`.mk-ed[data-ed="${old}"]`) : null;
-      if (old === id) { slide(/** @type {HTMLElement} */ (ed), false, () => { closeEdit(); draw(); }); return; }
-      closeEdit(); st.edit = id; st.edScroll = true;
+      if (old === id && (st.kind === kind || a === 'row')) { slide(/** @type {HTMLElement} */ (ed), false, () => { closeEdit(); draw(); }); return; }
+      closeEdit(); st.edit = id; st.kind = kind; st.edScroll = old !== id; st.swiped = '';
       break;
     }
     case 'add': closeEdit(); st.pick = true; st.swiped = ''; break;
@@ -143,7 +148,7 @@ function act(a, el) {
       const n = makeNode(t.p.lv + 1);
       t.p.kids.splice(t.at, 0, n);
       t.p.open = true;
-      st.edit = n.id; st.edScroll = true;
+      st.edit = n.id; st.kind = 'name'; st.edScroll = true;  // 足した行は名前の欄を開くだけ（キーボードは押した時）
       break;
     }
     case 'del': {
@@ -187,8 +192,11 @@ app.addEventListener('input', (ev) => {
 });
 app.addEventListener('keydown', (ev) => {
   const t = /** @type {HTMLInputElement} */ (ev.target);
-  // 打ち終わり＝キーボードを閉じるだけ（欄は行をもう一度押すまで開いたまま）
-  if (ev.key === 'Enter' && t.tagName === 'INPUT') t.blur();
+  // 打ち終わり＝キーボードと名前の欄を閉じる
+  if (ev.key === 'Enter' && t.classList && t.classList.contains('mk-in')) {
+    t.blur();
+    slide(/** @type {HTMLElement} */ (t.closest('.mk-ed')), false, () => { closeEdit(); draw(); });
+  }
 });
 app.addEventListener('scroll', crumb, { passive: true });
 

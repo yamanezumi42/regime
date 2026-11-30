@@ -1,4 +1,4 @@
-/* 編集画面の見本 3版目。親の変数を指すだけ。 */
+/* 編集画面の見本 4版目。親の変数を指すだけ。 */
 .mk { max-width: 560px; margin: 0 auto; padding: 0 12px calc(var(--safe-b) + 120px); }
 .mk-head { position: sticky; top: 0; z-index: 5; background: var(--c-bg); padding: 4px 0 8px; border-bottom: 1px solid var(--c-line); }
 .mk-tag { flex: none; margin-left: 8px; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--c-accent); color: var(--c-bg); font-weight: 700; }
@@ -8,30 +8,34 @@
 
 .mk-rootrow, .mk-list { list-style: none; margin: 0; padding: 0; position: relative; }
 .mk-list { margin-top: 8px; }
-.mk-row { position: relative; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.mk-line { position: relative; z-index: 1; display: flex; align-items: center; min-height: 60px; padding-left: calc(var(--d) * 22px);
-  background: var(--c-surface); transition: transform .18s ease, padding-left .16s cubic-bezier(.3, 1.5, .5, 1); }
+/* 行＝角の丸いカード。段の字下げはカードごと右へずらす。間と左右に余白 */
+.mk-row { position: relative; padding: 4px 4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mk-line { position: relative; z-index: 1; display: flex; align-items: center; min-height: 60px; margin-left: calc(var(--d) * 22px); padding-left: 4px;
+  border-radius: 14px; background: var(--c-surface); transition: transform .18s ease, box-shadow .16s; }
 .mk-row.is-alt .mk-line { background: var(--c-line); }
+.mk-row.is-root { padding: 4px 0; }
 .mk-row.is-root .mk-line { background: var(--c-bg); min-height: 56px; }
-.mk-row.is-swiped .mk-line { transform: translateX(-68px); }
-/* 並べ替え：持ち上げた行は指に吸い付く（遷移なし）・ほかの行は滑って場所を空ける・離すと空いた所へ滑って収まる */
+.mk-row.is-swiped .mk-line { transform: translateX(-132px); }
+.mk-row.is-root.is-swiped .mk-line { transform: translateX(-66px); }
+/* 並べ替え：持ち上げたカードは少し浮く（わずかに大きく・影・手前）・指に吸い付く。ほかのカードは滑って場所を空ける */
 .mk-row.is-slide { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
-.mk-row.is-drag { z-index: 3; overflow: visible; box-shadow: 0 10px 24px var(--c-shade); transition: none; }
-.mk-row.is-drag .mk-line { background: var(--c-surface); transition: transform .14s ease-out; }
-.mk-row.is-drag.is-settle { transition: transform .16s ease-out, box-shadow .16s; box-shadow: none; }
+.mk-row.is-drag { z-index: 3; transition: none; }
+.mk-row.is-drag .mk-line { box-shadow: 0 14px 30px var(--c-shade); transition: transform .14s ease-out, box-shadow .16s; }
+.mk-row.is-drag.is-settle { transition: transform .15s cubic-bezier(.2, .8, .2, 1); }
+.mk-row.is-drag.is-settle .mk-line { box-shadow: none; transition: transform .15s ease-out, box-shadow .15s; }
 
 .mk-tog { width: 30px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
 .mk-tog .ic { width: 20px; height: 20px; transition: transform .15s; }
 .mk-tog.is-open .ic { transform: rotate(90deg); }
-/* ＋を押した後：足す所の行を選ぶ（押せる印） */
-.mk-row.is-pick .mk-line { box-shadow: inset 0 0 0 1px var(--c-accent); }
-.mk-row.is-pick:active .mk-line { background: var(--c-accent); color: var(--c-bg); }
+/* ＋を押した後：カードを選ぶ（縁が丸く光る・押すと沈む） */
+.mk-row.is-pick .mk-line { box-shadow: 0 0 0 2px var(--c-accent); }
+.mk-row.is-pick:active .mk-line { transform: scale(.97); }
 
-/* 画面の下の中央に、流しても常にいる＋ */
-.mk-fab { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 20px); z-index: 8; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%;
+/* 右下に、流しても常にいる＋ */
+.mk-fab { position: fixed; right: 18px; bottom: calc(var(--safe-b) + 18px); z-index: 8; width: 54px; height: 54px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); box-shadow: 0 6px 18px var(--c-shade);
   transition: transform .12s; }
-.mk-fab .ic { width: 30px; height: 30px; }
+.mk-fab .ic { width: 26px; height: 26px; }
 .mk-fab:active { transform: scale(.92); }
 .mk-fab.is-pick { background: var(--c-surface); color: var(--c-fg); border: 2px solid var(--c-accent); }
 
@@ -47,32 +51,33 @@
 .mk-sec { flex: none; min-width: 64px; text-align: right; font-family: var(--font-num); font-size: 18px; padding: 0 10px 0 6px; color: var(--c-fg); }
 .mk-sec.is-sum { color: var(--c-fg-dim); font-size: 16px; }
 
-/* はじいて出る「編集」とごみ箱（行の下に隠れていて、行が左へずれると見える） */
-.mk-acts { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
-.mk-act { width: 68px; display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); font-size: 16px; font-weight: 700; }
+/* はじいて出る鉛筆とごみ箱（カードの下に隠れていて、カードが左へずれると見える） */
+.mk-acts { position: absolute; top: 4px; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.mk-act { width: 62px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); }
 .mk-act.is-del { background: var(--c-warn); color: var(--c-on-item); }
 .mk-act .ic { width: 24px; height: 24px; }
 
-/* 行を押すと下に開く欄：名前と秒（高さは edit.js が animate で滑らせる） */
-.mk-ed { overflow: hidden; margin-left: calc(var(--d) * 22px); }
-.mk-edin { display: flex; flex-direction: column; gap: 8px; padding: 10px 8px; background: var(--c-bg); border: 1px solid var(--c-accent); border-radius: 0 0 10px 10px; }
+/* カードの下に開く欄：短く押す＝時間のダイヤル／鉛筆＝名前（高さは edit.js が animate で滑らせる） */
+.mk-ed { overflow: hidden; padding: 0 4px; margin-left: calc(var(--d) * 22px); }
+.mk-edin { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 2px 0 6px; padding: 8px; background: var(--c-bg);
+  border: 1px solid var(--c-accent); border-radius: 14px; }
 .mk-in { font: inherit; color: var(--c-fg); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 8px;
   -webkit-user-select: text; user-select: text; }
 .mk-in { width: 100%; height: 46px; font-size: 20px; padding: 0 10px; }
-/* 時間のダイヤル：5目盛り見え、真ん中の帯が選んだ値。上下は薄く */
-.mk-wheel { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 200px; }
-.mk-wheel::before { content: ""; position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: 8px; background: var(--c-surface); pointer-events: none; }
-.mk-col { position: relative; width: 76px; height: 200px; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 80px 0; box-sizing: border-box;
+/* 時間のダイヤル：欄の真ん中。5目盛り見え、真ん中の帯が選んだ値。上下は薄く。列は広く（指で回しやすく） */
+.mk-wheel { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 240px; }
+.mk-wheel::before { content: ""; position: absolute; left: 8px; right: 8px; top: 96px; height: 48px; border-radius: 12px; background: var(--c-surface); pointer-events: none; }
+.mk-col { position: relative; width: 116px; height: 240px; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 96px 0; box-sizing: border-box;
   touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
   -webkit-mask-image: linear-gradient(transparent, var(--c-bg) 35%, var(--c-bg) 65%, transparent); mask-image: linear-gradient(transparent, var(--c-bg) 35%, var(--c-bg) 65%, transparent); }
 .mk-col::-webkit-scrollbar { display: none; }
-.mk-col div { height: 40px; line-height: 40px; text-align: center; scroll-snap-align: center; font-family: var(--font-num); font-size: 24px; color: var(--c-fg-dim); }
+.mk-col div { height: 48px; line-height: 48px; text-align: center; scroll-snap-align: center; font-family: var(--font-num); font-size: 28px; color: var(--c-fg-dim); }
 .mk-col div.is-on { color: var(--c-fg); font-weight: 700; }
-.mk-unit { position: relative; font-size: 15px; color: var(--c-fg-dim); width: 24px; }
+.mk-unit { position: relative; font-size: 15px; color: var(--c-fg-dim); width: 20px; margin-left: -6px; }
 .mk-hap { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .mk-in:focus { outline: none; border-color: var(--c-accent); }
 
-.mk-undo { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 100px); z-index: 9; display: flex; align-items: center; gap: 10px;
+.mk-undo { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 86px); z-index: 9; display: flex; align-items: center; gap: 10px;
   max-width: 536px; margin: 0 auto; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--c-surface); box-shadow: 0 6px 20px var(--c-shade); font-size: 15px; }
 .mk-undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-undo button { height: 38px; padding: 0 14px; border-radius: 8px; background: var(--c-accent); color: var(--c-bg); font-weight: 700; }

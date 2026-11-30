@@ -3,7 +3,7 @@
 // 1目盛りごとに「トントン」：iOS 18 以降の Safari の <input type="checkbox" switch> を切り替えた時の軽い振動を使う。
 // 効かない端末の代わりは onTick に音を渡せる作り（音は app/ports/audio.js 経由だけ。見本ではつながない）。
 
-export const ROW = 40;           // 1目盛りの高さ（edit.css の .mk-col div と同じ）
+export const ROW = 48;           // 1目盛りの高さ（edit.css の .mk-col div と同じ）
 const MAX_MIN = 99;
 
 const pad = (v) => String(v).padStart(2, '0');
