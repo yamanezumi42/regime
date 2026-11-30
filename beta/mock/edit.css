@@ -1,0 +1,62 @@
+/* 編集画面の見本。親の変数を指すだけ。 */
+.mk { max-width: 560px; margin: 0 auto; padding: 0 8px calc(var(--safe-b) + 90px); }
+.mk-head { position: sticky; top: 0; z-index: 5; background: var(--c-bg); padding: 8px 4px 8px 4px; border-bottom: 1px solid var(--c-line); }
+.mk-titlerow { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.mk-titlerow .mk-name, .mk-titlerow .mk-in { flex: 1; font-size: 24px; font-weight: 700; }
+.mk-tag { flex: none; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--c-accent); color: var(--c-bg); font-weight: 700; }
+.mk-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--c-fg-dim); min-height: 20px; }
+.mk-crumb span:last-child { color: var(--c-fg); font-weight: 700; }
+.mk-crumb i { font-style: normal; opacity: .6; }
+
+.mk-list { list-style: none; margin: 10px 0 0; padding: 0 0 0 30px; position: relative; }
+.mk-row { position: relative; background: var(--c-surface); }
+.mk-row.is-alt { background: var(--c-line); }
+.mk-row.is-drag { z-index: 3; box-shadow: 0 8px 22px var(--c-shade); opacity: .95; }
+.mk-line { display: flex; align-items: center; min-height: 56px; padding-left: calc(var(--d) * 18px); }
+.mk-tog { width: 34px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
+.mk-tog .ic { width: 20px; height: 20px; transition: transform .15s; }
+.mk-tog.is-open .ic { transform: rotate(90deg); }
+.mk-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 0; }
+.mk-lv { font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--c-fg-dim); color: var(--c-fg-dim); flex: none; }
+.mk-lv.lv1 { border-color: var(--c-accent); color: var(--c-accent); }
+.mk-lv.lv2 { border-color: var(--c-good); color: var(--c-good); }
+.mk-lv.lv3 { border-color: var(--c-c10); color: var(--c-fg); }
+.mk-name { max-width: 100%; text-align: left; font-size: 18px; line-height: 1.3; padding: 2px 0; word-break: break-all; }
+.mk-name.is-grp { font-weight: 700; }
+.mk-in { width: 100%; height: 36px; font: inherit; font-size: 18px; color: var(--c-fg); background: var(--c-bg); border: 1px solid var(--c-accent);
+  border-radius: 6px; padding: 0 8px; -webkit-user-select: text; user-select: text; }
+.mk-titlerow .mk-in { height: 44px; }
+.mk-sec, .mk-sum { flex: none; min-width: 58px; text-align: right; font-family: var(--font-num); font-size: 17px; padding: 0 6px; }
+.mk-sec { height: 40px; border-radius: 6px; color: var(--c-fg); }
+.mk-sec.is-on { background: var(--c-accent); color: var(--c-bg); }
+.mk-sum { color: var(--c-fg-dim); font-size: 15px; }
+.mk-del { width: 36px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
+.mk-del .ic { width: 20px; height: 20px; }
+.mk-grip { width: 38px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); touch-action: none; cursor: grab; }
+
+/* 行の間の「＋」：左の余白の、行の境目に置く */
+.mk-plus { position: absolute; left: -30px; top: -15px; width: 30px; height: 30px; z-index: 2; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
+.mk-plus .ic { width: 18px; height: 18px; border-radius: 50%; background: var(--c-surface); border: 1px solid var(--c-line); padding: 1px; }
+.mk-plus:active .ic { background: var(--c-accent); color: var(--c-bg); }
+.mk-end { position: relative; height: 24px; }
+
+.mk-step { display: flex; align-items: center; gap: 6px; padding: 8px 8px 10px; background: var(--c-bg); border: 1px solid var(--c-accent); border-radius: 0 0 8px 8px; }
+.mk-step button { flex: 1; height: 42px; border-radius: 8px; background: var(--c-line); font-family: var(--font-num); font-size: 16px; font-weight: 700; }
+.mk-step span { min-width: 64px; text-align: center; font-family: var(--font-num); font-size: 20px; }
+.mk-step .mk-ok { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); }
+
+.mk-add { display: flex; flex-direction: column; gap: 8px; padding: 10px 8px; margin: 4px 0; background: var(--c-bg); border: 1px dashed var(--c-accent); border-radius: 8px; }
+.mk-where, .mk-lvs { display: flex; flex-wrap: wrap; gap: 6px; }
+.mk-where button { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--c-line); font-size: 14px; color: var(--c-fg-dim); }
+.mk-where button.is-on { border-color: var(--c-fg); color: var(--c-fg); font-weight: 700; }
+.mk-lvs button { height: 42px; padding: 0 12px 0 8px; border-radius: 8px; background: var(--c-surface); display: inline-flex; align-items: center; gap: 4px; font-size: 16px; }
+.mk-lvs button .ic { width: 18px; height: 18px; }
+.mk-lvs button.is-act { background: var(--c-accent); color: var(--c-bg); font-weight: 700; }
+.mk-lvs .mk-x { margin-left: auto; width: 42px; padding: 0; justify-content: center; background: none; color: var(--c-fg-dim); }
+
+.mk-mark { position: absolute; left: calc(30px + var(--d, 0) * 18px); right: 0; height: 3px; background: var(--c-accent); border-radius: 2px; z-index: 4; pointer-events: none; }
+
+.mk-undo { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 16px); z-index: 9; display: flex; align-items: center; gap: 10px;
+  max-width: 536px; margin: 0 auto; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--c-surface); box-shadow: 0 6px 20px var(--c-shade); font-size: 15px; }
+.mk-undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-undo button { height: 38px; padding: 0 14px; border-radius: 8px; background: var(--c-accent); color: var(--c-bg); font-weight: 700; }
