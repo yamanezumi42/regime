@@ -7,8 +7,10 @@ import { mmss, esc, tagName, partName } from '../fmt.js';
 
 export const COLORS = Array.from({ length: 16 }, (_, i) => `c${i + 1}`);
 
+/** 色の丸。長押しの吹き出しは丸ごとではなく欄の名前で出す（丸に "c5" の名前を出さない） */
 export function swatches(cur, attr) {
-  return `<div class="ed-sw">${COLORS.map((c) => `<button class="ed-swc" style="--sw: var(--c-${c})" data-${attr}="${c}" aria-label="${c}" aria-pressed="${c === cur}"></button>`).join('')}</div>`;
+  const tip = attr === 'color' ? ' data-tipname="項目の色" data-tip="実行中の画面の、この項目の地の色"' : '';
+  return `<div class="ed-sw"${tip}>${COLORS.map((c) => `<button class="ed-swc" style="--sw: var(--c-${c})" data-${attr}="${c}" aria-pressed="${c === cur}"></button>`).join('')}</div>`;
 }
 
 export function stepper(attr, sec, key = '') {
@@ -47,7 +49,7 @@ export function row(app, r, e, open, inShort) {
         <span class="ed-name">${esc(name)}</span>
         <span class="ed-sub">${sub}${e.days ? `<em>${esc(tagName(app, e.days))}</em>` : ''}</span>
       </button>
-      <span class="ed-grip" aria-label="並べ替え">${icon('grip')}</span>
+      <span class="ed-grip" aria-label="並べ替え" data-tip="押したまま上下に動かすと、順番が変わる">${icon('grip')}</span>
     </div>
     ${open ? panel(app, r, e, k, inShort) : ''}
   </li>`;
@@ -56,9 +58,9 @@ export function row(app, r, e, open, inShort) {
 function panel(app, r, e, k, inShort) {
   const tools = `
     <div class="ed-tools">
-      <button class="ed-tool ${inShort ? 'is-on' : ''}" data-act="short" aria-label="短い版" aria-pressed="${inShort}">${icon('moon')}</button>
-      <button class="ed-tool" data-act="copy" aria-label="写す">${icon('copy')}</button>
-      <button class="ed-tool is-warn" data-act="del" aria-label="消す">${icon('trash')}</button>
+      <button class="ed-tool ${inShort ? 'is-on' : ''}" data-act="short" aria-label="短い版" data-tip="入にした行は、短い版（月の印）でも残る" aria-pressed="${inShort}">${icon('moon')}</button>
+      <button class="ed-tool" data-act="copy" aria-label="コピー" data-tip="この行を、ここかほかのルーティンへコピーする">${icon('copy')}</button>
+      <button class="ed-tool is-warn" data-act="del" aria-label="削除" data-tip="この行を消す">${icon('trash')}</button>
     </div>`;
   if (k === 'item') {
     const media = app.media?.files || [];
@@ -79,7 +81,7 @@ function panel(app, r, e, k, inShort) {
     const pre = `${e.routine}/`;
     return `<div class="ed-panel">
       <div class="ed-tools">
-        <a class="ed-tool" href="#/edit/${esc(e.routine)}" aria-label="開く">${icon('arrow')}</a>
+        <a class="ed-tool" href="#/edit/${esc(e.routine)}" aria-label="開く" data-tip="このルーティンの中身を直す画面へ">${icon('arrow')}</a>
       </div>
       <ol class="ed-over">
         ${leaves.map((s) => {
@@ -87,7 +89,7 @@ function panel(app, r, e, k, inShort) {
           const has = Number.isInteger(over[key]);
           return `<li class="${has ? 'is-set' : ''}"><span class="ed-oname">${esc(s.name)}</span>
             ${stepper('over', s.sec, key)}
-            ${has ? `<button class="ed-tool" data-reset="${esc(key)}" aria-label="戻す">${icon('undo')}</button>` : '<i class="ed-tool-gap"></i>'}</li>`;
+            ${has ? `<button class="ed-tool" data-reset="${esc(key)}" aria-label="戻す" data-tip="ここだけ変えた秒を、元の秒に戻す">${icon('undo')}</button>` : '<i class="ed-tool-gap"></i>'}</li>`;
         }).join('')}
       </ol>
       ${tools}
@@ -96,14 +98,14 @@ function panel(app, r, e, k, inShort) {
   return `<div class="ed-panel">${tools}</div>`;
 }
 
-/** 写す先を選ぶ欄（写す／使い回す） */
+/** コピー先を選ぶ欄（コピー／使い回す） */
 export function copyBox(app, e) {
   const k = entryKind(e);
   const ids = [...app.index.routines].filter((id) => app.raw[id]);
   return `<div class="ed-copy">
-    <select data-f="dest" aria-label="写す先">${ids.map((id) => `<option value="${esc(id)}">${esc(app.raw[id].name)}</option>`).join('')}</select>
-    <button class="ed-btn" data-copy="new">${k === 'routine' ? '丸ごと写す' : '写す'}</button>
-    ${k === 'routine' ? '<button class="ed-btn" data-copy="ref">使い回す</button>' : ''}
+    <select data-f="dest" aria-label="コピー先">${ids.map((id) => `<option value="${esc(id)}">${esc(app.raw[id].name)}</option>`).join('')}</select>
+    <button class="ed-btn" data-copy="new">${k === 'routine' ? '丸ごとコピー' : 'コピー'}</button>
+    ${k === 'routine' ? '<button class="ed-btn" data-copy="ref" data-tip="中身は同じ物を指す（片方を直すと両方に効く）">使い回す</button>' : ''}
   </div>`;
 }
 

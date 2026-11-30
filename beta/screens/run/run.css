@@ -1,13 +1,15 @@
 /* 子：実行。親の変数を指すだけ。--run-bg は項目の色（親の --c-cN を指す）。 */
 .run { position: absolute; inset: 0; background: var(--run-bg, var(--c-c1)); color: var(--c-on-item);
   display: flex; flex-direction: column; transition: background .35s ease;
-  padding: var(--top-pad) 18px calc(env(safe-area-inset-bottom) + 14px); }
-.run-top { display: flex; align-items: center; gap: 14px; min-height: 40px; padding-right: var(--corner-w); font-family: var(--font-num); font-size: 17px; opacity: .92; }
+  padding: var(--top-pad) 18px calc(var(--safe-b) + 14px); }
+.run-top { display: flex; align-items: center; gap: 14px; min-height: 40px; padding-right: calc(var(--corner-w) - 44px); font-family: var(--font-num); font-size: 17px; opacity: .92; }
 .run-end { display: inline-flex; align-items: center; gap: 5px; }
 .run-end .ic { width: 17px; height: 17px; }
 .run-delay { font-weight: 700; }
 .run-count { margin-left: auto; opacity: .8; font-size: 15px; }
-.run-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+/* 数字を画面の真ん中に置くため、下の操作の帯と釣り合う分だけ上を空ける（中身が大きい時は縮む） */
+.run-pad { flex: 0 1 190px; min-height: 0; }
+.run-main { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
 .run-left { font-family: var(--font-num); font-weight: 700; font-size: clamp(88px, 31vw, 200px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .run-name { font-size: clamp(26px, 8vw, 46px); font-weight: 700; line-height: 1.25; padding: 0 6px; word-break: keep-all; overflow-wrap: anywhere; }
 .run-paused { display: none; margin-top: 8px; opacity: .85; }
@@ -16,10 +18,9 @@
 .run.is-paused .run-left { opacity: .55; }
 .run-next { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 19px; opacity: .85; min-height: 30px; }
 .run-next .ic { width: 20px; height: 20px; }
-.run-ctl { display: none; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: var(--radius); background: var(--c-shade); }
-.run[data-open="1"] .run-ctl { display: flex; }
+.run-ctl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .run-row { display: flex; justify-content: space-around; align-items: center; gap: 8px; }
-.run-row button { flex: 1; min-width: 0; height: 56px; border-radius: var(--radius-s); display: flex; align-items: center; justify-content: center;
+.run-row button { flex: 1; min-width: 0; height: 56px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
   font-family: var(--font-num); font-size: 20px; font-weight: 700; }
 .run-row button:active { background: var(--c-shade); }
 .run-row .ic { width: 30px; height: 30px; }
@@ -36,4 +37,4 @@
 .run-media { max-width: min(80vw, 420px); max-height: 32vh; border-radius: var(--radius); object-fit: contain; margin-bottom: 8px; }
 .run-media[hidden] { display: none; }
 .run-adj { gap: 4px; }
-.run-adj button { font-size: 18px; }
+.run-adj button { height: 44px; font-size: 17px; font-weight: 600; opacity: .85; }

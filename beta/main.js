@@ -54,6 +54,7 @@ async function show() {
   if (scr === start && app.session.state && !app.session.state.done) { go('run'); return; }
   if (current) current.unmount();
   const el = /** @type {HTMLElement} */ (document.getElementById('app'));
+  const view = /** @type {HTMLElement} */ (document.getElementById('view'));
   if (current !== scr) { el.scrollTop = 0; window.scrollTo(0, 0); }
   current = scr;
   closeAll();
@@ -62,7 +63,7 @@ async function show() {
   document.querySelectorAll('.tab').forEach((t) => {
     if (t.getAttribute('href') === `#/${name}`) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
-  scr.mount(el, app);
+  scr.mount(view, app);
   if (scr === home) swSkipWaiting();
 }
 
@@ -121,6 +122,7 @@ async function boot() {
     saveSettings: () => store.set('settings', conf),
   });
   applyLook(conf);
+  fitScreen();
   app.sound = makeSound(app);
   mountCorner(/** @type {HTMLElement} */ (document.getElementById('corner')), app);
   wireTips();
@@ -196,6 +198,22 @@ function wireRecords(store, clock) {
   const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); });
   window.addEventListener('online', all);
+}
+
+/**
+ * iOS のホーム画面アプリで、窓が画面より短く下に描かれない帯が出る時（2026-12-01b 実機：下 47pt＝上の端の高さ分）、
+ * その高さを --clip-gap に入れる。下のタブ・実行の下の余白は env(safe-area-inset-bottom) からこの分を引く
+ */
+function fitScreen() {
+  const set = () => {
+    const nav = /** @type {any} */ (navigator);
+    const tall = window.innerHeight > window.innerWidth;
+    const gap = nav.standalone && tall ? Math.round(screen.height - window.innerHeight) : 0;
+    const r = document.documentElement.style;
+    if (gap > 0 && gap < 80) r.setProperty('--clip-gap', `${gap}px`); else r.removeProperty('--clip-gap');
+  };
+  set();
+  window.addEventListener('resize', set);
 }
 
 /** 見た目の設定（§4-2・§5-5）：親の値を、親に用意した選び肢の変数へ向け直すだけ。色の値は書かない */

@@ -3,7 +3,6 @@
 // 端末に残した記録（ports/history.js）から毎回計算する（core/stats.js）。見せ方は最小（§10-2 は見本で後に決める）。
 import { streak, daysDone, itemStats, flowStats } from '../../core/stats.js';
 import { flatten } from '../../core/flatten.js';
-import { icon } from '../../icons/icons.js';
 import { mmss, esc } from '../fmt.js';
 
 /** @param {HTMLElement} el @param {any} app */
@@ -31,14 +30,14 @@ export function mount(el, app) {
     <div class="stt-cards"></div>
     <section class="set-group">
       <table class="stt-t">
-        <thead><tr><th></th><th>回</th><th>${icon('check')}</th><th>平均</th><th>合計</th></tr></thead>
+        <thead><tr><th>流れ</th><th data-tip="始めた回数">回数</th><th data-tip="最後まで終えた回数">完了</th><th data-tip="1回にかかった時間の平均">平均</th><th data-tip="かけた時間の合計">合計</th></tr></thead>
         <tbody>${fl.map((f) => `<tr><td>${esc(flowName(f.flow))}</td><td>${f.n}</td><td>${f.done}</td>
           <td>${f.avg == null ? '' : mmss(f.avg)}</td><td>${mmss(f.total)}</td></tr>`).join('')}</tbody>
       </table>
     </section>
     <section class="set-group">
       <table class="stt-t">
-        <thead><tr><th></th><th>回</th><th>予定</th><th>平均</th><th>${icon('skip')}</th></tr></thead>
+        <thead><tr><th>項目</th><th data-tip="やった回数">回数</th><th data-tip="予定の時間">予定</th><th data-tip="実際にかかった時間の平均。予定より遅いと色が変わる">平均</th><th data-tip="飛ばした回数">飛ばし</th></tr></thead>
         <tbody>${it.map((x) => `<tr class="${x.avg != null && x.avg > x.plan ? 'is-late' : ''}"><td>${esc(names.get(x.addr) || x.addr.split('/').pop())}</td>
           <td>${x.n}</td><td>${mmss(x.plan)}</td><td>${x.avg == null ? '' : mmss(x.avg)}</td><td>${x.skip || ''}</td></tr>`).join('')}</tbody>
       </table>

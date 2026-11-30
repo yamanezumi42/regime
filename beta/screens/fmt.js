@@ -40,3 +40,15 @@ export function tagName(app, t) {
 const PART_NAMES = { tomorrow: '明日の予告', pomodoro: 'ポモドーロ', weather: '天気', reason: '中断の理由', health: '健康', train: '筋トレ', alarm: '時刻のきっかけ' };
 /** 部品の名前 */
 export function partName(id) { return PART_NAMES[id] || id; }
+
+const PART_TIPS = {
+  tomorrow: '流れの最後に、明日の曜日と予定（筋トレありなど）を読み上げる',
+  pomodoro: '勉強の流れで、集中と休憩を決まった分ずつ繰り返す',
+  weather: '朝の流れで、今日の最高気温と降水確率を読み上げる',
+  reason: '途中で終えた時に、理由を4つから選んで記録に残す',
+  health: '集計に、睡眠時間と歩数の7日分を出す（iPhone のショートカットが書く）',
+  train: '筋トレの日に、流れの中へ筋トレの1歩を入れる',
+  alarm: '決めた時刻に通知を出し、押すとその流れの START 待ちを開く',
+};
+/** 部品が何をするか（長押しの吹き出し） */
+export function partTip(id) { return PART_TIPS[id] || ''; }

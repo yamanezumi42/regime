@@ -68,7 +68,7 @@ export function mount(el, app) {
             <span class="pl-lname">${esc(x.name)}</span>
             ${x.depth === 1 && fl.length > 1 ? `<select data-move="${esc(x.addr)}" aria-label="移す">
               <option value=""></option>${fl.filter((g) => g.id !== f.id).map((g) => `<option value="${esc(g.id)}" ${mv && mv.to === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>` : ''}
-            <button class="pl-off" data-off="${esc(x.addr)}" aria-pressed="${off.has(x.addr)}" aria-label="外す">${icon('close')}</button>
+            <button class="pl-off" data-off="${esc(x.addr)}" aria-pressed="${off.has(x.addr)}" aria-label="外す" data-tip="その日だけ、この項目をやらない。もう一度押すと戻る">${icon('close')}</button>
           </li>`;
         }).join('')}</ol></section>`).join('')}
     </div>`;

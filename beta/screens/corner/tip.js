@@ -1,6 +1,8 @@
 // @ts-check
 // 長押しで名前の吹き出し（2026-12-01 本人の決まりの例外：アイコンの長押しの吹き出しは出す）。
-// aria-label を持つボタン・リンク・印が対象。長押しで動く物（data-hold・data-notip）と、つまみ（.ed-grip）・入力欄は除く。
+// aria-label を持つボタン・リンク・印と、data-tip を持つ欄（設定の欄・並べ替えのつまみ）が対象。
+// 吹き出しは名前（data-tipname か aria-label）＋何に使うか1行（data-tip）。2026-12-01b 本人「名前だけでは分からない」。
+// 長押しで動く物（data-hold・data-notip）と入力欄は除く。
 const MS = 500;
 
 export function wireTips() {
@@ -12,8 +14,10 @@ export function wireTips() {
   let bubble = null;
   const hide = () => { if (bubble) { bubble.remove(); bubble = null; } };
   const target = (e) => {
-    const n = /** @type {HTMLElement} */ (e.target).closest?.('[aria-label]');
-    if (!n || n.closest('[data-hold],[data-notip],.ed-grip') || /^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)) return null;
+    const tg = /** @type {HTMLElement} */ (e.target);
+    if (/^(INPUT|SELECT|TEXTAREA|OPTION)$/.test(tg.tagName || '')) return null;
+    const n = tg.closest?.('[data-tip],[aria-label]');
+    if (!n || n.closest('[data-hold],[data-notip]') || /^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)) return null;
     return /** @type {HTMLElement} */ (n);
   };
   document.addEventListener('pointerdown', (e) => {
@@ -27,7 +31,7 @@ export function wireTips() {
   document.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(t); }, true);
   ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => {
     clearTimeout(t);
-    if (bubble) window.setTimeout(hide, 1200);
+    if (bubble) { const b = bubble; window.setTimeout(() => { if (bubble === b) hide(); }, b.dataset.long ? 2600 : 1400); }
   }, true));
   // 吹き出しを出した長押しは、押した扱いにしない
   document.addEventListener('click', (e) => {
@@ -37,12 +41,21 @@ export function wireTips() {
 
   function show(n) {
     hide();
-    const label = n.getAttribute('aria-label') || '';
-    if (!label || !n.isConnected) return;
+    const label = n.dataset.tipname || n.getAttribute('aria-label') || n.querySelector('.set-name, .ed-mname')?.textContent?.trim() || '';
+    const desc = n.dataset.tip || '';
+    if (!(label || desc) || !n.isConnected) return;
     shown = Date.now();
     bubble = document.createElement('div');
     bubble.className = 'tip';
-    bubble.textContent = label;
+    const b1 = document.createElement('b');
+    b1.textContent = label;
+    if (label) bubble.appendChild(b1);
+    if (desc) {
+      const p = document.createElement('span');
+      p.textContent = desc;
+      bubble.appendChild(p);
+      bubble.dataset.long = '1';
+    }
     document.body.appendChild(bubble);
     const r = n.getBoundingClientRect();
     const b = bubble.getBoundingClientRect();

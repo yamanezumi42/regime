@@ -1,5 +1,5 @@
 // @ts-check
-// 実行（SPEC §4-1 の2）。項目の色の全面・残り時間・項目名・次の項目。触ると操作が出る。
+// 実行（SPEC §4-1 の2）。項目の色の全面・残り時間・項目名・次の項目。操作の帯は初めから出す（2026-12-01b 本人）。
 import { icon } from '../../icons/icons.js';
 import { leftText, hhmm, signed } from '../fmt.js';
 import { crossesBedtime } from '../../core/plan.js';
@@ -17,13 +17,14 @@ export function mount(el, app) {
   const ses = app.session;
   if (!ses.state) { app.go('home'); return; }
   el.innerHTML = `
-  <div class="run" data-open="0">
+  <div class="run">
     <div class="run-top">
       <span class="run-end">${icon('flag')}<b data-v="end"></b></span>
       <span class="run-delay" data-v="delay"></span>
-      <button class="run-short" data-a="short" aria-label="短い版へ" hidden>${icon('moon')}</button>
+      <button class="run-short" data-a="short" aria-label="短い版へ" data-tip="寝る時刻を越えそうな時に出る。押すと残りを短い版にする" hidden>${icon('moon')}</button>
       <span class="run-count" data-v="count"></span>
     </div>
+    <i class="run-pad"></i>
     <div class="run-main">
       <img class="run-media" alt="" hidden>
       <div class="run-left" data-v="left"></div>
@@ -34,13 +35,13 @@ export function mount(el, app) {
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
     <div class="run-ctl">
       <div class="run-row">
-        <button data-a="prev" aria-label="前の項目へ">${icon('prev')}</button>
-        <button data-a="toggle" class="run-big" aria-label="一時停止・再開">${icon('pause', 'i-pause')}${icon('play', 'i-play')}</button>
-        <button data-a="next" aria-label="次の項目へ">${icon('next')}</button>
-        <button data-a="skip" aria-label="飛ばす">${icon('skip')}</button>
+        <button data-a="prev" aria-label="前の項目へ" data-tip="1つ前の項目に戻る">${icon('prev')}</button>
+        <button data-a="toggle" class="run-big" aria-label="一時停止・再開" data-tip="時間を止める・続ける">${icon('pause', 'i-pause')}${icon('play', 'i-play')}</button>
+        <button data-a="next" aria-label="次の項目へ" data-tip="今の項目を終えて次へ">${icon('next')}</button>
+        <button data-a="skip" aria-label="飛ばす" data-tip="今の項目をやらずに次へ（飛ばしとして残る）">${icon('skip')}</button>
       </div>
       <div class="run-row run-adj">
-        ${ADJ.map((n) => `<button data-adj="${n}" aria-label="${n > 0 ? '+' : '−'}${Math.abs(n)}秒">${n > 0 ? '+' : '−'}${Math.abs(n)}</button>`).join('')}
+        ${ADJ.map((n) => `<button data-adj="${n}" aria-label="${n > 0 ? '+' : '−'}${Math.abs(n)}秒" data-tip="今の項目の残りを${Math.abs(n)}秒${n > 0 ? '増やす' : '減らす'}">${n > 0 ? '+' : '−'}${Math.abs(n)}</button>`).join('')}
       </div>
       <div class="run-row">
         <button data-a="quit" class="run-quit" data-hold="1" aria-label="終了（長押し）"><i class="run-hold"></i>${icon('stop')}</button>
@@ -109,11 +110,10 @@ export function mount(el, app) {
   const failed = (id) => { partEl.innerHTML = ''; ses.record({ part: id, ev: 'part_error' }); };
   offPart = () => { if (cur) { try { cur.mod.unmount?.(cur.slot, partEl); } catch { /* 外すだけ */ } } cur = null; };
 
-  // 触ると操作が出る・もう一度触ると消える
   root.addEventListener('click', (e) => {
     app.audio.unlock();
     const t = /** @type {HTMLElement} */ (e.target).closest('button');
-    if (!t) { root.dataset.open = root.dataset.open === '1' ? '0' : '1'; return; }
+    if (!t) return;
     const a = t.dataset.a;
     if (t.dataset.adj) ses.adjust(Number(t.dataset.adj));
     else if (a === 'toggle') (ses.view()?.paused ? ses.resume() : ses.pause());

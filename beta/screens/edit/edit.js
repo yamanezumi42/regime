@@ -1,6 +1,6 @@
 // @ts-check
 // 編集（SPEC §4-1 の4・§3-11）：#/edit/<流れ or ルーティンの id>。
-// 足す・消す・写す（丸ごと写す／使い回す）・つまみで並べ替え・秒±・名前・色・読み上げ文・絵・置いた場所ごとの秒・短い版。
+// 足す・削除・コピー（丸ごとコピー／使い回す）・つまみで並べ替え・秒±・名前・色・読み上げ文・絵・置いた場所ごとの秒・短い版。
 // 直すたびに core/edit.js で写しを作り、印（at・by・seq）を付けて app.saveRoutine へ（端末ですぐ効き、置き場へ送る）。
 import * as E from '../../core/edit.js';
 import { entryKind } from '../../core/schema.js';
@@ -31,20 +31,27 @@ export function mount(el, app) {
     const cur = r();
     const items = E.live(cur);
     const short = cur.short && Array.isArray(cur.short.items) ? new Set(cur.short.items) : null;
-    const top = el.scrollTop;
+    const sc = el.closest('#app') || el;
+    const top = sc.scrollTop;
     // 書き直しても、打っている欄のフォーカスは残す
     const act = /** @type {HTMLInputElement | null} */ (document.activeElement);
     const keep = act && el.contains(act) && act.dataset.f ? { f: act.dataset.f, row: rowId(act), pos: act.selectionStart } : null;
     el.innerHTML = `
     <div class="ed">
       <header class="ed-head">
-        <button class="ed-icon ed-back" data-a="back" aria-label="ホームへ戻る">${icon('back')}<span>ホーム</span></button>
+        <button class="ed-icon ed-back" data-a="back" aria-label="ホームへ戻る" data-tip="編集を閉じてホームへ（直した所はもう入っている）">${icon('back')}<span>ホーム</span></button>
         <input class="ed-title" data-f="rname" value="${esc(cur.name)}" aria-label="名前">
-        <a class="ed-icon" href="#/history/${esc(id)}" aria-label="版の履歴">${icon('history')}</a>
+        <a class="ed-icon" href="#/history/${esc(id)}" aria-label="版の履歴" data-tip="直した時ごとの中身を見る・前の版に戻す">${icon('history')}</a>
       </header>
       <div class="ed-meta">
-        ${swatches(cur.color || 'c1', 'rcolor')}
-        <button class="ed-tool ${cur.home ? 'is-on' : ''}" data-a="home" aria-pressed="${!!cur.home}" aria-label="ホーム">${icon('home')}</button>
+        <div class="ed-mrow" data-tip="入にすると、ホームにこのルーティンのカードが出て START で始められる">
+          <span class="ed-mname">${icon('home')}ホームに出す</span>
+          <button class="set-sw" data-a="home" role="switch" aria-checked="${!!cur.home}" aria-label="ホームに出す" data-tip="ホームのカードを出す・しまう"><i></i></button>
+        </div>
+        <div class="ed-mrow ed-mcol" data-tipname="カードの色" data-tip="ホームのカードの色。ほかのルーティンの中に入れた時の行の色にもなる">
+          <span class="ed-mname">カードの色</span>
+          ${swatches(cur.color || 'c1', 'rcolor')}
+        </div>
       </div>
       <ol class="ed-list">
         ${items.map((e) => row(app, cur, e, open === e.id, !short || short.has(e.id))
@@ -52,7 +59,7 @@ export function mount(el, app) {
       </ol>
       ${addBar(app, cur, addMode)}
     </div>`;
-    el.scrollTop = top;
+    sc.scrollTop = top;
     if (keep) {
       const sel = keep.row ? `li[data-id="${keep.row}"] [data-f="${keep.f}"]` : `[data-f="${keep.f}"]`;
       const n = /** @type {HTMLInputElement | null} */ (el.querySelector(sel));

@@ -28,8 +28,8 @@ function rowHtml(a, flows) {
     <div class="set-row alm-top">
       <input class="alm-at" type="time" value="${esc(a.at)}" aria-label="時刻">
       <select class="alm-flow" aria-label="流れ">${flows.map((f) => `<option value="${esc(f.id)}"${f.id === a.flow ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>
-      <button class="set-sw" data-f="on" role="switch" aria-checked="${!!a.on}" aria-label="入"><i></i></button>
-      <button class="set-btn" data-f="del" aria-label="消す">${icon('trash')}</button>
+      <button class="set-sw" data-f="on" role="switch" aria-checked="${!!a.on}" aria-label="入" data-tip="この時刻の通知を使う・休む"><i></i></button>
+      <button class="set-btn" data-f="del" aria-label="削除" data-tip="この時刻を一覧から消す">${icon('trash')}</button>
     </div>
     <div class="alm-days">${DAYS.map((d, i) => `<button class="alm-day" data-day="${i}" aria-pressed="${a.days.includes(i)}">${d}</button>`).join('')}</div>
   </div>`;
@@ -63,7 +63,7 @@ export default {
       el.innerHTML = `
         <div class="set-row"><span class="set-name">${icon('history')}時刻のきっかけ</span>
           <span class="set-st" data-v="ast"></span>
-          <button class="set-btn" data-f="add" aria-label="足す"${s.alarms.length >= MAX || !flows.length ? ' disabled' : ''}>${icon('plus')}</button></div>
+          <button class="set-btn" data-f="add" aria-label="足す" data-tip="通知を出す時刻を1つ足す"${s.alarms.length >= MAX || !flows.length ? ' disabled' : ''}>${icon('plus')}</button></div>
         ${s.alarms.map((a) => rowHtml(a, flows)).join('')}`;
     };
     const find = (t) => {

@@ -21,26 +21,26 @@ export function mountNotify(box, app) {
   const push = app.push;
   box.innerHTML = `
     <section class="set-group set-push" data-pkey="${push.hasKey() ? '1' : '0'}">
-      <div class="set-row">
+      <div class="set-row" data-tip="時刻のきっかけなどの通知を、この iPhone に届くようにする">
         <span class="set-name">${icon('bell')}通知</span>
         <span class="set-st" data-v="pst"></span>
-        <button class="set-sw" data-a="push" role="switch" aria-checked="${s.push === true}" aria-label="通知"><i></i></button>
+        <button class="set-sw" data-a="push" role="switch" aria-checked="${s.push === true}" aria-label="通知" data-tip="通知を受け取る・やめる"><i></i></button>
       </div>
-      <div class="set-row">
+      <div class="set-row" data-tip="通知を送る係（送り係）とやりとりするための合言葉">
         <span class="set-name">${icon('key')}合言葉</span>
       </div>
       <div class="set-row set-pkey-in">
         <input class="set-ptoken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉">
-        <button class="set-btn" data-a="psave" aria-label="保存">${icon('check')}</button>
+        <button class="set-btn" data-a="psave" aria-label="保存" data-tip="打った合言葉を、この端末にだけしまう">${icon('check')}</button>
       </div>
       <div class="set-row set-pkey-set">
         <span class="set-mask">••••••••••••</span>
-        <button class="set-btn" data-a="pclear" aria-label="消す">${icon('trash')}</button>
+        <button class="set-btn" data-a="pclear" aria-label="削除" data-tip="しまった合言葉をこの端末から消す">${icon('trash')}</button>
       </div>
-      <div class="set-row">
+      <div class="set-row" data-tipname="試しに送る" data-tip="通知が届くか、今すぐ1通送って確かめる">
         <span class="set-name">${icon('send')}</span>
         <span class="set-st" data-v="tst"></span>
-        <button class="set-btn" data-a="ptest" aria-label="試しに送る">${icon('send')}</button>
+        <button class="set-btn" data-a="ptest" aria-label="試しに送る" data-tip="通知が届くか、今すぐ1通送って確かめる">${icon('send')}</button>
       </div>
       <div class="set-slot" data-slot="settings.row"></div>
     </section>`;

@@ -1,11 +1,15 @@
 /* 子：編集。親の変数を指すだけ。 */
-.ed { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 12px calc(env(safe-area-inset-bottom) + 40px); }
+.ed { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 12px calc(var(--safe-b) + 40px); }
 .ed-head { display: flex; align-items: center; gap: 8px; padding-right: var(--corner-w); }
 .ed-icon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--c-fg); flex: none; }
 .ed-title { flex: 1; min-width: 0; height: 44px; font: inherit; font-size: 22px; font-weight: 700; color: var(--c-fg);
   background: transparent; border: 0; border-bottom: 1px solid var(--c-line); -webkit-user-select: text; user-select: text; }
-.ed-meta { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
-.ed-meta .ed-sw { flex: 1; }
+.ed-meta { display: flex; flex-direction: column; margin: 10px 0; padding: 2px 12px; background: var(--c-surface); border-radius: var(--radius-s); }
+.ed-mrow { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.ed-mrow + .ed-mrow { border-top: 1px solid var(--c-line); }
+.ed-mcol { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 0 12px; }
+.ed-mname { flex: 1; display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.ed-mname .ic { width: 20px; height: 20px; color: var(--c-fg-dim); }
 .ed-sw { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .ed-swc { aspect-ratio: 1; border-radius: 50%; background: var(--sw); }
 .ed-swc[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-fg); }
