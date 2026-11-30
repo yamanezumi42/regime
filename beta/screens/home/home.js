@@ -1,24 +1,33 @@
 // @ts-check
-// ホーム（SPEC §4-1 の1）。流れのカード：名前・合計時間・終わる時刻・START。
-import { flatten, totalSec } from '../../core/flatten.js';
+// ホーム（SPEC §4-1 の1）。流れのカード：名前・合計時間・終わる時刻・START・「…」（編集）。
+// 今日の予定（予定表の印）を上に出す。終わる時刻が寝る時刻を越える時は短い版の印（押すと短い版に切り替わる）。
+import { totalSec } from '../../core/flatten.js';
+import { crossesBedtime } from '../../core/plan.js';
 import { icon } from '../../icons/icons.js';
-import { mmss, hhmm, esc } from '../fmt.js';
+import { mmss, hhmm, esc, tagName } from '../fmt.js';
 
 let timer = 0;
-let off = () => {};
+let offs = [];
 const DAY = 24 * 3600 * 1000;
 
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
-  const flows = [...app.routines.values()].filter((r) => r.home);
-  const cards = flows.map((r) => {
-    let steps = [];
-    try { steps = flatten(app.routines, r.id); } catch { steps = []; }
-    return { r, steps, total: totalSec(steps) };
-  }).filter((c) => c.steps.length);
-  const v = app.version || {};
-  const news = (v.news || []).map((n) => `<li>${esc(n)}</li>`).join('');
-  el.innerHTML = `
+  const short = new Set();
+  const draw = () => {
+    const now = app.clock.now();
+    const day = app.planOf(app.today());
+    const flows = [...app.routines.values()].filter((r) => r.home);
+    const cards = flows.map((r) => {
+      const isShort = short.has(r.id);
+      const steps = app.stepsOf(r.id, { short: isShort });
+      const total = totalSec(steps);
+      const cross = crossesBedtime(now + total * 1000, now, app.schedule.bedtime);
+      return { r, steps, total, isShort, showShort: isShort || (cross && app.hasShort(r.id)) };
+    }).filter((c) => c.steps.length);
+    const v = app.version || {};
+    const news = (v.news || []).map((n) => `<li>${esc(n)}</li>`).join('');
+    const tags = [...day.tags].map((t) => `<span class="home-tag ${day.carried.has(t) ? 'is-carried' : ''}">${esc(tagName(app, t))}</span>`).join('');
+    el.innerHTML = `
   <div class="home">
     <header class="home-ver">
       <span class="home-ver-at">${esc(v.label || '')}</span>
@@ -27,39 +36,53 @@ export function mount(el, app) {
       <span class="home-out" hidden>${icon('upload')}<b></b></span>
     </header>
     ${news ? `<ul class="home-news">${news}</ul>` : ''}
+    ${tags ? `<div class="home-tags">${tags}</div>` : ''}
     <main class="home-cards">
       ${cards.map((c) => `
-      <section class="card" style="--card-band: var(--c-${esc(c.r.color || 'c1')})">
+      <section class="card ${c.isShort ? 'is-short' : ''}" style="--card-band: var(--c-${esc(c.r.color || 'c1')})">
         <div class="card-band"></div>
         <div class="card-body">
-          <h2 class="card-name">${esc(c.r.name)}</h2>
+          <div class="card-head">
+            <h2 class="card-name">${esc(c.r.name)}</h2>
+            <a class="card-more" href="#/edit/${esc(c.r.id)}" aria-label="編集">${icon('dots')}</a>
+          </div>
           <div class="card-nums">
             <span class="card-total">${mmss(c.total)}</span>
-            <span class="card-end">${icon('flag')}<b data-end="${c.total}">${hhmm(app.clock.now() + c.total * 1000)}</b></span>
+            <span class="card-end">${icon('flag')}<b data-end="${c.total}">${hhmm(now + c.total * 1000)}</b></span>
+            ${c.showShort ? `<button class="card-short" data-short="${esc(c.r.id)}" aria-pressed="${c.isShort}" aria-label="短い版">${icon('moon')}</button>` : ''}
           </div>
         </div>
         <button class="card-start" data-flow="${esc(c.r.id)}" aria-label="START">${icon('play')}<span>START</span></button>
       </section>`).join('')}
     </main>
   </div>`;
-  el.querySelectorAll('[data-flow]').forEach((b) => b.addEventListener('click', () => {
-    app.startFlow(/** @type {HTMLElement} */ (b).dataset.flow);
-  }));
+    el.querySelectorAll('[data-flow]').forEach((b) => b.addEventListener('click', () => {
+      const id = /** @type {HTMLElement} */ (b).dataset.flow || '';
+      app.startFlow(id, short.has(id));
+    }));
+    el.querySelectorAll('[data-short]').forEach((b) => b.addEventListener('click', () => {
+      const id = /** @type {HTMLElement} */ (b).dataset.short || '';
+      if (short.has(id)) short.delete(id); else short.add(id);
+      draw();
+    }));
+    drawOut();
+  };
   const refresh = () => el.querySelectorAll('[data-end]').forEach((n) => {
     n.textContent = hhmm(app.clock.now() + Number(/** @type {HTMLElement} */ (n).dataset.end) * 1000);
   });
-  timer = setInterval(refresh, 15000);
-  // 未送信の件数（0 なら出さない）。24時間より古い溜めがあれば色を変える（§5-8）
-  const out = /** @type {HTMLElement} */ (el.querySelector('.home-out'));
+  // 未送信の件数（記録＋直し。0 なら出さない）。24時間より古い溜めがあれば色を変える（§5-8）
   const drawOut = () => {
-    const n = app.outbox.count();
+    const out = /** @type {HTMLElement | null} */ (el.querySelector('.home-out'));
+    if (!out) return;
+    const n = app.outbox.count() + app.pubSync.dirtyCount() + app.planSync.dirtyCount();
     const old = app.outbox.oldest();
     out.hidden = n === 0;
     /** @type {HTMLElement} */ (out.querySelector('b')).textContent = String(n);
     out.classList.toggle('is-old', old != null && app.clock.now() - old > DAY);
   };
-  drawOut();
-  off = app.bus.on('outbox', drawOut);
+  draw();
+  timer = window.setInterval(refresh, 15000);
+  offs = [app.bus.on('outbox', drawOut), app.bus.on('sync', drawOut), app.bus.on('data', draw)];
 }
 
-export function unmount() { clearInterval(timer); off(); }
+export function unmount() { clearInterval(timer); offs.forEach((f) => f()); offs = []; }

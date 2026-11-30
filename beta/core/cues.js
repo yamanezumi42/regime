@@ -22,14 +22,19 @@ export function soundsFor(signals, now, opt = {}) {
     if (s.k === 'cue' && s.c === 'beep') {
       if (sfx) out.push({ names: ['sfx:pi'], drop: false });
     } else if (s.k === 'cue' && s.c === 'next') {
-      if (voice && s.say) out.push({ names: [`say:${NEXT_WORD}`, `say:${s.say}`], drop: true });
+      if (voice && s.say) out.push({ names: [`say:${NEXT_WORD}`, ...sayNames(s)], drop: true });
     } else if (s.k === 'cue' && s.c === 'name') {
-      if (voice && s.say) out.push({ names: [`say:${s.say}`], drop: true });
+      if (voice && s.say) out.push({ names: sayNames(s), drop: true });
     } else if (s.k === 'item_start' || s.k === 'run_end') {
       if (sfx && ponAt !== s.t) { out.push({ names: ['sfx:pon'], drop: false }); ponAt = s.t; }
     }
   }
   return out;
+}
+
+/** 読み上げの音の名前。決まった文を続けて鳴らす時は parts（例：明日は木曜＋筋トレあり） */
+function sayNames(s) {
+  return (Array.isArray(s.parts) && s.parts.length ? s.parts : [s.say]).map((x) => `say:${x}`);
 }
 
 /**

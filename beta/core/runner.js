@@ -6,16 +6,16 @@
 export const DEFAULT_CUES = { beeps: [3, 2, 1], nextAt: 6 };
 
 /** @param {any[]} steps flatten の結果 */
-export function start(steps, flow, run, now, cues = DEFAULT_CUES) {
+export function start(steps, flow, run, now, cues = DEFAULT_CUES, extra = {}) {
   if (!steps.length) throw new Error('empty');
   const total = steps.reduce((a, s) => a + s.sec, 0);
   const st = {
     run, flow, steps, cues, idx: 0, itemStartedAt: now, addSec: 0, pausedAt: null,
     pausedSec: 0, lastBeat: now, startedAt: now, plannedEnd: now + total * 1000,
-    fired: [], done: false, events: [],
+    fired: [], done: false, events: [], short: !!extra.short,
   };
   const out = [];
-  rec(st, out, { t: now, k: 'run_start', plan: total });
+  rec(st, out, { t: now, k: 'run_start', plan: total, ...(extra.short ? { short: true } : {}) });
   beginItem(st, out, now);
   return { st, out };
 }
@@ -31,8 +31,8 @@ function beginItem(st, out, t) {
   if (st.pausedAt != null) st.pausedAt = t;
   const s = cur(st);
   st.fired = allMarks(st).filter((m) => m * 1000 >= s.sec * 1000);
-  rec(st, out, { t, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec });
-  out.push({ t, k: 'cue', c: 'name', say: s.say });
+  rec(st, out, { t, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, ...(s.tag ? { tag: s.tag } : {}) });
+  out.push({ t, k: 'cue', c: 'name', say: s.say, ...(s.sayParts ? { parts: s.sayParts } : {}) });
 }
 
 function allMarks(st) { return [st.cues.nextAt, ...st.cues.beeps]; }
@@ -77,7 +77,8 @@ export function tick(st, now) {
       if (now < c) continue;
       st.fired.push(m);
       if (m === st.cues.nextAt && st.cues.beeps.includes(m) === false) {
-        if (hasNext) out.push({ t: c, k: 'cue', c: 'next', say: st.steps[st.idx + 1].say });
+        const nx = st.steps[st.idx + 1];
+        if (hasNext) out.push({ t: c, k: 'cue', c: 'next', say: nx.say, ...(nx.sayParts ? { parts: nx.sayParts } : {}) });
       } else {
         out.push({ t: c, k: 'cue', c: 'beep', n: m });
       }
@@ -183,4 +184,28 @@ export function summary(st) {
   const endEv = [...st.events].reverse().find((e) => e.k === 'run_end');
   return { rows, plan: startEv ? startEv.plan : 0,
     actual: startEv && endEv ? Math.round((endEv.t - startEv.t) / 1000) : null, how: endEv?.how };
+}
+
+/**
+ * 途中で短い版へ切り替える（§3-9・§6-4-4）。終わった分と今の項目はそのまま、残りを新しい列にする。
+ * 今の項目が短い版にもあれば、その秒にそろえる。記録に short を残す。
+ */
+export function switchSteps(st, steps, now) {
+  if (st.done) return [];
+  const pos = new Map(st.steps.map((s, i) => [s.addr, i]));
+  const curStep = cur(st);
+  const same = steps.find((s) => s.addr === curStep.addr);
+  const rest = steps.filter((s) => (pos.get(s.addr) ?? -1) > st.idx);
+  const oldPlan = curStep.sec + st.steps.slice(st.idx + 1).reduce((a, s) => a + s.sec, 0);
+  const head = st.steps.slice(0, st.idx + 1);
+  if (same) head[st.idx] = { ...curStep, sec: same.sec, planSec: same.planSec };
+  st.steps = [...head, ...rest];
+  const newPlan = cur(st).sec + rest.reduce((a, s) => a + s.sec, 0);
+  st.plannedEnd += (newPlan - oldPlan) * 1000;
+  st.short = true;
+  const left = remainingMs(st, now);
+  st.fired = st.fired.filter((m) => m * 1000 >= left);
+  const out = [];
+  rec(st, out, { t: now, k: 'short', plan: newPlan });
+  return out;
 }

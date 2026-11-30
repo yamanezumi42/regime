@@ -26,3 +26,12 @@
 .set-ver { font-family: var(--font-num); color: var(--c-fg-dim); }
 .set-beta { color: var(--c-accent); display: inline-flex; }
 .set-beta .ic { width: 18px; height: 18px; }
+.set-opts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.set-opt { height: 36px; padding: 0 10px; border-radius: var(--radius-s); background: var(--c-line); font-size: 15px; }
+.set-opt[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); }
+.set-col { flex-direction: column; align-items: stretch; padding: 10px 0; }
+.set-sw8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.set-swc { width: 32px; height: 32px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px var(--c-line); flex: none; }
+.set-sw8 .set-swc { width: auto; aspect-ratio: 1; height: auto; }
+.set-swc[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-fg); }
+.set-bgi { border-radius: var(--radius-s); }

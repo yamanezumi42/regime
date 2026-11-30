@@ -1,1 +1,3 @@
-[]
+[
+  { "id": "tomorrow", "slots": ["flow.step:tomorrow"], "ver": 2, "default": true }
+]

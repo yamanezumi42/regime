@@ -20,6 +20,21 @@ const P = {
   check: '<path d="M9.5 16.2 5 11.7l-1.4 1.4 5.9 5.9L20.4 8.1 19 6.7z"/>',
   sound: '<path d="M4 9h3.5L12 4.8v14.4L7.5 15H4z"/><path d="M15 8.3a5 5 0 0 1 0 7.4l-1.2-1.3a3.3 3.3 0 0 0 0-4.8zM17.6 5.5a9 9 0 0 1 0 13l-1.2-1.3a7.2 7.2 0 0 0 0-10.4z"/>',
   voice: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11h1.8a4.7 4.7 0 0 0 9.4 0h1.8a6.5 6.5 0 0 1-5.6 6.4V21h-1.8v-3.6A6.5 6.5 0 0 1 5.5 11z"/>',
+  calendar: '<path d="M7 2h2v2h6V2h2v2h3v17H4V4h3zm-1 7v10h12V9zm2 2h3v3H8z"/>',
+  chart: '<path d="M4 20h16v1.8H4z"/><rect x="5" y="11" width="3.2" height="7.5" rx=".6"/><rect x="10.4" y="6" width="3.2" height="12.5" rx=".6"/><rect x="15.8" y="13.5" width="3.2" height="5" rx=".6"/>',
+  dots: '<circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/>',
+  grip: '<rect x="4" y="6.2" width="16" height="2" rx="1"/><rect x="4" y="11" width="16" height="2" rx="1"/><rect x="4" y="15.8" width="16" height="2" rx="1"/>',
+  moon: '<path d="M14.5 3.2A8.8 8.8 0 1 0 20.8 15 7.2 7.2 0 0 1 14.5 3.2z"/>',
+  plus: '<path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/>',
+  minus: '<path d="M4 11h16v2H4z"/>',
+  copy: '<path d="M8 3h11v13h-2V5H8z"/><path d="M5 7h10v14H5zm2 2v10h6V9z" fill-rule="evenodd"/>',
+  link: '<path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0z"/><path d="M7.4 11.3 5.6 13a3.5 3.5 0 0 0 5 5l1.7-1.8 1.4 1.4-1.7 1.8a5.5 5.5 0 0 1-7.8-7.8l1.8-1.7zm9.2 1.4 1.8-1.7a3.5 3.5 0 0 0-5-5l-1.7 1.8-1.4-1.4 1.7-1.8a5.5 5.5 0 0 1 7.8 7.8l-1.8 1.7z"/>',
+  history: '<path d="M12 3a9 9 0 1 1-8.5 6h2.2A7 7 0 1 0 12 5a7 7 0 0 0-5 2.1L9 9H3V3l2.6 2.6A9 9 0 0 1 12 3z"/><path d="M11 7.5h2v4.1l3.2 1.9-1 1.7-4.2-2.5z"/>',
+  image: '<path d="M3 4h18v16H3zm2 2v9.5l4-4 3.5 3.5 2.5-2.5 4 4V6zm10.5 1.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z" fill-rule="evenodd"/>',
+  undo: '<path d="M9 5 3 10.5 9 16v-3.8h5a4.5 4.5 0 0 1 0 9h-2v2h2a6.5 6.5 0 0 0 0-13H9z"/>',
+  folder: '<path d="M3 5h7l2 2h9v12H3z"/>',
+  close: '<path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/>',
+  text: '<path d="M4 4h16v3.5h-2V6h-5v12h2v2H9v-2h2V6H6v1.5H4z"/>',
 };
 
 /** @param {keyof typeof P} name */

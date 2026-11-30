@@ -2,9 +2,13 @@
 // 設定（SPEC §4-1 の7・版1は最小）：効果音・読み上げ・音量・記録の置き場の鍵・送信・版。説明文は出さない。
 // 鍵は入れた後は伏せ字だけ出す。値そのものは画面に戻さない。
 import { icon } from '../../icons/icons.js';
-import { esc } from '../fmt.js';
+import { esc, partName } from '../fmt.js';
 
 let off = () => {};
+
+const FONTS = [['a', 'ゴシック'], ['b', '明朝'], ['c', '丸ゴシック']];
+const SIZES = [0.9, 1, 1.1, 1.25];
+const ACCENTS = Array.from({ length: 16 }, (_, i) => `c${i + 1}`);
 
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
@@ -46,6 +50,28 @@ export function mount(el, app) {
       </div>
     </section>
     <section class="set-group">
+      <div class="set-row"><span class="set-name">${icon('text')}文字</span>
+        <div class="set-opts">${FONTS.map(([k, n]) => `<button class="set-opt" style="font-family: var(--font-${k})" data-look="font" data-v="${k}" aria-pressed="${(s.font || 'a') === k}">${n}</button>`).join('')}</div></div>
+      <div class="set-row"><span class="set-name">大きさ</span>
+        <div class="set-opts">${SIZES.map((z) => `<button class="set-opt" data-look="size" data-v="${z}" aria-pressed="${(s.size || 1) === z}">${Math.round(z * 100)}</button>`).join('')}</div></div>
+      <div class="set-row set-col"><span class="set-name">色</span>
+        <div class="set-sw8">${ACCENTS.map((c) => `<button class="set-swc" style="--sw: var(--c-${c})" data-look="accent" data-v="${c}" aria-label="${c}" aria-pressed="${s.accent === c}"></button>`).join('')}</div></div>
+      <div class="set-row"><span class="set-name">背景</span>
+        <div class="set-opts">${[1, 2, 3, 4].map((n) => `<button class="set-swc set-bg" style="--sw: var(--c-bg-${n})" data-look="bg" data-v="${n}" aria-label="${n}" aria-pressed="${String(s.bg || 1) === String(n)}"></button>`).join('')}</div></div>
+      <div class="set-row"><span class="set-name">${icon('image')}</span>
+        <div class="set-opts">${[0, 1, 2, 3].map((n) => `<button class="set-swc set-bgi" style="--sw: ${n ? `var(--bg-${n}), ` : ''}var(--c-bg)" data-look="bgImage" data-v="${n}" aria-label="${n}" aria-pressed="${String(s.bgImage || 0) === String(n)}"></button>`).join('')}</div></div>
+    </section>
+    <section class="set-group">
+      ${(app.registry || []).map((p) => `
+      <div class="set-row"><span class="set-name">${icon('link')}${esc(partName(p.id))}</span>
+        <button class="set-sw" data-part="${esc(p.id)}" role="switch" aria-checked="${(s.parts || {})[p.id] ?? p.default}" aria-label="${esc(p.id)}"><i></i></button></div>`).join('')}
+      <div class="set-row">
+        <span class="set-name">${icon('folder')}直し</span>
+        <b class="set-num" data-v="edits"></b>
+        <span class="set-st" data-v="est"></span>
+      </div>
+    </section>
+    <section class="set-group">
       <div class="set-row">
         <span class="set-name">版</span>
         <span class="set-ver">${esc(app.version?.ver || '')}</span>
@@ -67,6 +93,23 @@ export function mount(el, app) {
     stEl.className = `set-st ${st >= 400 || st === 0 && app.outbox.last.at ? 'is-bad' : ''}`;
   }
 
+  el.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => {
+    const d = /** @type {HTMLElement} */ (b).dataset;
+    const k = d.look || '';
+    const v = k === 'size' ? Number(d.v) : d.v;
+    s[k] = (k === 'bgImage' && v === '0') || (k === 'accent' && s.accent === v) ? undefined : v;
+    if (s[k] === undefined) delete s[k];
+    app.saveSettings();
+    app.applyLook(s);
+    el.querySelectorAll(`[data-look="${k}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b && s[k] !== undefined)));
+  }));
+  el.querySelectorAll('[data-part]').forEach((b) => b.addEventListener('click', () => {
+    const id = /** @type {HTMLElement} */ (b).dataset.part || '';
+    s.parts = { ...(s.parts || {}) };
+    s.parts[id] = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', String(s.parts[id]));
+    app.saveSettings();
+  }));
   el.querySelectorAll('[data-sw]').forEach((b) => b.addEventListener('click', () => {
     const k = /** @type {HTMLElement} */ (b).dataset.sw || '';
     s[k] = s[k] === false;
@@ -89,13 +132,28 @@ export function mount(el, app) {
     app.secret.set(v);
     drawKey();
     app.sendNow();
+    app.pubSync.flush();
+    app.planSync.flush();
+    app.pullPlan();
   });
   q('[data-a="clear"]').addEventListener('click', () => { app.secret.clear(); drawKey(); });
-  q('[data-a="send"]').addEventListener('click', () => app.sendNow());
+  q('[data-a="send"]').addEventListener('click', () => { app.sendNow(); app.pubSync.flush(); app.planSync.flush(); });
 
-  off = app.bus.on('outbox', drawOut);
+  function drawEdits() {
+    q('[data-v="edits"]').textContent = String(app.pubSync.dirtyCount() + app.planSync.dirtyCount());
+    const sts = [app.pubSync.last.status, app.planSync.last.status];
+    const bad = sts.find((x) => x >= 400);
+    const good = sts.some((x) => x === 200 || x === 201);
+    const e = q('[data-v="est"]');
+    e.innerHTML = bad ? `${icon('alert')}<b>${bad}</b>` : (good ? icon('check') : '');
+    e.className = `set-st ${bad ? 'is-bad' : ''}`;
+  }
+  const offA = app.bus.on('outbox', drawOut);
+  const offB = app.bus.on('sync', drawEdits);
+  off = () => { offA(); offB(); };
   drawKey();
   drawOut();
+  drawEdits();
 }
 
 export function unmount() { off(); }

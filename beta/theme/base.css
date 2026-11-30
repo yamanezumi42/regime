@@ -27,7 +27,18 @@
   --c-c15: #6a5ab0;
   --c-c16: #a05a3a;
 
-  --font: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  /* 設定で選べる物（§4-2 の親）。設定は --c-accent・--c-bg 等をここの変数へ向け直すだけ */
+  --c-bg-1: #15171c; --c-surface-1: #20232b;
+  --c-bg-2: #0b0c0f; --c-surface-2: #17191e;
+  --c-bg-3: #1b1a22; --c-surface-3: #282634;
+  --c-bg-4: #14201d; --c-surface-4: #1e2d29;
+  --bg-1: linear-gradient(160deg, #2a2f3a00 0%, #2f6f9f33 100%);
+  --bg-2: radial-gradient(120% 80% at 50% 0%, #8a5a9e40 0%, #00000000 70%);
+  --bg-3: linear-gradient(180deg, #3f8f8a30 0%, #00000000 60%);
+  --font-a: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-b: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-c: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  --font: var(--font-a);
   --font-num: ui-rounded, -apple-system, "SF Pro Rounded", "Segoe UI", sans-serif;
   --radius: 14px;
   --radius-s: 8px;
@@ -36,7 +47,9 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--c-bg); color: var(--c-fg); font-family: var(--font); }
+body { background: var(--bg-image, none) fixed, var(--c-bg); }
 body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 svg.ic { width: 24px; height: 24px; display: block; }
-#app { height: 100%; }
+#app { height: 100%; zoom: var(--ui-zoom, 1); }
+#app[data-screen="run"] { zoom: 1; }

@@ -2,6 +2,7 @@
 // 実行（SPEC §4-1 の2）。項目の色の全面・残り時間・項目名・次の項目。触ると操作が出る。
 import { icon } from '../../icons/icons.js';
 import { leftText, hhmm, signed } from '../fmt.js';
+import { crossesBedtime } from '../../core/plan.js';
 
 let raf = 0;
 let offVis = () => {};
@@ -16,9 +17,11 @@ export function mount(el, app) {
     <div class="run-top">
       <span class="run-end">${icon('flag')}<b data-v="end"></b></span>
       <span class="run-delay" data-v="delay"></span>
+      <button class="run-short" data-a="short" aria-label="短い版" hidden>${icon('moon')}</button>
       <span class="run-count" data-v="count"></span>
     </div>
     <div class="run-main">
+      <img class="run-media" alt="" hidden>
       <div class="run-left" data-v="left"></div>
       <div class="run-name" data-v="name"></div>
       <div class="run-paused">${icon('pause')}</div>
@@ -44,6 +47,11 @@ export function mount(el, app) {
   const v = (k) => /** @type {HTMLElement} */ (root.querySelector(`[data-v="${k}"]`));
   const last = {};
   const set = (k, text) => { if (last[k] !== text) { last[k] = text; v(k).textContent = text; } };
+  const img = /** @type {HTMLImageElement} */ (root.querySelector('.run-media'));
+  const shortBtn = /** @type {HTMLElement} */ (root.querySelector('.run-short'));
+  const canShort = app.hasShort ? app.hasShort(ses.state.flow) : false;
+  const media = (m) => `data/media/${encodeURIComponent(m)}`;
+  const pre = new Image();
 
   function draw() {
     ses.frame();
@@ -60,6 +68,17 @@ export function mount(el, app) {
     set('end', hhmm(w.end));
     set('delay', w.delay === 0 ? '' : signed(w.delay));
     set('count', `${w.idx + 1}/${w.count}`);
+    // 項目の絵（項目に来たら出す・次の項目の分だけ先に読む）
+    if (last.media !== (w.step.media || '')) {
+      last.media = w.step.media || '';
+      if (last.media) img.src = media(last.media); else img.removeAttribute('src');
+      img.hidden = !last.media;
+      const nm = w.nextStep && w.nextStep.media;
+      if (nm) pre.src = media(nm);
+    }
+    // 寝る時刻を越える時だけ短い版の印（押した時だけ切り替える）
+    const cross = canShort && !w.short && crossesBedtime(w.end, app.clock.now(), app.schedule?.bedtime);
+    if (shortBtn.hidden === cross) shortBtn.hidden = !cross;
     root.classList.toggle('is-paused', w.paused);
     root.classList.toggle('is-late', w.delay > 0);
     raf = requestAnimationFrame(draw);
@@ -76,6 +95,7 @@ export function mount(el, app) {
     else if (a === 'prev') ses.prev();
     else if (a === 'next') ses.next();
     else if (a === 'skip') ses.skip();
+    else if (a === 'short') app.toShort();
   });
 
   // 長押しで終了

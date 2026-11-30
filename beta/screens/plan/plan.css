@@ -1,0 +1,29 @@
+/* 子：予定表。親の変数を指すだけ。 */
+.pl { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+.pl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pl-day { background: var(--c-surface); border-radius: var(--radius-s); overflow: hidden; }
+.pl-day.is-today { box-shadow: inset 3px 0 0 var(--c-accent); }
+.pl-line { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; text-align: left; }
+.pl-date { display: inline-flex; align-items: baseline; gap: 6px; min-width: 5.6em; font-family: var(--font-num); }
+.pl-date b { font-size: 18px; }
+.pl-date i { font-style: normal; color: var(--c-fg-dim); font-size: 14px; }
+.wd-0 .pl-date i { color: var(--c-warn); }
+.pl-tags { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-tag { padding: 3px 10px; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 13px; font-weight: 700; }
+.pl-tag.is-carried { background: transparent; color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.pl-n { display: inline-flex; align-items: center; gap: 3px; color: var(--c-fg-dim); font-family: var(--font-num); }
+.pl-n .ic { width: 16px; height: 16px; }
+.pl-panel { padding: 8px 12px 12px; border-top: 1px solid var(--c-line); display: flex; flex-direction: column; gap: 10px; }
+.pl-tagbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.pl-tagbtn { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--c-line); font-weight: 700; }
+.pl-tagbtn[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); }
+.pl-flow h3 { margin: 4px 0; font-size: 14px; color: var(--c-fg-dim); }
+.pl-flow ol { list-style: none; margin: 0; padding: 0; }
+.pl-ln { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--c-line); }
+.pl-ln.d2 { padding-left: 18px; font-size: 14px; }
+.pl-ln.is-off .pl-lname { text-decoration: line-through; opacity: .5; }
+.pl-lname { flex: 1; min-width: 0; }
+.pl-ln select { height: 32px; max-width: 40%; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-fg); font: inherit; font-size: 14px; }
+.pl-off { width: 36px; height: 32px; border-radius: var(--radius-s); background: var(--c-line); display: flex; align-items: center; justify-content: center; flex: none; }
+.pl-off .ic { width: 18px; height: 18px; }
+.pl-off[aria-pressed="true"] { background: var(--c-warn); color: var(--c-bg); }

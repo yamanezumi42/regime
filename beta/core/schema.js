@@ -67,7 +67,7 @@ export function validateAll(all) {
     state.set(id, 'visiting');
     let good = true;
     for (const e of all[id].items) {
-      if (entryKind(e) !== 'routine') continue;
+      if (e.del || entryKind(e) !== 'routine') continue;
       if (!(e.routine in all)) { good = false; if (!bad.has(id)) bad.set(id, `missing ${e.routine}`); continue; }
       if (!visit(e.routine, [...path, id])) {
         good = false;

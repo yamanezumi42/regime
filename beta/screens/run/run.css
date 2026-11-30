@@ -30,3 +30,8 @@
 .run-quit { position: relative; overflow: hidden; touch-action: none; }
 .run-hold { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c-shade); }
 .run-quit.is-holding .run-hold { width: 100%; transition: width var(--hold-ms) linear; }
+.run-short { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 34px; border-radius: var(--radius-s); background: var(--c-shade); }
+.run-short[hidden] { display: none; }
+.run-short .ic { width: 22px; height: 22px; }
+.run-media { max-width: min(80vw, 420px); max-height: 32vh; border-radius: var(--radius); object-fit: contain; margin-bottom: 8px; }
+.run-media[hidden] { display: none; }

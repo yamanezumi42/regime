@@ -25,3 +25,13 @@
 .home-out.is-old { color: var(--c-warn); }
 .home-out[hidden] { display: none; }
 .home-bad + .home-out { margin-left: 8px; }
+.home-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.home-tag { padding: 4px 12px; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 14px; font-weight: 700; }
+.home-tag.is-carried { background: transparent; color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.card-head { display: flex; align-items: center; gap: 6px; }
+.card-head .card-name { flex: 1; min-width: 0; }
+.card-more { color: var(--c-fg-dim); display: flex; padding: 4px 6px; margin: -4px -6px -4px 0; }
+.card-more .ic { width: 22px; height: 22px; }
+.card-short { display: inline-flex; color: var(--c-warn); padding: 2px 6px; border-radius: var(--radius-s); }
+.card-short .ic { width: 20px; height: 20px; }
+.card-short[aria-pressed="true"] { background: var(--c-warn); color: var(--c-bg); }

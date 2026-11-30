@@ -43,8 +43,8 @@ export function makeSession(deps) {
 
   return {
     get state() { return st; },
-    begin(steps, flow, run) {
-      const r = R.start(steps, flow, run, clock.now(), deps.cues);
+    begin(steps, flow, run, extra = {}) {
+      const r = R.start(steps, flow, run, clock.now(), deps.cues || R.DEFAULT_CUES, extra);
       st = r.st;
       handle(r.out);
     },
@@ -72,6 +72,8 @@ export function makeSession(deps) {
     prev: op(R.prev),
     adjust: (sec) => { if (st) handle(R.adjust(st, sec, clock.now())); },
     quit: op(R.quit),
+    /** 短い版へ切り替える（§3-9）。steps＝短い版の列 */
+    toShort: (steps) => { if (st && !st.short) handle(R.switchSteps(st, steps, clock.now())); },
     hidden() { if (st && !st.done) { mark('hidden'); save(clock.now()); } },
     shown() { if (st && !st.done) mark('shown'); },
     view() {
@@ -80,7 +82,7 @@ export function makeSession(deps) {
       return {
         step: st.steps[st.idx], nextStep: st.steps[st.idx + 1] || null,
         left: R.remainingMs(st, now), end: R.endTime(st, now), delay: R.delaySec(st, now),
-        paused: st.pausedAt != null, done: st.done, idx: st.idx, count: st.steps.length,
+        paused: st.pausedAt != null, done: st.done, idx: st.idx, count: st.steps.length, short: !!st.short,
       };
     },
   };

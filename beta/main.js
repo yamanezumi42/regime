@@ -2,12 +2,12 @@
 // 本体：データの読み込み・係の組み立て・画面の切り替え（SPEC §6-9）。短く保つ。
 import { makeBus } from './core/bus.js';
 import { systemClock } from './core/clock.js';
-import { validateAll } from './core/schema.js';
-import { flatten } from './core/flatten.js';
 import { NEXT_WORD } from './core/cues.js';
 import { makeOutbox } from './core/log.js';
 import { openStore, storePrefix } from './ports/store.js';
 import { makeRemote } from './ports/remote_github.js';
+import { makeHistory } from './ports/history.js';
+import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
 import { makeSession } from './screens/run/session.js';
 import { runId } from './screens/fmt.js';
@@ -17,8 +17,16 @@ import * as result from './screens/result/result.js';
 import * as settings from './screens/settings/settings.js';
 import * as start from './screens/start/start.js';
 
+const LAZY = {
+  edit: () => import('./screens/edit/edit.js'),
+  history: () => import('./screens/history/history.js'),
+  plan: () => import('./screens/plan/plan.js'),
+  stats: () => import('./screens/stats/stats.js'),
+};
 const SCREENS = { home, run, result, settings, start };
-const RECORDS_REPO = 'yamanezumi42/regime-records'; // 記録の置き場（非公開）
+const TABS = ['home', 'plan', 'stats', 'settings'];
+const RECORDS_REPO = 'yamanezumi42/regime-records'; // 記録・ずらしの置き場（非公開）
+const PUBLIC_REPO = 'yamanezumi42/regime'; // ルーティンの置き場（公開）
 const getJSON = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u))));
 
 /** @type {any} */
@@ -30,15 +38,21 @@ function go(name) {
   if (location.hash !== h) location.hash = h; else show();
 }
 
-function show() {
+let showing = 0;
+async function show() {
+  const my = ++showing;
   const name = (location.hash.match(/^#\/(\w+)/) || [])[1] || 'home';
-  const scr = SCREENS[name] || home;
+  let scr = SCREENS[name];
+  if (!scr && LAZY[name]) { try { scr = await LAZY[name](); } catch (e) { console.error(e); } }
+  if (my !== showing) return;
+  scr = scr || home;
   if (scr === run && !app.session.state) { go('home'); return; }
   if (scr === start && app.session.state && !app.session.state.done) { go('run'); return; }
   if (current) current.unmount();
   current = scr;
   const el = /** @type {HTMLElement} */ (document.getElementById('app'));
   el.dataset.screen = name;
+  el.dataset.tabs = TABS.includes(name) ? '1' : '0';
   document.querySelectorAll('.tab').forEach((t) => {
     if (t.getAttribute('href') === `#/${name}`) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -50,17 +64,25 @@ function voiceUrls(steps) {
   const map = {};
   const add = (t) => { if (t && app.voice[t]) map[`say:${t}`] = `data/voice/${app.voice[t]}`; };
   add(NEXT_WORD);
-  for (const s of steps) add(s.say);
+  for (const s of steps) { add(s.say); (s.sayParts || []).forEach(add); }
   return map;
 }
 
-async function startFlow(id) {
+async function startFlow(id, short = false) {
   audio.unlock();
-  const steps = flatten(app.routines, id);
+  const steps = app.stepsOf(id, { short });
+  if (!steps.length) return;
   await audio.prefetch(voiceUrls(steps));
   await audio.decodeAll();
-  app.session.begin(steps, id, runId(app.clock.now()));
+  app.session.begin(steps, id, runId(app.clock.now()), { short });
   go('run');
+}
+
+/** 実行中に短い版へ（§3-9）。押した時だけ */
+function toShort() {
+  const st = app.session.state;
+  if (!st || st.short) return;
+  app.session.toShort(app.stepsOf(st.flow, { short: true }));
 }
 
 function verLabel(v) {
@@ -78,31 +100,32 @@ async function boot() {
   const store = await openStore(storePrefix(location.pathname));
   const clock = systemClock(() => Date.now());
   navigator.storage?.persist?.().catch(() => {});
-  const [version, index, voice] = await Promise.all([
+  const [version, voice] = await Promise.all([
     getJSON('version.json').catch(() => ({})),
-    getJSON('data/routines/index.json'),
     getJSON('data/voice/index.json').catch(() => ({})),
   ]);
-  const all = {};
-  await Promise.all(index.routines.map(async (id) => {
-    try { all[id] = await getJSON(`data/routines/${id}.json`); } catch { all[id] = null; }
-  }));
-  const { ok, bad } = validateAll(all);
   const conf = store.get('settings') || {};
   if (!conf.device) { conf.device = `w${Math.random().toString(36).slice(2, 7)}`; store.set('settings', conf); }
   audio.setVolume(conf.volume ?? 0.9);
   Object.assign(app, {
-    beta, store, clock, bus: makeBus(), audio, routines: ok, bad, voice, settings: conf,
-    version: { ...version, label: verLabel(version) }, go, startFlow,
+    beta, store, clock, bus: makeBus(), audio, voice, settings: conf, history: makeHistory(store),
+    version: { ...version, label: verLabel(version) }, go, startFlow, toShort, applyLook,
     saveSettings: () => store.set('settings', conf),
   });
+  applyLook(conf);
   wireRecords(store, clock);
+  app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
+  await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms) });
+  const ok = app.routines;
   app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf });
   // ホームの流れの読み上げは先に取っておく（AudioContext はまだ作らない）
-  const homeSteps = [...ok.values()].filter((r) => r.home).flatMap((r) => { try { return flatten(ok, r.id); } catch { return []; } });
+  const homeSteps = [...ok.values()].filter((r) => r.home).flatMap((r) => app.stepsOf(r.id));
   audio.prefetch(voiceUrls(homeSteps));
   window.addEventListener('hashchange', show);
   app.sendNow();
+  app.pubSync.flush();
+  app.planSync.flush();
+  app.pullPlan();
   if (app.session.restoreSaved()) go('run'); else show();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -115,6 +138,7 @@ function wireRecords(store, clock) {
     clear: () => store.del('key'),
   };
   const remote = makeRemote({ repo: RECORDS_REPO, token: () => store.get('key') });
+  app.recRemote = remote;
   app.outbox = makeOutbox({
     store, remote, meta: () => ({ device: app.settings.device, app: app.version.ver || '' }),
     onChange: () => app.bus.emit('outbox'),
@@ -124,10 +148,24 @@ function wireRecords(store, clock) {
     const st = app.session?.state;
     if (!st || !ev || ev.k === 'cue') return;
     app.outbox.add(ev, st.run, st.flow, st.events.indexOf(ev));
+    app.history.add(ev, st.run, st.flow);
     if (ev.k === 'run_end') app.sendNow();
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.sendNow(); });
-  window.addEventListener('online', () => app.sendNow());
+  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); });
+  window.addEventListener('online', all);
+}
+
+/** 見た目の設定（§4-2・§5-5）：親の値を、親に用意した選び肢の変数へ向け直すだけ。色の値は書かない */
+export function applyLook(conf) {
+  const r = document.documentElement.style;
+  const set = (k, v) => (v ? r.setProperty(k, v) : r.removeProperty(k));
+  set('--font', conf.font ? `var(--font-${conf.font})` : '');
+  set('--ui-zoom', conf.size ? String(conf.size) : '');
+  set('--c-accent', conf.accent ? `var(--c-${conf.accent})` : '');
+  set('--c-bg', conf.bg ? `var(--c-bg-${conf.bg})` : '');
+  set('--c-surface', conf.bg ? `var(--c-surface-${conf.bg})` : '');
+  set('--bg-image', conf.bgImage ? `var(--bg-${conf.bgImage})` : '');
 }
 
 boot().catch((e) => { console.error(e); });

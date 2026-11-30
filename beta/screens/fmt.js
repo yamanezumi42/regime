@@ -30,3 +30,13 @@ export function runId(ms) {
   const p = (n) => String(n).padStart(2, '0');
   return `r${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2, 4)}`;
 }
+
+const TAG_NAMES = { train: '筋トレ', sauna: 'サウナ' };
+/** 予定の印の名前（schedule.json の name があればそれ） */
+export function tagName(app, t) {
+  return app.schedule?.tags?.[t]?.name || TAG_NAMES[t] || t;
+}
+
+const PART_NAMES = { tomorrow: '明日の予告' };
+/** 部品の名前 */
+export function partName(id) { return PART_NAMES[id] || id; }
