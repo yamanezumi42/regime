@@ -16,6 +16,7 @@ const log = []; // 何を・いつ・その時の state（§7-5-7）
 export const DEFAULT_VOLUME = 1.5;
 export const MAX_VOLUME = 2;
 let volume = DEFAULT_VOLUME;
+let muted = false;
 /** @type {DynamicsCompressorNode | null} */
 let comp = null;
 let decoding = Promise.resolve();
@@ -36,7 +37,7 @@ export function unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
     gain = ctx.createGain();
-    gain.gain.value = volume;
+    gain.gain.value = muted ? 0 : volume;
     comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -12;
     comp.knee.value = 6;
@@ -99,7 +100,13 @@ export function play(reqs) {
 
 export function setVolume(v) {
   volume = Math.max(0, Math.min(MAX_VOLUME, Number(v) || 0));
-  if (gain) gain.gain.value = volume;
+  if (gain) gain.gain.value = muted ? 0 : volume;
+}
+
+/** 消音（2026-12-01 右上の音のボタン）。音量の値はそのまま残す */
+export function setMute(m) {
+  muted = !!m;
+  if (gain) gain.gain.value = muted ? 0 : volume;
 }
 
 export function has(name) { return bufs.has(name) || raw.has(name); }
@@ -107,7 +114,7 @@ export function has(name) { return bufs.has(name) || raw.has(name); }
 export function audioLog() { return log.slice(); }
 
 /** 確かめ用：今の音量と、圧縮器を通しているか */
-export function info() { return { volume, compressor: !!comp, max: MAX_VOLUME }; }
+export function info() { return { volume, muted, compressor: !!comp, max: MAX_VOLUME, gain: gain ? gain.gain.value : null }; }
 
 /** 効果音は通信せずにその場で作る（ピッ・ポーン） */
 function makeSfx() {

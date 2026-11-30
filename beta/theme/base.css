@@ -45,11 +45,20 @@
   --gap: 12px;
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--c-bg); color: var(--c-fg); font-family: var(--font); }
-body { background: var(--bg-image, none) fixed, var(--c-bg); }
-body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+/* 外枠（2026-12-01）：文書そのものは動かさない。動くのは #app の中だけ（iOS で固定の物の位置と押す所がずれるのを防ぐ）。
+   --page-bg は実行・入口の時に項目の色へ向け直す（画面の端の端まで同じ色にする） */
+html { height: 100%; background: var(--page-bg, var(--c-bg)); color: var(--c-fg); font-family: var(--font); overflow: hidden; }
+body { margin: 0; position: fixed; top: 0; left: 0; right: 0; height: 100%; overflow: hidden;
+  display: flex; flex-direction: column; background: var(--bg-image, none), var(--page-bg, var(--c-bg));
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+@supports (height: 100lvh) { body { height: 100lvh; } }
+/* 上の端（時刻・電池の所）は中身が下を通っても隠す */
+body::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 25; background: var(--page-bg, var(--c-bg)); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 svg.ic { width: 24px; height: 24px; display: block; }
-#app { height: 100%; zoom: var(--ui-zoom, 1); }
-#app[data-screen="run"] { zoom: 1; }
+#app { flex: 1; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; zoom: var(--ui-zoom, 1); }
+#app[data-screen="run"], #app[data-screen="start"] { zoom: 1; overflow: hidden; }
+/* 右上の角（音・説明）の幅。各画面の上の行はこの分だけ右を空ける */
+:root { --corner-w: 104px; --top-pad: calc(env(safe-area-inset-top) + 8px); }

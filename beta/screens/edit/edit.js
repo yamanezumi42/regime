@@ -31,14 +31,14 @@ export function mount(el, app) {
     const cur = r();
     const items = E.live(cur);
     const short = cur.short && Array.isArray(cur.short.items) ? new Set(cur.short.items) : null;
-    const top = window.scrollY;
+    const top = el.scrollTop;
     // 書き直しても、打っている欄のフォーカスは残す
     const act = /** @type {HTMLInputElement | null} */ (document.activeElement);
     const keep = act && el.contains(act) && act.dataset.f ? { f: act.dataset.f, row: rowId(act), pos: act.selectionStart } : null;
     el.innerHTML = `
     <div class="ed">
       <header class="ed-head">
-        <button class="ed-icon" data-a="back" aria-label="戻る">${icon('back')}</button>
+        <button class="ed-icon ed-back" data-a="back" aria-label="ホームへ戻る">${icon('back')}<span>ホーム</span></button>
         <input class="ed-title" data-f="rname" value="${esc(cur.name)}" aria-label="名前">
         <a class="ed-icon" href="#/history/${esc(id)}" aria-label="版の履歴">${icon('history')}</a>
       </header>
@@ -52,7 +52,7 @@ export function mount(el, app) {
       </ol>
       ${addBar(app, cur, addMode)}
     </div>`;
-    window.scrollTo(0, top);
+    el.scrollTop = top;
     if (keep) {
       const sel = keep.row ? `li[data-id="${keep.row}"] [data-f="${keep.f}"]` : `[data-f="${keep.f}"]`;
       const n = /** @type {HTMLInputElement | null} */ (el.querySelector(sel));
@@ -74,7 +74,7 @@ export function mount(el, app) {
     if (!t) return;
     const ds = t.dataset;
     const eid = rowId(t);
-    if (ds.a === 'back') { history.length > 1 ? history.back() : app.go('home'); return; }
+    if (ds.a === 'back') { app.go('home'); return; }
     if (ds.a === 'home') { save(E.setHead(r(), { home: r().home ? undefined : true }, st())); return; }
     if (ds.rcolor) { save(E.setHead(r(), { color: ds.rcolor }, st())); return; }
     if (ds.open) { open = open === ds.open ? null : ds.open; copying = null; draw(); return; }

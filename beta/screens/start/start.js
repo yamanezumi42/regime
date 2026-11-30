@@ -25,10 +25,12 @@ export function mount(el, app) {
   try { steps = r ? flatten(app.routines, r.id) : []; } catch { steps = []; }
   if (!r || !steps.length) { app.go('home'); return; }
   const total = totalSec(steps);
+  const color = r.color || steps[0].color || 'c1';
+  document.documentElement.style.setProperty('--page-bg', `var(--c-${color})`);
   el.innerHTML = `
-  <div class="start" style="--run-bg: var(--c-${esc(r.color || steps[0].color || 'c1')})">
+  <div class="start" style="--run-bg: var(--c-${esc(color)})">
     <div class="start-top">
-      <button class="start-home" data-a="home" aria-label="home">${icon('home')}</button>
+      <button class="start-home" data-a="home" aria-label="ホームへ">${icon('home')}<span>ホーム</span></button>
     </div>
     <div class="start-main">
       <h1 class="start-name">${esc(r.name)}</h1>
@@ -47,4 +49,4 @@ export function mount(el, app) {
   el.querySelector('[data-a="home"]')?.addEventListener('click', () => app.go('home'));
 }
 
-export function unmount() { clearInterval(timer); }
+export function unmount() { clearInterval(timer); document.documentElement.style.removeProperty('--page-bg'); }

@@ -12,30 +12,45 @@ export function mount(el, app) {
   if (!st) { app.go('home'); return; }
   const flow = app.routines.get(st.flow);
   const s = summary(st);
+  const quit = s.how === 'quit';
+  // 途中で終えた時は早め・遅れを出さない（中断の印と、手を付けなかった項目を出す）
   const diff = s.actual == null ? 0 : s.actual - s.plan;
+  const pace = diff > 0 ? ['is-late', '遅れ'] : diff < 0 ? ['is-early', '早め'] : ['is-even', '予定どおり'];
   // 差し込み口 result.row（§6-3）：部品が足す行 { name, value }
   const rowsOf = (x) => app.slotParts('result.row').flatMap((p) => { try { return p.mod.rows(x) || []; } catch { return []; } });
   const extra = rowsOf(st);
   el.innerHTML = `
   <div class="res">
     <header class="res-head">
-      <button class="res-home" data-a="home" aria-label="home">${icon('home')}</button>
+      <button class="res-home" data-a="home" aria-label="ホームへ">${icon('home')}<span>ホーム</span></button>
       <h1 class="res-name">${esc(flow ? flow.name : st.flow)}</h1>
     </header>
+    <div class="res-how">
+      <span class="res-end ${quit ? 'is-quit' : 'is-done'}">${quit ? `${icon('stop')}中断` : `${icon('check')}完了`}</span>
+      <span class="res-at">${s.at}/${s.count}</span>
+      ${quit ? '' : `<span class="res-pace ${pace[0]}">${pace[1]}</span>`}
+    </div>
     <div class="res-total">
       <span class="res-plan">${mmss(s.plan)}</span>
       ${icon('arrow')}
       <b class="res-act">${s.actual == null ? '' : mmss(s.actual)}</b>
-      <span class="res-diff ${diff > 0 ? 'is-late' : 'is-early'}">${signed(diff)}</span>
+      ${quit ? '' : `<span class="res-diff ${pace[0]}">${signed(diff)}</span>`}
     </div>
     ${extra.length ? `<ul class="res-extra">${extra.map((r) => `<li><span>${esc(r.name)}</span><b>${esc(r.value)}</b></li>`).join('')}</ul>` : ''}
     <ol class="res-rows">
       ${s.rows.map((r) => `
-      <li class="res-row ${r.sec - r.plan > 0.5 ? 'is-late' : ''}">
+      <li class="res-row ${r.sec - r.plan > 0.5 ? 'is-late' : (r.how === 'next' && r.plan - r.sec > 0.5 ? 'is-early' : '')}">
         <span class="res-row-name">${esc(r.name)}</span>
         <span class="res-row-how">${HOW[r.how] ? icon(/** @type {any} */ (HOW[r.how])) : ''}</span>
         <span class="res-row-plan">${mmss(r.plan)}</span>
         <span class="res-row-sec">${mmss(r.sec)}</span>
+      </li>`).join('')}
+      ${s.left.map((r) => `
+      <li class="res-row is-left">
+        <span class="res-row-name">${esc(r.name)}</span>
+        <span class="res-row-how"></span>
+        <span class="res-row-plan">${mmss(r.plan)}</span>
+        <span class="res-row-sec"></span>
       </li>`).join('')}
     </ol>
   </div>`;

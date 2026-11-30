@@ -17,6 +17,8 @@ import * as run from './screens/run/run.js';
 import * as result from './screens/result/result.js';
 import * as settings from './screens/settings/settings.js';
 import * as start from './screens/start/start.js';
+import { makeSound, mountCorner, closeAll } from './screens/corner/corner.js';
+import { wireTips } from './screens/corner/tip.js';
 
 const LAZY = {
   edit: () => import('./screens/edit/edit.js'),
@@ -34,9 +36,10 @@ const getJSON = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.jso
 const app = {};
 let current = null;
 
+/** 画面の移り。履歴に積まない（2026-12-01：iOS の左端から引く「戻る」で実行・編集から抜けないように） */
 function go(name) {
   const h = `#/${name}`;
-  if (location.hash !== h) location.hash = h; else show();
+  if (location.hash !== h) location.replace(h); else show();
 }
 
 let showing = 0;
@@ -50,8 +53,10 @@ async function show() {
   if (scr === run && !app.session.state) { go('home'); return; }
   if (scr === start && app.session.state && !app.session.state.done) { go('run'); return; }
   if (current) current.unmount();
-  current = scr;
   const el = /** @type {HTMLElement} */ (document.getElementById('app'));
+  if (current !== scr) { el.scrollTop = 0; window.scrollTo(0, 0); }
+  current = scr;
+  closeAll();
   el.dataset.screen = name;
   el.dataset.tabs = TABS.includes(name) ? '1' : '0';
   document.querySelectorAll('.tab').forEach((t) => {
@@ -109,12 +114,17 @@ async function boot() {
   const conf = store.get('settings') || {};
   if (!conf.device) { conf.device = `w${Math.random().toString(36).slice(2, 7)}`; store.set('settings', conf); }
   audio.setVolume(conf.volume ?? audio.DEFAULT_VOLUME);
+  audio.setMute(conf.mute === true);
   Object.assign(app, {
     beta, store, clock, bus: makeBus(), audio, voice, settings: conf, history: makeHistory(store),
     version: { ...version, label: verLabel(version) }, go, startFlow, toShort, applyLook,
     saveSettings: () => store.set('settings', conf),
   });
   applyLook(conf);
+  app.sound = makeSound(app);
+  mountCorner(/** @type {HTMLElement} */ (document.getElementById('corner')), app);
+  wireTips();
+  wireNav();
   wireRecords(store, clock);
   app.push = makePush({ store, beta, device: () => conf.device });
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
@@ -142,8 +152,24 @@ function openFromNotice(d) {
   if (!d || d.type !== 'open' || typeof d.url !== 'string') return;
   try {
     const u = new URL(d.url, location.href);
-    if (u.origin === location.origin && u.hash) location.hash = u.hash;
+    if (u.origin === location.origin && u.hash) location.replace(u.hash);
   } catch { /* 読めない */ }
+}
+
+/** 中の住所のリンクも履歴に積まない・実行と編集の間は左の端から引く身振りを止める（2026-12-01 本人） */
+function wireNav() {
+  document.addEventListener('click', (e) => {
+    const a = /** @type {HTMLElement} */ (e.target).closest?.('a[href^="#/"]');
+    if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    const h = a.getAttribute('href') || '';
+    if (location.hash !== h) location.replace(h); else show();
+  });
+  const guard = () => /^(run|edit|start|history)$/.test(document.getElementById('app')?.dataset.screen || '');
+  document.addEventListener('touchstart', (e) => {
+    const x = e.touches[0]?.clientX ?? 99;
+    if (guard() && x < 16) e.preventDefault();
+  }, { passive: false });
 }
 
 /** 記録の溜めと送り（§6-6）。鍵は store の 'key' にだけ置き、画面・記録には出さない。 */

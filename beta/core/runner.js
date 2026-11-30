@@ -182,8 +182,14 @@ export function summary(st) {
   }
   const startEv = st.events.find((e) => e.k === 'run_start');
   const endEv = [...st.events].reverse().find((e) => e.k === 'run_end');
+  // 途中で終えた時（how='quit'）：手を付けなかった項目と、手を付けた所までの予定（2026-12-01 本人「中断が結果に出ない」）
+  const quit = endEv?.how === 'quit';
+  const left = quit ? st.steps.slice(st.idx + 1).map((x) => ({ addr: x.addr, name: x.name, plan: x.planSec })) : [];
+  const reached = new Set(rows.map((r) => r.addr));
+  const planDone = st.steps.filter((x) => reached.has(x.addr)).reduce((a, x) => a + (x.planSec || 0), 0);
   return { rows, plan: startEv ? startEv.plan : 0,
-    actual: startEv && endEv ? Math.round((endEv.t - startEv.t) / 1000) : null, how: endEv?.how };
+    actual: startEv && endEv ? Math.round((endEv.t - startEv.t) / 1000) : null, how: endEv?.how,
+    left, planDone, at: quit ? st.idx + 1 : st.steps.length, count: st.steps.length };
 }
 
 /**

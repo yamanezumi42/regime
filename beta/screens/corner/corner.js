@@ -1,0 +1,103 @@
+// @ts-check
+// 右上の角（2026-12-01 本人）：どの画面にも出す。音のボタン（押す＝消音の入切・長押し＝効果音・読み上げ・音量）と「？」（短い説明）。
+// 形と動きは蟲かご迷宮の音のボタンにならう（読んだだけ）。設定の画面と同じ値（settings の mute・sfx・voice・volume）を使う。
+import { icon } from '../../icons/icons.js';
+import { helpHtml } from './help.js';
+
+const LONG_MS = 450;
+const SPK_ON = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h3.5L12 4.8v14.4L7.5 15H4z"/><path d="M15 8.3a5 5 0 0 1 0 7.4l-1.2-1.3a3.3 3.3 0 0 0 0-4.8zM17.6 5.5a9 9 0 0 1 0 13l-1.2-1.3a7.2 7.2 0 0 0 0-10.4z"/></svg>';
+const SPK_OFF = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h3.5L12 4.8v14.4L7.5 15H4z"/><path d="m15.2 9.1 1.3-1.3 2.2 2.2 2.2-2.2 1.3 1.3-2.2 2.2 2.2 2.2-1.3 1.3-2.2-2.2-2.2 2.2-1.3-1.3 2.2-2.2z"/></svg>';
+const HELP = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm0 1.9a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2z" fill-rule="evenodd"/><path d="M12 6.4c-2 0-3.5 1.3-3.6 3.2h1.9c.1-.9.8-1.5 1.7-1.5s1.6.6 1.6 1.4c0 .7-.4 1.1-1.2 1.6-1 .6-1.4 1.3-1.4 2.4v.4h1.9v-.3c0-.7.3-1 1.1-1.5 1-.6 1.6-1.4 1.6-2.6 0-1.8-1.5-3.1-3.6-3.1z"/><circle cx="12" cy="17" r="1.2"/></svg>';
+
+/** 音の値の窓口。設定の画面もこれを使う（値は app.settings に1つだけ） */
+export function makeSound(app) {
+  const s = app.settings;
+  return {
+    get: () => ({ mute: s.mute === true, sfx: s.sfx !== false, voice: s.voice !== false, volume: s.volume ?? app.audio.DEFAULT_VOLUME }),
+    set(k, v) {
+      if (k === 'volume') { s.volume = v; app.audio.setVolume(v); } else s[k] = !!v;
+      if (k === 'mute') app.audio.setMute(!!v);
+      app.saveSettings();
+      app.bus.emit('sound', { k, v });
+    },
+  };
+}
+
+/** @param {HTMLElement} el 右上の角 @param {any} app */
+export function mountCorner(el, app) {
+  el.innerHTML = `
+    <button class="cn-btn cn-spk" data-notip="1" aria-label="音"></button>
+    <button class="cn-btn cn-help" aria-label="説明">${HELP}</button>`;
+  const spk = /** @type {HTMLElement} */ (el.querySelector('.cn-spk'));
+  const drawSpk = () => {
+    const m = app.sound.get().mute;
+    spk.innerHTML = m ? SPK_OFF : SPK_ON;
+    spk.classList.toggle('is-off', m);
+    spk.setAttribute('aria-pressed', String(m));
+  };
+  drawSpk();
+  app.bus.on('sound', drawSpk);
+
+  // 短く押す＝消音の入切・長押し＝音の窓
+  let t = 0;
+  let long = false;
+  spk.addEventListener('pointerdown', () => { long = false; clearTimeout(t); t = window.setTimeout(() => { long = true; openPanel(); }, LONG_MS); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => spk.addEventListener(n, () => clearTimeout(t)));
+  spk.addEventListener('contextmenu', (e) => e.preventDefault());
+  spk.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (long) { long = false; return; }
+    app.audio.unlock();
+    app.sound.set('mute', !app.sound.get().mute);
+  });
+  /** @type {HTMLElement} */ (el.querySelector('.cn-help')).addEventListener('click', (e) => { e.stopPropagation(); openHelp(); });
+
+  function sheet(cls, html) {
+    closeAll();
+    const ov = document.createElement('div');
+    ov.className = `cn-ov ${cls}`;
+    ov.innerHTML = `<div class="cn-box" role="dialog">${html}</div>`;
+    // 長押しで開いた直後の、指を離した分では閉じない
+    const born = Date.now();
+    ov.addEventListener('click', (e) => {
+      const tg = /** @type {HTMLElement} */ (e.target);
+      if (tg.closest('[data-close]') || (tg === ov && Date.now() - born > 400)) ov.remove();
+    });
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  function openPanel() {
+    const v = app.sound.get();
+    const max = Math.round(app.audio.MAX_VOLUME * 100);
+    const sw = (k, label, ic, on) => `<div class="cn-row"><span class="cn-name">${icon(ic)}${label}</span>
+      <button class="set-sw" data-snd="${k}" role="switch" aria-checked="${on}" aria-label="${label}"><i></i></button></div>`;
+    const ov = sheet('cn-snd', `
+      <div class="cn-head"><b>音</b><button class="cn-x" data-close="1" aria-label="閉じる">${icon('close')}</button></div>
+      ${sw('mute', 'ミュート', 'sound', v.mute)}
+      ${sw('sfx', '効果音', 'sound', v.sfx)}
+      ${sw('voice', '読み上げ', 'voice', v.voice)}
+      <div class="cn-row"><span class="cn-name">音量</span>
+        <input class="set-vol cn-vol" type="range" min="0" max="${max}" step="5" value="${Math.round(v.volume * 100)}" aria-label="音量">
+        <b class="set-num">${Math.round(v.volume * 100)}</b></div>`);
+    ov.querySelectorAll('[data-snd]').forEach((b) => b.addEventListener('click', () => {
+      const k = /** @type {HTMLElement} */ (b).dataset.snd || '';
+      const on = b.getAttribute('aria-checked') !== 'true';
+      b.setAttribute('aria-checked', String(on));
+      app.sound.set(k, on);
+    }));
+    const vol = /** @type {HTMLInputElement} */ (ov.querySelector('.cn-vol'));
+    vol.addEventListener('input', () => {
+      /** @type {HTMLElement} */ (ov.querySelector('.set-num')).textContent = vol.value;
+      app.sound.set('volume', Number(vol.value) / 100);
+    });
+  }
+
+  function openHelp() {
+    sheet('cn-help-sheet', `
+      <div class="cn-head"><b>説明</b><button class="cn-x" data-close="1" aria-label="閉じる">${icon('close')}</button></div>
+      <div class="cn-text">${helpHtml()}</div>`);
+  }
+}
+
+export function closeAll() { document.querySelectorAll('.cn-ov').forEach((n) => n.remove()); }

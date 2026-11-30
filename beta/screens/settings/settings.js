@@ -14,16 +14,19 @@ const ACCENTS = Array.from({ length: 16 }, (_, i) => `c${i + 1}`);
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
   const s = app.settings;
-  const vol0 = Math.round((s.volume ?? app.audio.DEFAULT_VOLUME) * 100);
+  const snd = app.sound.get();
+  const vol0 = Math.round(snd.volume * 100);
   const sw = (k, label, ic) => `
     <div class="set-row">
       <span class="set-name">${icon(ic)}${label}</span>
-      <button class="set-sw" data-sw="${k}" role="switch" aria-checked="${s[k] !== false}" aria-label="${label}"><i></i></button>
+      <button class="set-sw" data-sw="${k}" role="switch" aria-checked="${snd[k]}" aria-label="${label}"><i></i></button>
     </div>`;
+  const v = app.version || {};
   el.innerHTML = `
   <div class="set">
     <h1 class="set-title">設定</h1>
     <section class="set-group">
+      ${sw('mute', 'ミュート', 'sound')}
       ${sw('sfx', '効果音', 'sound')}
       ${sw('voice', '読み上げ', 'voice')}
       <div class="set-row">
@@ -77,9 +80,11 @@ export function mount(el, app) {
     <section class="set-group">
       <div class="set-row">
         <span class="set-name">版</span>
-        <span class="set-ver">${esc(app.version?.ver || '')}</span>
-        ${app.beta ? `<span class="set-beta">${icon('flask')}</span>` : ''}
+        <span class="set-ver" data-v="ver-at">${esc(v.label || '')}</span>
+        <span class="set-ver">${esc(v.ver || '')}</span>
+        ${app.beta ? `<span class="set-beta" aria-label="試し版">${icon('flask')}</span>` : ''}
       </div>
+      ${(v.news || []).length ? `<ul class="set-news">${v.news.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     </section>
   </div>`;
   const q = (sel) => /** @type {HTMLElement} */ (el.querySelector(sel));
@@ -114,19 +119,20 @@ export function mount(el, app) {
     app.saveSettings();
     app.bus.emit('parts', { id, on: s.parts[id] });
   }));
+  // 音の値は右上の音のボタンと同じ窓口（app.sound）。向こうで変えた時も書き直す
   el.querySelectorAll('[data-sw]').forEach((b) => b.addEventListener('click', () => {
     const k = /** @type {HTMLElement} */ (b).dataset.sw || '';
-    s[k] = s[k] === false;
-    b.setAttribute('aria-checked', String(s[k]));
-    app.saveSettings();
+    app.sound.set(k, !app.sound.get()[k]);
   }));
   const vol = /** @type {HTMLInputElement} */ (q('.set-vol'));
-  vol.addEventListener('input', () => {
-    s.volume = Number(vol.value) / 100;
-    q('[data-v="vol"]').textContent = vol.value;
-    app.audio.setVolume(s.volume);
-  });
-  vol.addEventListener('change', () => app.saveSettings());
+  vol.addEventListener('input', () => app.sound.set('volume', Number(vol.value) / 100));
+  const drawSound = () => {
+    const x = app.sound.get();
+    el.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-checked', String(x[/** @type {HTMLElement} */ (b).dataset.sw || ''])));
+    const n = String(Math.round(x.volume * 100));
+    if (vol.value !== n) vol.value = n;
+    q('[data-v="vol"]').textContent = n;
+  };
 
   const tok = /** @type {HTMLInputElement} */ (q('.set-token'));
   q('[data-a="save"]').addEventListener('click', () => {
@@ -155,7 +161,8 @@ export function mount(el, app) {
   const offA = app.bus.on('outbox', drawOut);
   const offB = app.bus.on('sync', drawEdits);
   const offN = mountNotify(q('[data-notify]'), app);
-  off = () => { offA(); offB(); offN(); };
+  const offS = app.bus.on('sound', drawSound);
+  off = () => { offA(); offB(); offN(); offS(); };
   drawKey();
   drawOut();
   drawEdits();

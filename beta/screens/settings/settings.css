@@ -1,6 +1,6 @@
 /* 子：設定。親の変数を指すだけ。 */
-.set { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
-.set-title { margin: 4px 0 14px; font-size: 22px; }
+.set { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 16px 24px; }
+.set-title { margin: 0 0 12px; min-height: 40px; display: flex; align-items: center; padding-right: var(--corner-w); font-size: 22px; }
 .set-group { background: var(--c-surface); border-radius: var(--radius); padding: 4px 14px; margin-bottom: 14px; }
 .set-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--c-line); }
 .set-row:last-child { border-bottom: 0; }
@@ -39,3 +39,4 @@
 .set-push[data-pkey="1"] .set-pkey-set { display: flex; }
 .set-push[data-pkey="1"] .set-pkey-in { display: none; }
 .set-sw[aria-busy="true"] { opacity: .5; }
+.set-news { margin: 0; padding: 8px 0 10px 18px; color: var(--c-fg-dim); font-size: 14px; line-height: 1.6; border-bottom: 1px solid var(--c-line); }

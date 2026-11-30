@@ -8,6 +8,9 @@ let raf = 0;
 let offVis = () => {};
 let offPart = () => {};
 const HOLD_MS = 800;
+/** 秒の調整（2026-12-01 本人：−10・−5 を足す） */
+const ADJ = [-10, -5, -1, 1, 5, 10];
+const page = document.documentElement.style;
 
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
@@ -18,7 +21,7 @@ export function mount(el, app) {
     <div class="run-top">
       <span class="run-end">${icon('flag')}<b data-v="end"></b></span>
       <span class="run-delay" data-v="delay"></span>
-      <button class="run-short" data-a="short" aria-label="短い版" hidden>${icon('moon')}</button>
+      <button class="run-short" data-a="short" aria-label="短い版へ" hidden>${icon('moon')}</button>
       <span class="run-count" data-v="count"></span>
     </div>
     <div class="run-main">
@@ -31,17 +34,16 @@ export function mount(el, app) {
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
     <div class="run-ctl">
       <div class="run-row">
-        <button data-a="prev" aria-label="prev">${icon('prev')}</button>
-        <button data-a="toggle" class="run-big" aria-label="pause">${icon('pause', 'i-pause')}${icon('play', 'i-play')}</button>
-        <button data-a="next" aria-label="next">${icon('next')}</button>
-        <button data-a="skip" aria-label="skip">${icon('skip')}</button>
+        <button data-a="prev" aria-label="前の項目へ">${icon('prev')}</button>
+        <button data-a="toggle" class="run-big" aria-label="一時停止・再開">${icon('pause', 'i-pause')}${icon('play', 'i-play')}</button>
+        <button data-a="next" aria-label="次の項目へ">${icon('next')}</button>
+        <button data-a="skip" aria-label="飛ばす">${icon('skip')}</button>
       </div>
       <div class="run-row run-adj">
-        <button data-adj="-1">−1</button><button data-adj="1">+1</button>
-        <button data-adj="5">+5</button><button data-adj="10">+10</button>
+        ${ADJ.map((n) => `<button data-adj="${n}" aria-label="${n > 0 ? '+' : '−'}${Math.abs(n)}秒">${n > 0 ? '+' : '−'}${Math.abs(n)}</button>`).join('')}
       </div>
       <div class="run-row">
-        <button data-a="quit" class="run-quit" aria-label="quit"><i class="run-hold"></i>${icon('stop')}</button>
+        <button data-a="quit" class="run-quit" data-hold="1" aria-label="終了（長押し）"><i class="run-hold"></i>${icon('stop')}</button>
       </div>
     </div>
   </div>`;
@@ -63,6 +65,7 @@ export function mount(el, app) {
     if (last.color !== w.step.color) {
       last.color = w.step.color;
       root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
+      page.setProperty('--page-bg', `var(--c-${w.step.color})`);
     }
     set('left', leftText(w.left));
     set('name', w.step.name);
@@ -142,5 +145,5 @@ export function mount(el, app) {
   draw();
 }
 
-export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); }
+export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); page.removeProperty('--page-bg'); }
 

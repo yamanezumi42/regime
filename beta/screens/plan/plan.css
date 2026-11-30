@@ -1,5 +1,5 @@
 /* 子：予定表。親の変数を指すだけ。 */
-.pl { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+.pl { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 16px 24px; }
 .pl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pl-day { background: var(--c-surface); border-radius: var(--radius-s); overflow: hidden; }
 .pl-day.is-today { box-shadow: inset 3px 0 0 var(--c-accent); }

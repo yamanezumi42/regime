@@ -24,18 +24,14 @@ export function mount(el, app) {
       const cross = crossesBedtime(now + total * 1000, now, app.schedule.bedtime);
       return { r, steps, total, isShort, showShort: isShort || (cross && app.hasShort(r.id)) };
     }).filter((c) => c.steps.length);
-    const v = app.version || {};
-    const news = (v.news || []).map((n) => `<li>${esc(n)}</li>`).join('');
     const tags = [...day.tags].map((t) => `<span class="home-tag ${day.carried.has(t) ? 'is-carried' : ''}">${esc(tagName(app, t))}</span>`).join('');
     el.innerHTML = `
   <div class="home">
     <header class="home-ver">
-      <span class="home-ver-at">${esc(v.label || '')}</span>
-      ${app.beta ? `<span class="home-beta">${icon('flask')}</span>` : ''}
-      ${app.bad.size ? `<span class="home-bad">${icon('alert')}<b>${app.bad.size}</b></span>` : ''}
-      <span class="home-out" hidden>${icon('upload')}<b></b></span>
+      ${app.beta ? `<span class="home-beta" aria-label="試し版">${icon('flask')}</span>` : ''}
+      ${app.bad.size ? `<span class="home-bad" aria-label="読めなかったルーティン">${icon('alert')}<b>${app.bad.size}</b></span>` : ''}
+      <span class="home-out" aria-label="未送信の記録" hidden>${icon('upload')}<b></b></span>
     </header>
-    ${news ? `<ul class="home-news">${news}</ul>` : ''}
     ${tags ? `<div class="home-tags">${tags}</div>` : ''}
     <main class="home-cards">
       ${cards.map((c) => `

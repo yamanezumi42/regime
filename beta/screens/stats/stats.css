@@ -1,5 +1,5 @@
 /* 子：集計。親の変数を指すだけ。 */
-.stt { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+.stt { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 16px 24px; }
 .stt-big { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 8px 0 14px; }
 .stt-big b { font-family: var(--font-num); font-size: 72px; line-height: 1; color: var(--c-accent); }
 .stt-big span { font-size: 20px; color: var(--c-fg-dim); }

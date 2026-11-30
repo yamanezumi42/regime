@@ -1,0 +1,27 @@
+/* 子：右上の角（音・説明）と、その窓・長押しの吹き出し。親の変数を指すだけ。 */
+.corner { position: absolute; top: var(--top-pad); right: 8px; z-index: 30; display: flex; gap: 2px; padding: 0 2px;
+  border-radius: var(--radius-s); background: var(--c-surface); color: var(--c-fg-dim); }
+#app[data-screen="run"] ~ .corner, #app[data-screen="start"] ~ .corner { color: var(--c-on-item); background: var(--c-shade); }
+.cn-btn { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-s); touch-action: manipulation; }
+.cn-btn:active { background: var(--c-shade); }
+.cn-btn .ic { width: 24px; height: 24px; }
+.cn-spk.is-off { color: var(--c-warn); }
+#app[data-screen="run"] ~ .corner .cn-spk.is-off, #app[data-screen="start"] ~ .corner .cn-spk.is-off { color: var(--c-on-item); opacity: .7; }
+.cn-ov { position: fixed; inset: 0; z-index: 40; background: var(--c-shade); display: flex; align-items: flex-start; justify-content: flex-end;
+  padding: calc(var(--top-pad) + 44px) 8px 16px; }
+.cn-box { width: min(100%, 360px); max-height: 100%; overflow-y: auto; background: var(--c-surface); color: var(--c-fg);
+  border-radius: var(--radius); padding: 6px 16px 12px; box-shadow: 0 10px 30px var(--c-shade); }
+.cn-help-sheet .cn-box { width: min(100%, 520px); }
+.cn-head { display: flex; align-items: center; min-height: 44px; font-size: 17px; }
+.cn-head b { flex: 1; }
+.cn-x { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
+.cn-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--c-line); }
+.cn-name { flex: 1; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.cn-name .ic { width: 20px; height: 20px; color: var(--c-fg-dim); }
+.cn-text { font-size: 15px; line-height: 1.6; }
+.cn-text h3 { margin: 12px 0 4px; font-size: 14px; color: var(--c-accent); }
+.cn-text dl { margin: 0; }
+.cn-text dt { font-weight: 700; margin-top: 6px; }
+.cn-text dd { margin: 0 0 0 1em; color: var(--c-fg-dim); }
+.tip { position: fixed; z-index: 50; max-width: 70vw; padding: 6px 12px; border-radius: var(--radius-s); background: var(--c-fg); color: var(--c-bg);
+  font-size: 14px; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px var(--c-shade); }
