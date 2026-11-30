@@ -1,17 +1,36 @@
 // @ts-check
 // 集計（SPEC §3-12・§5-6）。記録（出来事の列）から毎回計算する。結果は保存しない。
-// runs＝[{ run, flow, events: [{ t(ms), k, … }] }]
+// runs＝[{ run, flow, events: [{ t(ms), k, … }] }]。削除と「集計に入れない」は呼ぶ側で外す（core/fix.js の countedRuns）
 import { logicalDay, addDays } from './plan.js';
+import { fixOf } from './fix.js';
 
-/** 流れ1回の要約 */
+/** 流れ1回の要約。直し（core/fix.js）があれば、始めた時刻とかかった時間はその値 */
 export function runInfo(r) {
   const s = r.events.find((e) => e.k === 'run_start');
   const e = [...r.events].reverse().find((x) => x.k === 'run_end');
+  const f = fixOf(r);
+  const fs = f && f.start != null ? Date.parse(f.start) : NaN;
+  const t = Number.isFinite(fs) ? fs : s ? s.t : null;
+  const sec = f && f.sec != null ? f.sec : s && e ? Math.round((e.t - s.t) / 1000) : null;
   return {
-    run: r.run, flow: r.flow, day: s ? logicalDay(s.t) : null,
-    sec: s && e ? Math.round((e.t - s.t) / 1000) : null,
+    run: r.run, flow: r.flow, day: t != null ? logicalDay(t) : null, t, sec,
     plan: s ? s.plan : 0, how: e ? e.how : null,
+    del: !!f?.del, edited: !!f && (f.start != null || f.sec != null),
   };
+}
+
+/** 記録の一覧の1行：何番目まで進んだか（reached）と全部の数（count。古い記録は null） */
+export function runRow(r) {
+  const i = runInfo(r);
+  const reached = new Set(r.events.filter((e) => e.k === 'item_start').map((e) => e.item)).size;
+  let count = null;
+  for (const e of r.events) if ((e.k === 'run_start' || e.k === 'short') && Number.isInteger(e.n)) count = e.n;
+  return { ...i, reached, count };
+}
+
+/** 流れ1つの記録の一覧（新しい順・削除した物も印つきで入れる） */
+export function runList(runs, flow) {
+  return runs.filter((r) => r.flow === flow).map(runRow).filter((x) => x.t != null).sort((a, b) => b.t - a.t);
 }
 
 /** 日ごとのやった（流れを最後まで done で終えた）／やらなかった。新しい日が先頭 */

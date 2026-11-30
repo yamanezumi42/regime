@@ -1,6 +1,7 @@
 // @ts-check
 // データの係：ルーティン・予定の決まり・ずらし・部品を読み、端末の直しを重ね、今日の列を出す。
 // 直した物は doc_sync で置き場へ（ルーティン＝公開リポジトリ・ずらし＝非公開リポジトリ）。
+import { liveRuns } from './core/fix.js';
 import { validateAll } from './core/schema.js';
 import { mergeRoutine, mergeIndex, mergeDays } from './core/merge.js';
 import { dayPlan, stepsFor, logicalDay, tagDone, tagsInFlows, monthOf, addDays } from './core/plan.js';
@@ -87,7 +88,7 @@ export async function loadModel(app, io) {
   const today = () => logicalDay(app.clock.now());
 
   function planOf(key) {
-    const runs = app.history.runs();
+    const runs = liveRuns(app.history.runs()); // 削除した記録は「やった」に数えない
     return dayPlan(key, { schedule, shifts: shifts(), today: today(), runnable: app.runnable, done: (k, t) => tagDone(runs, k, t) });
   }
 

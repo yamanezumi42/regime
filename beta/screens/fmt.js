@@ -31,7 +31,7 @@ export function runId(ms) {
   return `r${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2, 4)}`;
 }
 
-const TAG_NAMES = { train: '筋トレ', sauna: 'サウナ' };
+const TAG_NAMES = { train: '筋トレ', sauna: 'サウナ', gomi: 'ゴミ捨て' };
 /** 予定の印の名前（schedule.json の name があればそれ） */
 export function tagName(app, t) {
   return app.schedule?.tags?.[t]?.name || TAG_NAMES[t] || t;

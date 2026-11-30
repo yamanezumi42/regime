@@ -15,7 +15,7 @@ export function start(steps, flow, run, now, cues = DEFAULT_CUES, extra = {}) {
     fired: [], done: false, events: [], short: !!extra.short,
   };
   const out = [];
-  rec(st, out, { t: now, k: 'run_start', plan: total, ...(extra.short ? { short: true } : {}) });
+  rec(st, out, { t: now, k: 'run_start', plan: total, n: steps.length, ...(extra.short ? { short: true } : {}) });
   beginItem(st, out, now);
   return { st, out };
 }
@@ -212,6 +212,6 @@ export function switchSteps(st, steps, now) {
   const left = remainingMs(st, now);
   st.fired = st.fired.filter((m) => m * 1000 >= left);
   const out = [];
-  rec(st, out, { t: now, k: 'short', plan: newPlan });
+  rec(st, out, { t: now, k: 'short', plan: newPlan, n: st.steps.length });
   return out;
 }

@@ -13,3 +13,27 @@
 .stt-t td { padding: 8px 4px; border-top: 1px solid var(--c-line); text-align: right; font-family: var(--font-num); }
 .stt-t td:first-child, .stt-t th:first-child { text-align: left; font-family: var(--font); }
 .stt-t tr.is-late td:nth-child(4) { color: var(--c-warn); }
+.stt-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--c-fg-dim); }
+.stt-t tr.is-off td { color: var(--c-fg-dim); }
+/* 記録の一覧（#/stats/<流れ>） */
+.stl .ed-head { margin-bottom: 8px; }
+.stl-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.stl-row { border-top: 1px solid var(--c-line); }
+.stl-line { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: 15px; }
+.stl-day { width: 4.6em; color: var(--c-fg-dim); }
+.stl-time, .stl-sec { font-family: var(--font-num); }
+.stl-sec { width: 4.2em; text-align: right; font-weight: 600; }
+.stl-how { font-size: 13px; color: var(--c-warn); white-space: nowrap; }
+.stl-how.is-done { color: var(--c-good); }
+.stl-row.is-edited .stl-time, .stl-row.is-edited .stl-sec { color: var(--c-accent); }
+.stl-btns { margin-left: auto; display: flex; gap: 2px; }
+.stl-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); background: none; border: 0; }
+.stl-btn .ic { width: 22px; height: 22px; }
+.stl-row.is-del .stl-line > :not(.stl-btns) { opacity: .35; text-decoration: line-through; }
+.stl-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0 12px; }
+.stl-form input { font: inherit; font-family: var(--font-num); font-size: 16px; color: var(--c-fg); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-s); padding: 6px 8px; }
+.stl-start { flex: 1 1 200px; min-width: 0; }
+.stl-dur { display: flex; align-items: center; gap: 4px; }
+.stl-dur input { width: 4.2em; text-align: right; }
+.stl-dur i { font-style: normal; color: var(--c-fg-dim); font-size: 13px; }
+.stl-form .stl-btn { color: var(--c-fg); }
