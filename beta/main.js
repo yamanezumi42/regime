@@ -7,6 +7,7 @@ import { makeOutbox } from './core/log.js';
 import { openStore, storePrefix } from './ports/store.js';
 import { makeRemote } from './ports/remote_github.js';
 import { makeHistory } from './ports/history.js';
+import { makePush } from './ports/push.js';
 import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
 import { makeSession } from './screens/run/session.js';
@@ -115,6 +116,7 @@ async function boot() {
   });
   applyLook(conf);
   wireRecords(store, clock);
+  app.push = makePush({ store, beta, device: () => conf.device });
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
   await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms) });
   const ok = app.routines;
@@ -129,7 +131,19 @@ async function boot() {
   app.planSync.flush();
   app.pullPlan();
   if (app.session.restoreSaved()) go('run'); else show();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', (e) => openFromNotice(e.data));
+  }
+}
+
+/** 通知を押した時（SW が窓を動かせなかった時の代わり）：入口の # へ */
+function openFromNotice(d) {
+  if (!d || d.type !== 'open' || typeof d.url !== 'string') return;
+  try {
+    const u = new URL(d.url, location.href);
+    if (u.origin === location.origin && u.hash) location.hash = u.hash;
+  } catch { /* 読めない */ }
 }
 
 /** 記録の溜めと送り（§6-6）。鍵は store の 'key' にだけ置き、画面・記録には出さない。 */

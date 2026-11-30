@@ -98,6 +98,9 @@ export async function loadModel(app, io) {
     record: (ev) => app.session?.record(ev), send: () => app.sendNow?.(),
     steps: () => app.session?.state?.steps || [],
     current: () => app.session?.view()?.step || null, next: () => app.session?.next(), beta: !!app.beta,
+    state: () => app.session?.state || null, pause: () => app.session?.pause(), resume: () => app.session?.resume(),
+    push: app.push || null,
+    flows: () => [...(app.routines || new Map()).values()].filter((r) => r.home).map((r) => ({ id: r.id, name: r.name })),
   });
 
   /** 部品の1歩を、部品の中身（1歩・何歩か・無し）に置き換える。切・落ちた部品の1歩は外す */

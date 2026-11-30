@@ -14,7 +14,8 @@ export function mount(el, app) {
   const s = summary(st);
   const diff = s.actual == null ? 0 : s.actual - s.plan;
   // 差し込み口 result.row（§6-3）：部品が足す行 { name, value }
-  const extra = app.slotParts('result.row').flatMap((p) => { try { return p.mod.rows(st) || []; } catch { return []; } });
+  const rowsOf = (x) => app.slotParts('result.row').flatMap((p) => { try { return p.mod.rows(x) || []; } catch { return []; } });
+  const extra = rowsOf(st);
   el.innerHTML = `
   <div class="res">
     <header class="res-head">
@@ -39,6 +40,16 @@ export function mount(el, app) {
     </ol>
   </div>`;
   el.querySelector('[data-a="home"]')?.addEventListener('click', () => app.go('home'));
+  // 部品が後から行を足す（電験の実際に解いていた分など）：測り直しを頼み、届いたら行だけ書き直す
+  const drawExtra = () => {
+    const rows = rowsOf(app.store.get('last') || st);
+    let ul = el.querySelector('.res-extra');
+    if (!rows.length) return;
+    if (!ul) { ul = document.createElement('ul'); ul.className = 'res-extra'; el.querySelector('.res-total')?.after(ul); }
+    ul.innerHTML = rows.map((r) => `<li><span>${esc(r.name)}</span><b>${esc(r.value)}</b></li>`).join('');
+  };
+  offRows = app.bus.on('rows', drawExtra);
+  app.slotParts('result.row').forEach((p) => { try { p.mod.refresh?.(st); } catch { /* 測れなくても結果は出す */ } });
   // 差し込み口 run.quit（§6-3）：長押しで終えた直後だけ
   if (app.afterQuit) {
     app.afterQuit = false;
@@ -55,4 +66,5 @@ export function mount(el, app) {
 }
 
 let offQuit = () => {};
-export function unmount() { offQuit(); }
+let offRows = () => {};
+export function unmount() { offQuit(); offRows(); }

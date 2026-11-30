@@ -3,9 +3,11 @@
 // 流れの中の1行 { "part": "pomodoro", "args": { work, rest, count, long, every } }（分）を、
 // 集中・休憩の何歩かに広げる。切り替わりの音と読み上げは本体の列（runner → audio.js）がそのまま鳴らす。
 // 1歩終わるごとに記録へ part の出来事を足す。結果画面には「ポモドーロ 25分×4」の行を出す。
-// 電験アプリとの連動（§3-14）は後で。
+// args.wait が "denken" なら、集中の1回目で電験アプリが開くのを待つ（denken.js・§3-14）。結果に「実際に解いていた」も出す。
+import { makeWaiter } from './denken.js';
+import { icon } from '../../icons/icons.js';
 
-export const DEF = { work: 25, rest: 5, count: 4, long: 15, every: 4 };
+export const DEF = { work: 25, rest: 5, count: 4, long: 15, every: 4, wait: '' };
 /** 読み上げる決まった文（make_voice.py の FIXED と同じ） */
 export const SAY = { work: '集中', rest: '休憩', long: '長い休憩' };
 const COLOR = { work: 'c3', rest: 'c7', long: 'c13' };
@@ -17,7 +19,7 @@ export function conf(args) {
   const a = args || {};
   return {
     work: num(a.work, DEF.work, 1), rest: num(a.rest, DEF.rest), count: num(a.count, DEF.count, 1),
-    long: num(a.long, DEF.long), every: num(a.every, DEF.every, 1),
+    long: num(a.long, DEF.long), every: num(a.every, DEF.every, 1), wait: a.wait === 'denken' ? 'denken' : '',
   };
 }
 
@@ -35,6 +37,7 @@ export function expand(step) {
       addr: `${step.addr}/${id}`, id, routine: step.routine, name: SAY[phase], sec: min * 60, planSec: min * 60,
       color: COLOR[phase], say: SAY[phase], kind: 'pomodoro', pomo: { phase, n, of: c.count },
       ...(step.tag ? { tag: step.tag } : {}),
+      ...(c.wait && phase === 'work' && n === 1 ? { wait: c.wait } : {}),
     });
   };
   for (let n = 1; n <= c.count; n++) {
@@ -49,12 +52,16 @@ export function expand(step) {
 export function resultRows(events) {
   const w = (events || []).filter((e) => e.k === 'part' && e.part === 'pomodoro' && e.phase === 'work'
     && (e.how === 'done' || e.how === 'next'));
-  if (!w.length) return [];
-  const min = Math.round((w[0].plan || 0) / 60);
-  return [{ name: 'ポモドーロ', value: `${min}分×${w.length}` }];
+  const out = w.length ? [{ name: 'ポモドーロ', value: `${Math.round((w[0].plan || 0) / 60)}分×${w.length}` }] : [];
+  const a = (events || []).filter((e) => e.k === 'part' && e.part === 'pomodoro' && e.ev === 'active').at(-1);
+  if (a) out.push({ name: '実際に解いていた', value: `${Math.round(a.sec / 60)}分` });
+  return out;
 }
 
 let off = () => {};
+/** @type {any} */
+let waiter = null;
+let offVis = () => {};
 
 export default {
   id: 'pomodoro',
@@ -62,19 +69,40 @@ export default {
   /** 集中・休憩の1歩が終わるたびに part の出来事を残す */
   start(ctx) {
     off();
+    offVis();
+    waiter = ctx.state ? makeWaiter(ctx) : null;
     off = ctx.bus.on('run.event', (ev) => {
-      if (!ev || ev.k !== 'item_end') return;
+      if (!ev) return;
+      if (ev.k === 'item_start' && waiter) {
+        const s = ctx.steps().find((x) => x.addr === ev.item);
+        // 本体の切り替わりの途中なので、終わってから止める
+        if (s && s.wait === 'denken') Promise.resolve().then(() => waiter.begin(ev.item));
+        return;
+      }
+      if (ev.k === 'resume' && waiter) { waiter.byHand('resume'); return; }
+      if (ev.k === 'run_end' && waiter) { Promise.resolve().then(() => waiter.refresh()); return; }
+      if (ev.k !== 'item_end') return;
       const s = ctx.steps().find((x) => x.addr === ev.item);
       if (!s || !s.pomo) return;
       ctx.record({ t: ev.t, part: 'pomodoro', phase: s.pomo.phase, n: s.pomo.n, of: s.pomo.of,
         item: ev.item, plan: s.planSec, sec: ev.sec, how: ev.how });
     });
+    if (typeof document !== 'undefined' && waiter) {
+      const onVis = () => { if (document.visibilityState === 'visible' && waiter.pending()) waiter.poll(); };
+      document.addEventListener('visibilitychange', onVis);
+      offVis = () => document.removeEventListener('visibilitychange', onVis);
+    }
   },
+  /** 結果の画面を開いた時：実際に解いていた分を測り直す（電験の出来事は5分ごとに届くため） */
+  refresh(st) { return waiter ? waiter.refresh(st) : Promise.resolve(null); },
   /** run.item:pomodoro：何回目かの丸を出す */
   mount(slot, el, step) {
     if (slot === 'result.row') return;
     el.classList.add('pomo');
-    el.innerHTML = Array.from({ length: step.pomo.of }, (_, i) => `<i data-n="${i + 1}"></i>`).join('');
+    el.innerHTML = Array.from({ length: step.pomo.of }, (_, i) => `<i data-n="${i + 1}"></i>`).join('')
+      + (step.wait ? `<button class="pomo-go" data-a="pomo-go" aria-label="start"><span>${icon('tablet')}${icon('play')}</span></button>` : '');
+    el.querySelector('[data-a="pomo-go"]')?.addEventListener('click', (e) => { e.stopPropagation(); waiter?.byHand('hand'); });
+    if (step.wait) waiter?.ensure();
     this.draw(slot, el, { step });
   },
   draw(slot, el, w) {
@@ -84,7 +112,12 @@ export default {
       const n = Number(/** @type {HTMLElement} */ (d).dataset.n);
       d.className = n < p.n || (n === p.n && p.phase !== 'work') ? 'is-done' : n === p.n ? 'is-now' : '';
     });
+    const wait = !!(w.step.wait && waiter && waiter.pending());
+    if (el.classList.contains('is-wait') !== wait) el.classList.toggle('is-wait', wait);
   },
-  unmount(slot, el) { if (el) { el.classList.remove('pomo'); el.innerHTML = ''; } },
+  unmount(slot, el) { if (el) { el.classList.remove('pomo', 'is-wait'); el.innerHTML = ''; } },
   rows: (st) => resultRows(st.events),
 };
+
+/** テスト用：今の待ちの係 */
+export const waiterNow = () => waiter;

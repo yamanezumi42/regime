@@ -35,6 +35,9 @@ const P = {
   folder: '<path d="M3 5h7l2 2h9v12H3z"/>',
   close: '<path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/>',
   dumbbell: '<rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/>',
+  tablet: '<path d="M5 2.5h14a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4A1.5 1.5 0 0 1 5 2.5zm.5 2v14h13v-14zm6.5 15a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z" fill-rule="evenodd"/>',
+  bell: '<path d="M12 2.5a1.5 1.5 0 0 1 1.5 1.5v.7A6.5 6.5 0 0 1 18.5 11v4.2l2 2.3v1.5h-17v-1.5l2-2.3V11a6.5 6.5 0 0 1 5-6.3V4A1.5 1.5 0 0 1 12 2.5zM9.6 20h4.8a2.4 2.4 0 0 1-4.8 0z"/>',
+  send: '<path d="M2.5 20.5 22 12 2.5 3.5 2.5 10l13 2-13 2z"/>',
   text: '<path d="M4 4h16v3.5h-2V6h-5v12h2v2H9v-2h2V6H6v1.5H4z"/>',
 };
 

@@ -110,7 +110,7 @@ export function copyBox(app, e) {
 /** 足すボタンと、ルーティン・部品を選ぶ欄 */
 export function addBar(app, r, mode) {
   const ids = [...app.index.routines].filter((id) => app.raw[id] && id !== r.id);
-  const parts = (app.registry || []).map((p) => p.id);
+  const parts = (app.registry || []).filter((p) => (p.slots || []).some((s) => /^(flow\.step|run\.item):/.test(s))).map((p) => p.id);
   return `<div class="ed-add">
     <button class="ed-btn" data-add="item">${icon('plus')}項目</button>
     <button class="ed-btn" data-add="routine" aria-pressed="${mode === 'routine'}">${icon('plus')}ルーティン</button>

@@ -3,6 +3,7 @@
 // 鍵は入れた後は伏せ字だけ出す。値そのものは画面に戻さない。
 import { icon } from '../../icons/icons.js';
 import { esc, partName } from '../fmt.js';
+import { mountNotify } from './notify.js';
 
 let off = () => {};
 
@@ -50,6 +51,7 @@ export function mount(el, app) {
         <button class="set-btn" data-a="send" aria-label="送る">${icon('upload')}</button>
       </div>
     </section>
+    <div data-notify></div>
     <section class="set-group">
       <div class="set-row"><span class="set-name">${icon('text')}文字</span>
         <div class="set-opts">${FONTS.map(([k, n]) => `<button class="set-opt" style="font-family: var(--font-${k})" data-look="font" data-v="${k}" aria-pressed="${(s.font || 'a') === k}">${n}</button>`).join('')}</div></div>
@@ -110,6 +112,7 @@ export function mount(el, app) {
     s.parts[id] = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', String(s.parts[id]));
     app.saveSettings();
+    app.bus.emit('parts', { id, on: s.parts[id] });
   }));
   el.querySelectorAll('[data-sw]').forEach((b) => b.addEventListener('click', () => {
     const k = /** @type {HTMLElement} */ (b).dataset.sw || '';
@@ -151,7 +154,8 @@ export function mount(el, app) {
   }
   const offA = app.bus.on('outbox', drawOut);
   const offB = app.bus.on('sync', drawEdits);
-  off = () => { offA(); offB(); };
+  const offN = mountNotify(q('[data-notify]'), app);
+  off = () => { offA(); offB(); offN(); };
   drawKey();
   drawOut();
   drawEdits();
