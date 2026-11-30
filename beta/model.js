@@ -97,6 +97,7 @@ export async function loadModel(app, io) {
     getJSON: io.getJSON, remote: io.rec,
     record: (ev) => app.session?.record(ev), send: () => app.sendNow?.(),
     steps: () => app.session?.state?.steps || [],
+    current: () => app.session?.view()?.step || null, next: () => app.session?.next(), beta: !!app.beta,
   });
 
   /** 部品の1歩を、部品の中身（1歩・何歩か・無し）に置き換える。切・落ちた部品の1歩は外す */
