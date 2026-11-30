@@ -51,11 +51,15 @@
    2026-12-01b：上の端（時刻・電池の所）は body の余白にして中身を潜らせない。高さは 100%（実機の窓の高さ）。
    iOS のホーム画面アプリで窓が画面より短い時（下に --clip-gap の分だけ描かれない帯が出る）は main.js が --clip-gap を入れる */
 html { height: 100%; background: var(--page-bg, var(--c-bg)); color: var(--c-fg); font-family: var(--font); overflow: hidden; }
-body { margin: 0; position: fixed; top: 0; left: 0; right: 0; height: 100%; overflow: hidden; padding-top: env(safe-area-inset-top);
+body { margin: 0; position: fixed; top: 0; left: 0; right: 0; height: 100%; overflow: hidden;
+  padding-top: calc(env(safe-area-inset-top) + var(--top-extra, 0px));
   display: flex; flex-direction: column; background: var(--bg-image, none), var(--page-bg, var(--c-bg));
   overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
-/* 下のタブが出る画面は、窓の外の帯もタブの色にする（帯が出ない端末では見えない） */
-html:has(#app[data-tabs="1"]) { background: var(--c-surface); }
+/* 2026-12-01d 下のタブが出る画面：窓の外の帯（iOS が描く・ページからは塗れない）はページの上の端と同じ色で描かれる
+   （実機のこま 12-01c：ホームで上の端と下の帯がどちらも body の色・実行では両方とも項目の色）。
+   そこで body（上の端と下の帯）をタブの色にし、中身の背景は #app に持たせる。タブの帯が画面の一番下の端まで続いて見える */
+html:has(#app[data-tabs="1"]), body:has(#app[data-tabs="1"]) { background: var(--c-surface); }
+#app[data-tabs="1"] { background: var(--bg-image, none), var(--c-bg); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 svg.ic { width: 24px; height: 24px; display: block; }
 /* #app＝流れる所（右上の角 #corner と画面 #view を入れる。角も中身と一緒に流れて、一番上にだけある） */
@@ -65,6 +69,6 @@ svg.ic { width: 24px; height: 24px; display: block; }
 #app[data-screen="run"], #app[data-screen="start"] { overflow: hidden; }
 #app[data-screen="run"] #view, #app[data-screen="start"] #view { zoom: 1; }
 /* 右上の角（音・お知らせ・説明）の幅。各画面の上の行はこの分だけ右を空ける。
-   --safe-b＝下の安全な余白（窓の外に出た分は引く） */
+   --safe-b＝下の安全な余白（窓の外に出た分は引く）。--top-extra＝窓が短い時に上の端のぼかしの分だけ下げる（main.js） */
 :root { --corner-w: 148px; --top-pad: 8px;
   --safe-b: max(0px, calc(env(safe-area-inset-bottom) - var(--clip-gap, 0px))); }

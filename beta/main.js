@@ -64,6 +64,7 @@ async function show() {
     if (t.getAttribute('href') === `#/${name}`) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
   scr.mount(view, app);
+  paintEdge();
   if (scr === home) swSkipWaiting();
 }
 
@@ -207,13 +208,23 @@ function wireRecords(store, clock) {
  * iOS のホーム画面アプリで、窓が画面より短く下に描かれない帯が出る時（2026-12-01b 実機：下 47pt＝上の端の高さ分）、
  * その高さを --clip-gap に入れる。下のタブ・実行の下の余白は env(safe-area-inset-bottom) からこの分を引く
  */
+/** 端の色（theme-color）を body の色に合わせる。iOS が窓の外の帯を塗る色の手がかりを1つ増やす（2026-12-01d） */
+function paintEdge() {
+  let m = document.querySelector('meta[name="theme-color"]');
+  if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'theme-color'); document.head.appendChild(m); }
+  m.setAttribute('content', getComputedStyle(document.body).backgroundColor);
+}
+
 function fitScreen() {
   const set = () => {
     const nav = /** @type {any} */ (navigator);
     const tall = window.innerHeight > window.innerWidth;
     const gap = nav.standalone && tall ? Math.round(screen.height - window.innerHeight) : 0;
     const r = document.documentElement.style;
-    if (gap > 0 && gap < 80) r.setProperty('--clip-gap', `${gap}px`); else r.removeProperty('--clip-gap');
+    if (gap > 0 && gap < 80) {
+      r.setProperty('--clip-gap', `${gap}px`);
+      r.setProperty('--top-extra', '16px'); // 2026-12-01d：上の端のぼかしが safe-area より下まで掛かる（WebKit bug 301994）
+    } else { r.removeProperty('--clip-gap'); r.removeProperty('--top-extra'); }
   };
   set();
   window.addEventListener('resize', set);

@@ -127,6 +127,24 @@ export function mountCorner(el, app) {
       <div class="cn-ver">${app.beta ? icon('flask') : ''}<span data-v="ver-at">${esc(ver.label || '')}</span><span>${esc(ver.ver || '')}</span></div>
       ${(ver.news || []).length ? `<ul class="cn-news-list">${ver.news.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`);
     if (ver.ver && app.settings.newsSeen !== ver.ver) { app.settings.newsSeen = ver.ver; app.saveSettings(); drawNews(); }
+    // 版の行を長押し＝画面の寸法の表（2026-12-01d：実機の窓の高さ・safe-area を数字で読む）
+    const vr = /** @type {HTMLElement} */ (document.querySelector('.cn-news-sheet .cn-ver'));
+    let lt = 0;
+    vr.addEventListener('pointerdown', () => { clearTimeout(lt); lt = window.setTimeout(() => openSafe(), LONG_MS); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => vr.addEventListener(n, () => clearTimeout(lt)));
+    vr.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function openSafe() {
+    const label = [...document.querySelectorAll('.cn-news-sheet .cn-ver span')].map((n) => n.textContent).join(' ');
+    import('./safe.js').then((m) => {
+      const rows = m.measure(label);
+      closeAll();
+      sheet('cn-safe-sheet', `
+      <div class="cn-head"><b>画面の寸法</b><button class="cn-x" data-close="1" aria-label="閉じる">${icon('close')}</button></div>
+      <div class="cn-safe-box"></div>`);
+      m.drawSafe(/** @type {HTMLElement} */ (document.querySelector('.cn-safe-box')), rows);
+    }).catch(() => {});
   }
 }
 
