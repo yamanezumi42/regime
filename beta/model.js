@@ -48,7 +48,14 @@ export async function loadModel(app, io) {
     const reg = await io.getJSON('parts/registry.json');
     const on = app.settings.parts || {};
     await Promise.all(reg.filter((p) => (p.id in on ? on[p.id] : p.default)).map(async (p) => {
-      try { parts.set(p.id, (await import(`./parts/${p.id}/${p.id}.js`)).default); } catch { /* 部品が落ちても本体は進む */ }
+      try {
+        parts.set(p.id, (await import(`./parts/${p.id}/${p.id}.js`)).default);
+        if (p.css && typeof document !== 'undefined') {
+          const l = document.createElement('link');
+          l.rel = 'stylesheet'; l.href = `parts/${p.id}/${p.id}.css`;
+          document.head.appendChild(l);
+        }
+      } catch { /* 部品が落ちても本体は進む */ }
     }));
     app.registry = reg;
   } catch { app.registry = []; }
@@ -84,14 +91,42 @@ export async function loadModel(app, io) {
     return dayPlan(key, { schedule, shifts: shifts(), today: today(), runnable: app.runnable, done: (k, t) => tagDone(runs, k, t) });
   }
 
-  /** 部品の1歩を、部品の中身に置き換える。切・落ちた部品の1歩は外す */
+  /** 部品へ渡す物（§6-3）。部品は本体の中身を直接触らず、これだけを使う */
+  const partCtx = () => ({
+    today, planOf, bus: app.bus, clock: app.clock, store: app.store, settings: app.settings,
+    getJSON: io.getJSON, remote: io.rec,
+    record: (ev) => app.session?.record(ev), send: () => app.sendNow?.(),
+    steps: () => app.session?.state?.steps || [],
+  });
+
+  /** 部品の1歩を、部品の中身（1歩・何歩か・無し）に置き換える。切・落ちた部品の1歩は外す */
   function resolveParts(steps) {
-    const ctx = { today, planOf };
+    const ctx = partCtx();
     return steps.flatMap((s) => {
       if (!s.part) return [s];
       const p = parts.get(s.part);
-      try { return p && p.resolve ? [p.resolve(s, ctx)] : []; } catch { return []; }
+      try {
+        const r = p && p.resolve ? p.resolve(s, ctx) : null;
+        return (Array.isArray(r) ? r : [r]).filter(Boolean);
+      } catch { return []; }
     });
+  }
+
+  /** 差し込み口に出る部品：[{ id, mod }]（入で読み込めた物だけ） */
+  function slotParts(slot) {
+    return (app.registry || []).filter((p) => parts.has(p.id) && (p.slots || []).includes(slot))
+      .map((p) => ({ id: p.id, mod: parts.get(p.id) }));
+  }
+
+  /** 読み込んだ部品の start を1回ずつ（session ができた後に main から） */
+  function startParts() {
+    for (const [id, m] of parts) { try { m.start?.(partCtx()); } catch (e) { console.error(id, e); } }
+  }
+
+  /** 流れを始める前の用意（天気を取る等）。待つのは ms まで */
+  function prepareParts(ms = 3000) {
+    const jobs = [...parts.values()].filter((m) => m.prepare).map((m) => Promise.resolve().then(() => m.prepare(partCtx())).catch(() => {}));
+    return Promise.race([Promise.all(jobs), new Promise((r) => io.timer(r, ms))]);
   }
 
   /** 今日の流れの列（その日の予定・部品を当てた物） */
@@ -102,7 +137,7 @@ export async function loadModel(app, io) {
   rebuild();
   Object.assign(app, {
     raw, index, schedule, media, parts, pubSync, planSync,
-    stamp, rebuild, today, planOf, stepsOf, shifts,
+    stamp, rebuild, today, planOf, stepsOf, shifts, slotParts, startParts, prepareParts,
     /** 短い版がある（通常と列が違う）か */
     hasShort(flowId) {
       const a = stepsOf(flowId);

@@ -13,6 +13,7 @@ const ACCENTS = Array.from({ length: 16 }, (_, i) => `c${i + 1}`);
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
   const s = app.settings;
+  const vol0 = Math.round((s.volume ?? app.audio.DEFAULT_VOLUME) * 100);
   const sw = (k, label, ic) => `
     <div class="set-row">
       <span class="set-name">${icon(ic)}${label}</span>
@@ -26,8 +27,8 @@ export function mount(el, app) {
       ${sw('voice', '読み上げ', 'voice')}
       <div class="set-row">
         <span class="set-name">音量</span>
-        <input class="set-vol" type="range" min="0" max="100" step="5" value="${Math.round((s.volume ?? 0.9) * 100)}" aria-label="音量">
-        <b class="set-num" data-v="vol">${Math.round((s.volume ?? 0.9) * 100)}</b>
+        <input class="set-vol" type="range" min="0" max="${Math.round(app.audio.MAX_VOLUME * 100)}" step="5" value="${vol0}" aria-label="音量">
+        <b class="set-num" data-v="vol">${vol0}</b>
       </div>
     </section>
     <section class="set-group">

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "study",
+  "name": "勉強",
+  "home": true,
+  "color": "c3",
+  "items": [
+    {
+      "id": "s01",
+      "part": "pomodoro",
+      "args": {
+        "work": 25,
+        "rest": 5,
+        "count": 4,
+        "long": 15,
+        "every": 4
+      },
+      "at": "2026-11-30T19:58:42.390+09:00",
+      "by": "claude",
+      "seq": 1796036322390
+    }
+  ],
+  "updatedAt": "2026-11-30T20:00:00+09:00",
+  "updatedBy": "claude",
+  "stamp": {
+    "head": {
+      "at": "2026-11-30T19:58:42.390+09:00",
+      "by": "claude",
+      "seq": 1796036322390
+    }
+  }
+}

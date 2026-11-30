@@ -28,6 +28,7 @@ export function mount(el, app) {
     <section class="stt-days">
       ${days.map((d) => `<i class="${d.done ? 'is-done' : d.started ? 'is-part' : ''}" title="${d.day}"></i>`).join('')}
     </section>
+    <div class="stt-cards"></div>
     <section class="set-group">
       <table class="stt-t">
         <thead><tr><th></th><th>回</th><th>${icon('check')}</th><th>平均</th><th>合計</th></tr></thead>
@@ -43,6 +44,15 @@ export function mount(el, app) {
       </table>
     </section>
   </div>`;
+  // 差し込み口 stats.card（§6-3）：部品ごとに箱を1つ
+  const host = /** @type {HTMLElement} */ (el.querySelector('.stt-cards'));
+  cards = app.slotParts('stats.card').map((p) => {
+    const box = document.createElement('div');
+    host.appendChild(box);
+    try { p.mod.mount('stats.card', box); } catch { box.remove(); }
+    return () => { try { p.mod.unmount?.('stats.card', box); } catch { /* 外すだけ */ } };
+  });
 }
 
-export function unmount() {}
+let cards = [];
+export function unmount() { cards.forEach((f) => f()); cards = []; }

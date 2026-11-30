@@ -17,3 +17,6 @@
 .res-row-plan, .res-row-sec { text-align: right; font-family: var(--font-num); }
 .res-row-plan { color: var(--c-fg-dim); }
 .res-row.is-late .res-row-sec { color: var(--c-warn); }
+.res-extra { list-style: none; margin: 0 0 12px; padding: 0; }
+.res-extra li { display: flex; justify-content: space-between; padding: 8px 2px; font-size: 16px; }
+.res-extra b { font-family: var(--font-num); }

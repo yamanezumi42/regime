@@ -74,6 +74,14 @@ export function makeSession(deps) {
     quit: op(R.quit),
     /** 短い版へ切り替える（§3-9）。steps＝短い版の列 */
     toShort: (steps) => { if (st && !st.short) handle(R.switchSteps(st, steps, clock.now())); },
+    /** 部品の出来事（k: 'part'）を記録に足す。終わった後（中断の理由）でもよい */
+    record(ev) {
+      if (!st || !ev) return;
+      const e = { t: clock.now(), ...ev, k: 'part' };
+      st.events.push(e);
+      deps.bus?.emit('run.event', e);
+      save(clock.now());
+    },
     hidden() { if (st && !st.done) { mark('hidden'); save(clock.now()); } },
     shown() { if (st && !st.done) mark('shown'); },
     view() {

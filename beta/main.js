@@ -70,6 +70,7 @@ function voiceUrls(steps) {
 
 async function startFlow(id, short = false) {
   audio.unlock();
+  await app.prepareParts();
   const steps = app.stepsOf(id, { short });
   if (!steps.length) return;
   await audio.prefetch(voiceUrls(steps));
@@ -106,7 +107,7 @@ async function boot() {
   ]);
   const conf = store.get('settings') || {};
   if (!conf.device) { conf.device = `w${Math.random().toString(36).slice(2, 7)}`; store.set('settings', conf); }
-  audio.setVolume(conf.volume ?? 0.9);
+  audio.setVolume(conf.volume ?? audio.DEFAULT_VOLUME);
   Object.assign(app, {
     beta, store, clock, bus: makeBus(), audio, voice, settings: conf, history: makeHistory(store),
     version: { ...version, label: verLabel(version) }, go, startFlow, toShort, applyLook,
@@ -118,6 +119,7 @@ async function boot() {
   await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms) });
   const ok = app.routines;
   app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf });
+  app.startParts();
   // ホームの流れの読み上げは先に取っておく（AudioContext はまだ作らない）
   const homeSteps = [...ok.values()].filter((r) => r.home).flatMap((r) => app.stepsOf(r.id));
   audio.prefetch(voiceUrls(homeSteps));

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "morning",
+  "name": "朝の準備",
+  "home": true,
+  "color": "c10",
+  "items": [
+    {
+      "id": "m01",
+      "part": "weather",
+      "at": "2026-11-30T19:58:42.390+09:00",
+      "by": "claude",
+      "seq": 1796036322390
+    }
+  ],
+  "updatedAt": "2026-11-30T20:00:00+09:00",
+  "updatedBy": "claude",
+  "stamp": {
+    "head": {
+      "at": "2026-11-30T19:58:42.390+09:00",
+      "by": "claude",
+      "seq": 1796036322390
+    }
+  }
+}

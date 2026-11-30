@@ -1,0 +1,9 @@
+/* 孫：中断の理由。親の変数を指すだけ。 */
+.why { position: fixed; inset: 0; background: var(--c-shade); display: flex; align-items: flex-end; z-index: 20; }
+.why-box { position: relative; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; overflow: hidden;
+  padding: 16px 16px calc(env(safe-area-inset-bottom) + 20px); background: var(--c-surface); border-radius: var(--radius) var(--radius) 0 0; }
+.why-btn { height: 84px; border-radius: var(--radius-s); background: var(--c-bg); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px; font-size: 17px; font-weight: 700; }
+.why-btn .ic { width: 30px; height: 30px; }
+.why-bar { position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: var(--c-accent); animation: why-left var(--why-ms) linear forwards; }
+@keyframes why-left { to { width: 0; } }

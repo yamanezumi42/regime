@@ -12,7 +12,12 @@ const bufs = new Map(); // 名前 → AudioBuffer
 const raw = new Map(); // 名前 → ArrayBuffer（まだ読み込んでいない物）
 const q = makeSoundQ();
 const log = []; // 何を・いつ・その時の state（§7-5-7）
-let volume = 0.9;
+/** 音量（本人 2026-11-30「効果音の音が小さい」）。1＝元の大きさ。100% より上へも上げられる。割れないよう圧縮器を通す */
+export const DEFAULT_VOLUME = 1.5;
+export const MAX_VOLUME = 2;
+let volume = DEFAULT_VOLUME;
+/** @type {DynamicsCompressorNode | null} */
+let comp = null;
 let decoding = Promise.resolve();
 
 function note(what) {
@@ -32,7 +37,14 @@ export function unlock() {
     ctx = new AC();
     gain = ctx.createGain();
     gain.gain.value = volume;
-    gain.connect(ctx.destination);
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12;
+    comp.knee.value = 6;
+    comp.ratio.value = 12;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.15;
+    gain.connect(comp);
+    comp.connect(ctx.destination);
     makeSfx();
     note('create');
   }
@@ -86,13 +98,16 @@ export function play(reqs) {
 }
 
 export function setVolume(v) {
-  volume = Math.max(0, Math.min(1, v));
+  volume = Math.max(0, Math.min(MAX_VOLUME, Number(v) || 0));
   if (gain) gain.gain.value = volume;
 }
 
 export function has(name) { return bufs.has(name) || raw.has(name); }
 
 export function audioLog() { return log.slice(); }
+
+/** 確かめ用：今の音量と、圧縮器を通しているか */
+export function info() { return { volume, compressor: !!comp, max: MAX_VOLUME }; }
 
 /** 効果音は通信せずにその場で作る（ピッ・ポーン） */
 function makeSfx() {
@@ -111,7 +126,7 @@ function tone(freq, dur, attack, decay, freq2 = 0) {
     const env = Math.min(1, t / attack) * Math.exp(-decay * t) * Math.min(1, (dur - t) / 0.01);
     let v = Math.sin(2 * Math.PI * freq * t);
     if (freq2) v = v * 0.7 + 0.3 * Math.sin(2 * Math.PI * freq2 * t);
-    d[i] = v * env * 0.5;
+    d[i] = v * env * 0.9;
   }
   return buf;
 }

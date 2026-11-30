@@ -37,6 +37,6 @@ export function tagName(app, t) {
   return app.schedule?.tags?.[t]?.name || TAG_NAMES[t] || t;
 }
 
-const PART_NAMES = { tomorrow: '明日の予告' };
+const PART_NAMES = { tomorrow: '明日の予告', pomodoro: 'ポモドーロ', weather: '天気', reason: '中断の理由', health: '健康' };
 /** 部品の名前 */
 export function partName(id) { return PART_NAMES[id] || id; }

@@ -1,0 +1,3 @@
+/* 孫：健康データ。親の変数を指すだけ。 */
+.hl .stt-t td:first-child { font-family: var(--font-num); }
+.hl-avg td { color: var(--c-accent); font-weight: 700; }

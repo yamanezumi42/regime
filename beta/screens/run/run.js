@@ -6,6 +6,7 @@ import { crossesBedtime } from '../../core/plan.js';
 
 let raf = 0;
 let offVis = () => {};
+let offPart = () => {};
 const HOLD_MS = 800;
 
 /** @param {HTMLElement} el @param {any} app */
@@ -24,6 +25,7 @@ export function mount(el, app) {
       <img class="run-media" alt="" hidden>
       <div class="run-left" data-v="left"></div>
       <div class="run-name" data-v="name"></div>
+      <div class="run-part"></div>
       <div class="run-paused">${icon('pause')}</div>
     </div>
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
@@ -79,10 +81,30 @@ export function mount(el, app) {
     // 寝る時刻を越える時だけ短い版の印（押した時だけ切り替える）
     const cross = canShort && !w.short && crossesBedtime(w.end, app.clock.now(), app.schedule?.bedtime);
     if (shortBtn.hidden === cross) shortBtn.hidden = !cross;
+    drawPart(w);
     root.classList.toggle('is-paused', w.paused);
     root.classList.toggle('is-late', w.delay > 0);
     raf = requestAnimationFrame(draw);
   }
+
+  // 差し込み口 run.item:<kind>（§6-3）：その項目の間だけ部品が中身を足す。落ちたら空のまま時間で進む
+  const partEl = /** @type {HTMLElement} */ (root.querySelector('.run-part'));
+  let cur = null;
+  function drawPart(w) {
+    const key = w.step.kind ? `${w.step.kind}|${w.step.addr}` : '';
+    if (key !== (cur ? cur.key : '')) {
+      if (cur) { try { cur.mod.unmount?.(cur.slot, partEl); } catch { /* 外すだけ */ } partEl.innerHTML = ''; }
+      cur = null;
+      const slot = `run.item:${w.step.kind}`;
+      const p = w.step.kind ? app.slotParts(slot)[0] : null;
+      if (p) {
+        try { p.mod.mount(slot, partEl, w.step); cur = { key, slot, mod: p.mod, id: p.id }; } catch { failed(p.id); }
+      }
+    }
+    if (cur && cur.mod.draw) { try { cur.mod.draw(cur.slot, partEl, w); } catch { failed(cur.id); cur = null; } }
+  }
+  const failed = (id) => { partEl.innerHTML = ''; ses.record({ part: id, ev: 'part_error' }); };
+  offPart = () => { if (cur) { try { cur.mod.unmount?.(cur.slot, partEl); } catch { /* 外すだけ */ } } cur = null; };
 
   // 触ると操作が出る・もう一度触ると消える
   root.addEventListener('click', (e) => {
@@ -104,7 +126,7 @@ export function mount(el, app) {
   const down = (e) => {
     e.preventDefault();
     quitBtn.classList.add('is-holding');
-    hold = window.setTimeout(() => { quitBtn.classList.remove('is-holding'); ses.quit(); }, HOLD_MS);
+    hold = window.setTimeout(() => { quitBtn.classList.remove('is-holding'); app.afterQuit = true; ses.quit(); }, HOLD_MS);
   };
   const up = () => { clearTimeout(hold); quitBtn.classList.remove('is-holding'); };
   quitBtn.addEventListener('pointerdown', down);
@@ -120,5 +142,5 @@ export function mount(el, app) {
   draw();
 }
 
-export function unmount() { cancelAnimationFrame(raf); offVis(); }
+export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); }
 
