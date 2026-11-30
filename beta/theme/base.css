@@ -1,0 +1,42 @@
+/* 親：色の値を書くのはこのファイルだけ（SPEC §4-2）。子・孫は var(--…) で指すだけ。 */
+:root {
+  --c-bg: #15171c;
+  --c-surface: #20232b;
+  --c-line: #2e323c;
+  --c-fg: #eef0f4;
+  --c-fg-dim: #9aa1ae;
+  --c-accent: #e8b34a;
+  --c-warn: #e26d5a;
+  --c-good: #6cc59a;
+  --c-on-item: #ffffff;
+  --c-shade: #00000059;
+  --c-c1: #4a5568;
+  --c-c2: #3d7a6e;
+  --c-c3: #5b6fb0;
+  --c-c4: #8a5a9e;
+  --c-c5: #2f6f9f;
+  --c-c6: #3f8f8a;
+  --c-c7: #2a7d5a;
+  --c-c8: #9a6b2f;
+  --c-c9: #b0573f;
+  --c-c10: #2f7fb0;
+  --c-c11: #7a6a3a;
+  --c-c12: #a2486f;
+  --c-c13: #5a8a3a;
+  --c-c14: #407a9a;
+  --c-c15: #6a5ab0;
+  --c-c16: #a05a3a;
+
+  --font: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-num: ui-rounded, -apple-system, "SF Pro Rounded", "Segoe UI", sans-serif;
+  --radius: 14px;
+  --radius-s: 8px;
+  --gap: 12px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--c-bg); color: var(--c-fg); font-family: var(--font); }
+body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg.ic { width: 24px; height: 24px; display: block; }
+#app { height: 100%; }

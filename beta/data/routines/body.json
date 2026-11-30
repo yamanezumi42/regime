@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "body",
+  "name": "体を洗う",
+  "items": [
+    {
+      "id": "bd01",
+      "name": "ボディ準備",
+      "sec": 20,
+      "color": "c15",
+      "say": "ボディ準備",
+      "media": null
+    },
+    {
+      "id": "bd02",
+      "name": "上半身",
+      "sec": 45,
+      "color": "c16",
+      "say": "上半身",
+      "media": null
+    },
+    {
+      "id": "bd03",
+      "name": "足",
+      "sec": 45,
+      "color": "c16",
+      "say": "足",
+      "media": null
+    },
+    {
+      "id": "bd04",
+      "name": "Vゾーン",
+      "sec": 20,
+      "color": "c16",
+      "say": "Vゾーン",
+      "media": null
+    },
+    {
+      "id": "bd05",
+      "name": "流す",
+      "sec": 40,
+      "color": "c10",
+      "say": "流す",
+      "media": null
+    },
+    {
+      "id": "bd06",
+      "name": "片付け",
+      "sec": 15,
+      "color": "c15",
+      "say": "片付け",
+      "media": null
+    }
+  ],
+  "updatedAt": "2026-11-30T19:00:00+09:00",
+  "updatedBy": "claude"
+}

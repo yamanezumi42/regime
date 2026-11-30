@@ -1,0 +1,104 @@
+// @ts-check
+// 実行（SPEC §4-1 の2）。項目の色の全面・残り時間・項目名・次の項目。触ると操作が出る。
+import { icon } from '../../icons/icons.js';
+import { leftText, hhmm, signed } from '../fmt.js';
+
+let raf = 0;
+let offVis = () => {};
+const HOLD_MS = 800;
+
+/** @param {HTMLElement} el @param {any} app */
+export function mount(el, app) {
+  const ses = app.session;
+  if (!ses.state) { app.go('home'); return; }
+  el.innerHTML = `
+  <div class="run" data-open="0">
+    <div class="run-top">
+      <span class="run-end">${icon('flag')}<b data-v="end"></b></span>
+      <span class="run-delay" data-v="delay"></span>
+      <span class="run-count" data-v="count"></span>
+    </div>
+    <div class="run-main">
+      <div class="run-left" data-v="left"></div>
+      <div class="run-name" data-v="name"></div>
+      <div class="run-paused">${icon('pause')}</div>
+    </div>
+    <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
+    <div class="run-ctl">
+      <div class="run-row">
+        <button data-a="prev" aria-label="prev">${icon('prev')}</button>
+        <button data-a="toggle" class="run-big" aria-label="pause">${icon('pause', 'i-pause')}${icon('play', 'i-play')}</button>
+        <button data-a="next" aria-label="next">${icon('next')}</button>
+        <button data-a="skip" aria-label="skip">${icon('skip')}</button>
+      </div>
+      <div class="run-row run-adj">
+        <button data-adj="-1">−1</button><button data-adj="1">+1</button>
+        <button data-adj="5">+5</button><button data-adj="10">+10</button>
+      </div>
+      <div class="run-row">
+        <button data-a="quit" class="run-quit" aria-label="quit"><i class="run-hold"></i>${icon('stop')}</button>
+      </div>
+    </div>
+  </div>`;
+  const root = /** @type {HTMLElement} */ (el.querySelector('.run'));
+  const v = (k) => /** @type {HTMLElement} */ (root.querySelector(`[data-v="${k}"]`));
+  const last = {};
+  const set = (k, text) => { if (last[k] !== text) { last[k] = text; v(k).textContent = text; } };
+
+  function draw() {
+    ses.frame();
+    const w = ses.view();
+    if (!w) return;
+    if (w.done) { app.go('result'); return; }
+    if (last.color !== w.step.color) {
+      last.color = w.step.color;
+      root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
+    }
+    set('left', leftText(w.left));
+    set('name', w.step.name);
+    set('next', w.nextStep ? w.nextStep.name : '');
+    set('end', hhmm(w.end));
+    set('delay', w.delay === 0 ? '' : signed(w.delay));
+    set('count', `${w.idx + 1}/${w.count}`);
+    root.classList.toggle('is-paused', w.paused);
+    root.classList.toggle('is-late', w.delay > 0);
+    raf = requestAnimationFrame(draw);
+  }
+
+  // 触ると操作が出る・もう一度触ると消える
+  root.addEventListener('click', (e) => {
+    app.audio.unlock();
+    const t = /** @type {HTMLElement} */ (e.target).closest('button');
+    if (!t) { root.dataset.open = root.dataset.open === '1' ? '0' : '1'; return; }
+    const a = t.dataset.a;
+    if (t.dataset.adj) ses.adjust(Number(t.dataset.adj));
+    else if (a === 'toggle') (ses.view()?.paused ? ses.resume() : ses.pause());
+    else if (a === 'prev') ses.prev();
+    else if (a === 'next') ses.next();
+    else if (a === 'skip') ses.skip();
+  });
+
+  // 長押しで終了
+  const quitBtn = /** @type {HTMLElement} */ (root.querySelector('[data-a="quit"]'));
+  let hold = 0;
+  const down = (e) => {
+    e.preventDefault();
+    quitBtn.classList.add('is-holding');
+    hold = window.setTimeout(() => { quitBtn.classList.remove('is-holding'); ses.quit(); }, HOLD_MS);
+  };
+  const up = () => { clearTimeout(hold); quitBtn.classList.remove('is-holding'); };
+  quitBtn.addEventListener('pointerdown', down);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((n) => quitBtn.addEventListener(n, up));
+
+  const onVis = () => {
+    if (document.visibilityState === 'hidden') ses.hidden();
+    else { ses.shown(); app.audio.onVisible(); }
+  };
+  document.addEventListener('visibilitychange', onVis);
+  offVis = () => document.removeEventListener('visibilitychange', onVis);
+  root.style.setProperty('--hold-ms', `${HOLD_MS}ms`);
+  draw();
+}
+
+export function unmount() { cancelAnimationFrame(raf); offVis(); }
+

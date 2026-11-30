@@ -1,0 +1,81 @@
+// @ts-check
+// 実行のまとめ役：runner の計算・音の依頼・端末への保存をつなぐ。画面（DOM）は触らない。
+import * as R from '../../core/runner.js';
+import { soundsFor } from '../../core/cues.js';
+
+/**
+ * @param {{ clock: {now:()=>number}, store: any, play: (reqs:any[])=>void, bus?: any,
+ *   settings?: { sfx?: boolean, voice?: boolean }, cues?: any }} deps
+ */
+export function makeSession(deps) {
+  const { clock, store, play } = deps;
+  const settings = deps.settings || {};
+  /** @type {any} */
+  let st = null;
+  let lastSave = 0;
+
+  function handle(out) {
+    if (!st) return;
+    const now = clock.now();
+    if (out.length) play(soundsFor(out, now, settings));
+    for (const ev of out) deps.bus?.emit('run.event', ev);
+    R.beat(st, now);
+    save(now);
+  }
+
+  function save(now) {
+    lastSave = now;
+    if (st.done) {
+      store.set('last', st);
+      store.del('run');
+    } else {
+      store.set('run', st);
+    }
+  }
+
+  const op = (fn) => (...a) => { if (st) handle(fn(st, ...a, clock.now())); };
+
+  return {
+    get state() { return st; },
+    begin(steps, flow, run) {
+      const r = R.start(steps, flow, run, clock.now(), deps.cues);
+      st = r.st;
+      handle(r.out);
+    },
+    /** 保存された状態から再開（一時停止で待つ）。無ければ false */
+    restoreSaved() {
+      const saved = store.get('run');
+      if (!saved || saved.done || !Array.isArray(saved.steps)) return false;
+      st = saved;
+      handle(R.restore(st, clock.now()));
+      return true;
+    },
+    /** 画面の更新ごと・戻った時に呼ぶ */
+    frame() {
+      if (!st) return null;
+      const now = clock.now();
+      const out = R.tick(st, now);
+      if (out.length) handle(out);
+      else if (now - lastSave >= 1000) { R.beat(st, now); save(now); }
+      return st;
+    },
+    pause: op(R.pause),
+    resume: op(R.resume),
+    next: op((s, now) => R.next(s, now, 'next')),
+    skip: op((s, now) => R.next(s, now, 'skip')),
+    prev: op(R.prev),
+    adjust: (sec) => { if (st) handle(R.adjust(st, sec, clock.now())); },
+    quit: op(R.quit),
+    hidden() { if (st && !st.done) { st.events.push({ t: clock.now(), k: 'hidden' }); save(clock.now()); } },
+    shown() { if (st && !st.done) { st.events.push({ t: clock.now(), k: 'shown' }); } },
+    view() {
+      if (!st) return null;
+      const now = clock.now();
+      return {
+        step: st.steps[st.idx], nextStep: st.steps[st.idx + 1] || null,
+        left: R.remainingMs(st, now), end: R.endTime(st, now), delay: R.delaySec(st, now),
+        paused: st.pausedAt != null, done: st.done, idx: st.idx, count: st.steps.length,
+      };
+    },
+  };
+}

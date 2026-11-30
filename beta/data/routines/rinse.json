@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "rinse",
+  "name": "リンス",
+  "items": [
+    {
+      "id": "r01",
+      "name": "リンス準備",
+      "sec": 3,
+      "color": "c11",
+      "say": "リンス準備",
+      "media": null
+    },
+    {
+      "id": "r02",
+      "name": "リンス",
+      "sec": 10,
+      "color": "c12",
+      "say": "リンス",
+      "media": null
+    },
+    {
+      "id": "r03",
+      "name": "オイル準備",
+      "sec": 5,
+      "color": "c11",
+      "say": "オイル準備",
+      "media": null
+    },
+    {
+      "id": "r04",
+      "name": "オイル",
+      "sec": 15,
+      "color": "c12",
+      "say": "オイル",
+      "media": null
+    },
+    {
+      "id": "r05",
+      "name": "オイル&リンス流す",
+      "sec": 60,
+      "color": "c10",
+      "say": "オイル&リンス流す",
+      "media": null
+    }
+  ],
+  "updatedAt": "2026-11-30T19:00:00+09:00",
+  "updatedBy": "claude"
+}

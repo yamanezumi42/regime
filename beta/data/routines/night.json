@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "night",
+  "name": "夜",
+  "home": true,
+  "color": "c5",
+  "items": [
+    {
+      "id": "n01",
+      "routine": "bath"
+    }
+  ],
+  "updatedAt": "2026-11-30T19:00:00+09:00",
+  "updatedBy": "claude"
+}

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "brush",
+  "name": "歯磨き",
+  "items": [
+    {
+      "id": "br01",
+      "name": "歯磨きじゅんび",
+      "sec": 15,
+      "color": "c6",
+      "say": "歯磨きじゅんび",
+      "media": null
+    },
+    {
+      "id": "br02",
+      "name": "歯磨き",
+      "sec": 135,
+      "color": "c7",
+      "say": "歯磨き",
+      "media": null
+    },
+    {
+      "id": "br03",
+      "name": "片付け",
+      "sec": 15,
+      "color": "c6",
+      "say": "片付け",
+      "media": null
+    }
+  ],
+  "updatedAt": "2026-11-30T19:00:00+09:00",
+  "updatedBy": "claude"
+}
