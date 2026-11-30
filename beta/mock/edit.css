@@ -13,8 +13,7 @@
   background: var(--c-surface); transition: transform .18s ease, padding-left .16s cubic-bezier(.3, 1.5, .5, 1); }
 .mk-row.is-alt .mk-line { background: var(--c-line); }
 .mk-row.is-root .mk-line { background: var(--c-bg); min-height: 56px; }
-.mk-row.is-swiped .mk-line { transform: translateX(-136px); }
-.mk-row.is-root.is-swiped .mk-line { transform: translateX(-68px); }
+.mk-row.is-swiped .mk-line { transform: translateX(-68px); }
 /* 並べ替え：持ち上げた行は指に吸い付く（遷移なし）・ほかの行は滑って場所を空ける・離すと空いた所へ滑って収まる */
 .mk-row.is-slide { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
 .mk-row.is-drag { z-index: 3; overflow: visible; box-shadow: 0 10px 24px var(--c-shade); transition: none; }
@@ -54,16 +53,24 @@
 .mk-act.is-del { background: var(--c-warn); color: var(--c-on-item); }
 .mk-act .ic { width: 24px; height: 24px; }
 
-/* 編集：名前の欄と秒の調整を一緒に出す */
-.mk-ed { display: flex; flex-direction: column; gap: 8px; margin-left: calc(var(--d) * 22px); padding: 10px 8px; background: var(--c-bg);
-  border: 1px solid var(--c-accent); border-radius: 0 0 10px 10px; }
-.mk-edname { display: flex; gap: 8px; }
-.mk-in { flex: 1; min-width: 0; height: 46px; font: inherit; font-size: 20px; color: var(--c-fg); background: var(--c-surface); border: 1px solid var(--c-line);
-  border-radius: 8px; padding: 0 10px; -webkit-user-select: text; user-select: text; }
-.mk-ok { flex: none; width: 52px; height: 46px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); }
-.mk-step { display: flex; align-items: center; gap: 6px; }
-.mk-step button { flex: 1; height: 46px; border-radius: 8px; background: var(--c-line); font-family: var(--font-num); font-size: 17px; font-weight: 700; }
-.mk-step span { min-width: 72px; text-align: center; font-family: var(--font-num); font-size: 22px; }
+/* 行を押すと下に開く欄：名前と秒（高さは edit.js が animate で滑らせる） */
+.mk-ed { overflow: hidden; margin-left: calc(var(--d) * 22px); }
+.mk-edin { display: flex; flex-direction: column; gap: 8px; padding: 10px 8px; background: var(--c-bg); border: 1px solid var(--c-accent); border-radius: 0 0 10px 10px; }
+.mk-in { font: inherit; color: var(--c-fg); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 8px;
+  -webkit-user-select: text; user-select: text; }
+.mk-in { width: 100%; height: 46px; font-size: 20px; padding: 0 10px; }
+/* 時間のダイヤル：5目盛り見え、真ん中の帯が選んだ値。上下は薄く */
+.mk-wheel { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 200px; }
+.mk-wheel::before { content: ""; position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: 8px; background: var(--c-surface); pointer-events: none; }
+.mk-col { position: relative; width: 76px; height: 200px; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 80px 0; box-sizing: border-box;
+  touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(transparent, var(--c-bg) 35%, var(--c-bg) 65%, transparent); mask-image: linear-gradient(transparent, var(--c-bg) 35%, var(--c-bg) 65%, transparent); }
+.mk-col::-webkit-scrollbar { display: none; }
+.mk-col div { height: 40px; line-height: 40px; text-align: center; scroll-snap-align: center; font-family: var(--font-num); font-size: 24px; color: var(--c-fg-dim); }
+.mk-col div.is-on { color: var(--c-fg); font-weight: 700; }
+.mk-unit { position: relative; font-size: 15px; color: var(--c-fg-dim); width: 24px; }
+.mk-hap { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.mk-in:focus { outline: none; border-color: var(--c-accent); }
 
 .mk-undo { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 100px); z-index: 9; display: flex; align-items: center; gap: 10px;
   max-width: 536px; margin: 0 auto; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--c-surface); box-shadow: 0 6px 20px var(--c-shade); font-size: 15px; }

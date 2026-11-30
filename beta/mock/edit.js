@@ -4,6 +4,7 @@
 import { icon } from '../icons/icons.js';
 import { LV, MAX, load, isGroup, total, mmss, flatten, find, makeNode, addAt, moveTo } from './tree.js';
 import { wireGestures } from './drag.js';
+import { wheelHtml, mountWheels } from './wheel.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CHEV = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5.5 15.5 12 9 18.5 7.6 17.1 12.7 12 7.6 6.9z"/></svg>';
@@ -39,26 +40,29 @@ function rowHtml(n, k, d, root) {
     : '<span class="mk-tog"></span>';
   const time = `<span class="mk-sec${grp ? ' is-sum' : ''}">${mmss(total(n))}</span>`;
   const sw = st.swiped === n.id;
-  const acts = `<div class="mk-acts">
-      <button class="mk-act" data-a="edit" data-id="${n.id}">編集</button>
-      ${root ? '' : `<button class="mk-act is-del" data-a="del" data-id="${n.id}" aria-label="削除">${icon('trash')}</button>`}
-    </div>`;
+  const acts = root ? '' : `<div class="mk-acts"><button class="mk-act is-del" data-a="del" data-id="${n.id}" aria-label="削除">${icon('trash')}</button></div>`;
   const tag = root ? '<span class="mk-tag">見本</span>' : '';
   return `<li class="mk-row${root ? ' is-root' : ''}${k % 2 ? ' is-alt' : ''}${sw ? ' is-swiped' : ''}${st.pick ? ' is-pick' : ''}" data-row="${k}" data-id="${n.id}" style="--d:${d}">
     ${acts}
-    <div class="mk-line">${tog}<span class="mk-dot lv${n.lv}"></span><span class="mk-name${grp || root ? ' is-grp' : ''}">${label(n)}</span>${tag}${time}</div>
+    <div class="mk-line" data-a="row" data-id="${n.id}">${tog}<span class="mk-dot lv${n.lv}"></span><span class="mk-name${grp || root ? ' is-grp' : ''}">${label(n)}</span>${tag}${time}</div>
   </li>${st.edit === n.id ? edHtml(n, d) : ''}`;
 }
 
-/** 「編集」の下に出る欄：名前と秒を一緒に直す */
+/** 行を押すと下に開く欄：名前と時間のダイヤル（分・秒）。まとまりは中の合計なので名前だけ */
 function edHtml(n, d) {
-  const b = (v) => `<button data-a="step" data-id="${n.id}" data-v="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`;
-  const step = isGroup(n) ? '' : `<div class="mk-step">${b(-10)}${b(-1)}<span>${mmss(n.sec)}</span>${b(1)}${b(10)}</div>`;
-  return `<li class="mk-ed" style="--d:${d}">
-    <div class="mk-edname"><input class="mk-in" data-in="${n.id}" value="${esc(n.name)}" placeholder="${LV[n.lv]}" enterkeyhint="done">
-      <button class="mk-ok" data-a="edok" aria-label="閉じる">${icon('check')}</button></div>
-    ${step}
-  </li>`;
+  return `<li class="mk-ed" data-ed="${n.id}" style="--d:${d}"><div class="mk-edin">
+    <input class="mk-in" data-in="${n.id}" value="${esc(n.name)}" placeholder="${LV[n.lv]}" enterkeyhint="done">
+    ${isGroup(n) ? '' : wheelHtml(n.id, n.sec)}
+  </div></li>`;
+}
+
+/** 書き直さずに、行の時間とまとまりの合計だけ出し直す */
+function times() {
+  for (const li of app.querySelectorAll('.mk-row')) {
+    const h = nodeOf(/** @type {HTMLElement} */ (li).dataset.id);
+    const el = li.querySelector('.mk-sec');
+    if (h && el) el.textContent = mmss(total(h.n));
+  }
 }
 
 function draw() {
@@ -75,10 +79,13 @@ function draw() {
     ${st.undo ? `<div class="mk-undo"><span>「${label(st.undo.n)}」を削除</span><button data-a="undo">元に戻す</button></div>` : ''}
   </div>`;
   app.scrollTop = top;
+  mountWheels(app, (id, sec) => { const h = nodeOf(id); if (h) { h.n.sec = Math.max(1, sec); times(); } });
   const inp = /** @type {HTMLInputElement | null} */ (app.querySelector('.mk-in'));
   if (inp && st.edScroll) {
     st.edScroll = false;
-    inp.closest('.mk-ed')?.scrollIntoView({ block: 'nearest' });
+    const ed = /** @type {HTMLElement} */ (inp.closest('.mk-ed'));
+    slide(ed, true);
+    setTimeout(() => ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), SLIDE);
   }
   crumb();
 }
@@ -102,6 +109,16 @@ function closeEdit() {
   st.edit = '';
 }
 
+/** 欄の高さを、ぬるっと開く・閉じる */
+const SLIDE = 180;
+function slide(ed, open, done) {
+  if (!ed) { if (done) done(); return; }
+  const h = ed.scrollHeight;
+  const an = ed.animate(open ? [{ height: '0px', opacity: 0 }, { height: `${h}px`, opacity: 1 }] : [{ height: `${h}px`, opacity: 1 }, { height: '0px', opacity: 0 }],
+    { duration: SLIDE, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: open ? 'none' : 'forwards' });
+  if (done) an.onfinish = done;
+}
+
 function act(a, el) {
   const id = el.dataset.id;
   const hit = id ? nodeOf(id) : null;
@@ -110,9 +127,14 @@ function act(a, el) {
       if (!hit) return;
       hit.n.open = !hit.n.open;
       break;
-    case 'edit': closeEdit(); st.edit = id; st.edScroll = true; st.swiped = ''; break;
-    case 'edok': closeEdit(); break;
-    case 'step': if (hit) hit.n.sec = Math.max(1, hit.n.sec + Number(el.dataset.v)); break;
+    case 'row': {
+      // もう一度押す＝閉じる。ほかの行＝今の欄を閉じてその行で開く
+      const old = st.edit;
+      const ed = old ? app.querySelector(`.mk-ed[data-ed="${old}"]`) : null;
+      if (old === id) { slide(/** @type {HTMLElement} */ (ed), false, () => { closeEdit(); draw(); }); return; }
+      closeEdit(); st.edit = id; st.edScroll = true;
+      break;
+    }
     case 'add': closeEdit(); st.pick = true; st.swiped = ''; break;
     case 'pickx': st.pick = false; break;
     case 'pick': {
@@ -150,6 +172,7 @@ app.addEventListener('click', (ev) => {
   }
   // はじいて開いている行は、ほかを押すと閉じるだけ
   if (st.swiped && !t.closest('.mk-acts')) { setSwiped(''); return; }
+  if (t.closest('input')) return;
   if (!el) return;
   act(el.dataset.a || '', el);
 });
@@ -164,7 +187,8 @@ app.addEventListener('input', (ev) => {
 });
 app.addEventListener('keydown', (ev) => {
   const t = /** @type {HTMLInputElement} */ (ev.target);
-  if (ev.key === 'Enter' && t.classList && t.classList.contains('mk-in')) { closeEdit(); draw(); }
+  // 打ち終わり＝キーボードを閉じるだけ（欄は行をもう一度押すまで開いたまま）
+  if (ev.key === 'Enter' && t.tagName === 'INPUT') t.blur();
 });
 app.addEventListener('scroll', crumb, { passive: true });
 

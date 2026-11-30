@@ -1,13 +1,13 @@
 // @ts-check
 // 見本の指の動き：
 //  長押し → 上下で並べ替え（まとまりをまたいでよい）・左右で段を上げ下げ。ほかの行は滑って場所を空ける。
-//  左へはじく → 右端に「編集」とごみ箱が出る。
+//  左へはじく → 右端にごみ箱が出る。短く押す＝欄の開け閉め（edit.js）。
 import { find, height, range, target, LV } from './tree.js';
 
 const HOLD = 380;     // 長押しと見なす ms
 const SLOP = 8;       // これより動いたら長押しではない
 const STEP = 36;      // 横にこれだけずらすと1段
-const OPEN = 136;     // はじいて出る幅（編集＋ごみ箱）
+const OPEN = 68;      // はじいて出る幅（ごみ箱）
 const IND = 22;       // 1段の字下げ（edit.css の --d × 22px と同じ）
 const SETTLE = 160;   // 指を離してから収まるまで ms
 
@@ -118,10 +118,10 @@ export function wireGestures(app, api) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
       clearTimeout(g.timer);
       const canSwipe = Math.abs(dx) > Math.abs(dy) && (dx < 0 || g.base < 0);
-      if (!canSwipe) { g = null; return; }
+      if (!canSwipe || g.isRoot) { g = null; return; }
       g.mode = 'swipe';
       g.line = g.li.querySelector('.mk-line');
-      g.max = g.isRoot ? OPEN / 2 : OPEN;
+      g.max = OPEN;
       if (api.swiped() && api.swiped() !== g.id) api.setSwiped('');
     }
     if (g.mode === 'swipe') {
