@@ -2,6 +2,7 @@
 // 外から始める入口（SPEC §3-19・§6-7）：#/start?flow=<id> ・ #/start?routine=<id>。
 // 開いたら START 待ち。Web は1回触るまで音が出ないので、自動では始めない。
 import { flatten, totalSec } from '../../core/flatten.js';
+import { ifMatch } from '../../core/cond.js';
 import { icon } from '../../icons/icons.js';
 import { mmss, hhmm, esc } from '../fmt.js';
 
@@ -22,7 +23,8 @@ export function mount(el, app) {
   const want = parseStart(location.hash);
   const r = want && app.routines.get(want.id);
   let steps = [];
-  try { steps = r ? flatten(app.routines, r.id) : []; } catch { steps = []; }
+  const facts = app.factsOf ? app.factsOf() : {}; // 行の条件（天気）：取れていれば当て、取れなければ入れる
+  try { steps = r ? flatten(app.routines, r.id, { cond: (c) => ifMatch(c, facts) }) : []; } catch { steps = []; }
   if (!r || !steps.length) { app.go('home'); return; }
   const total = totalSec(steps);
   const color = r.color || steps[0].color || 'c1';
