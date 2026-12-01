@@ -70,6 +70,14 @@
       "media": null
     },
     {
+      "id": "h42",
+      "name": "イヤホン装着",
+      "sec": 20,
+      "color": "c7",
+      "say": "イヤホン装着",
+      "media": null
+    },
+    {
       "id": "h31",
       "name": "ワセリン",
       "sec": 30,
