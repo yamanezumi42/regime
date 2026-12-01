@@ -22,8 +22,52 @@
       "routine": "am_shave"
     },
     {
-      "id": "h01",
-      "routine": "bath"
+      "id": "h21",
+      "routine": "dressing_in"
+    },
+    {
+      "id": "h22",
+      "routine": "brush"
+    },
+    {
+      "id": "h23",
+      "routine": "shampoo"
+    },
+    {
+      "id": "h24",
+      "routine": "rinse"
+    },
+    {
+      "id": "h25",
+      "routine": "face"
+    },
+    {
+      "id": "h26",
+      "routine": "body"
+    },
+    {
+      "id": "h30",
+      "name": "歯ブラシを持って移動",
+      "sec": 20,
+      "color": "c3",
+      "say": "歯ブラシを持って移動",
+      "media": null
+    },
+    {
+      "id": "h31",
+      "name": "ワセリン",
+      "sec": 30,
+      "color": "c4",
+      "say": "ワセリン",
+      "media": null
+    },
+    {
+      "id": "h32",
+      "name": "体を拭く",
+      "sec": 45,
+      "color": "c5",
+      "say": "体を拭く",
+      "media": null
     },
     {
       "id": "h02",
