@@ -26,8 +26,8 @@ export function itemHtml(st, n) {
   const files = st.app?.media?.files || [];
   const opts = ['', ...new Set([...files, n.e?.media].filter(Boolean))];
   return `<label class="et-lk">${icon('voice')}<input class="et-say" data-say="${n.id}" value="${esc(n.e?.say || '')}" placeholder="${esc(n.name)}" aria-label="読み上げ" enterkeyhint="done"></label>
-    <label class="et-lk">${icon('image')}<select class="et-media" data-media="${n.id}" aria-label="絵">${opts.map((m) =>
-    `<option value="${esc(m)}"${m === (n.e?.media || '') ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label>`;
+    ${opts.length > 1 ? `<label class="et-lk">${icon('image')}<select class="et-media" data-media="${n.id}" aria-label="絵">${opts.map((m) =>
+    `<option value="${esc(m)}"${m === (n.e?.media || '') ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label>` : ''}`;
 }
 
 /** 鉛筆の欄の下の道具：流れ＝ホームに出す／ほか＝短い版・コピー（押すとコピー先の欄） */
