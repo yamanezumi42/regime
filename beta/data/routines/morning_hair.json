@@ -7,15 +7,24 @@
   "items": [
     {
       "id": "m01",
-      "part": "weather"
+      "part": "weather",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h10",
-      "routine": "am_wake"
+      "routine": "am_wake",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h11",
-      "routine": "am_protein"
+      "routine": "am_protein",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h40",
@@ -23,11 +32,17 @@
       "sec": 10,
       "color": "c13",
       "say": "AirPods のケースを持つ",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h12",
-      "routine": "am_shave"
+      "routine": "am_shave",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h41",
@@ -35,31 +50,52 @@
       "sec": 10,
       "color": "c13",
       "say": "イヤホンをケースにしまう",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h21",
-      "routine": "dressing_in"
+      "routine": "dressing_in",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h22",
-      "routine": "brush"
+      "routine": "brush",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h23",
-      "routine": "shampoo"
+      "routine": "shampoo",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h24",
-      "routine": "rinse"
+      "routine": "rinse",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h25",
-      "routine": "face"
+      "routine": "face",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h26",
-      "routine": "body"
+      "routine": "body",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h30",
@@ -67,7 +103,10 @@
       "sec": 20,
       "color": "c3",
       "say": "歯ブラシを持って移動",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h42",
@@ -75,7 +114,10 @@
       "sec": 20,
       "color": "c7",
       "say": "イヤホン装着",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h31",
@@ -83,7 +125,10 @@
       "sec": 30,
       "color": "c4",
       "say": "ワセリン",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h32",
@@ -91,7 +136,10 @@
       "sec": 45,
       "color": "c5",
       "say": "体を拭く",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h02",
@@ -99,7 +147,10 @@
       "sec": 15,
       "color": "c4",
       "say": "歯ブラシの充電",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h06",
@@ -107,11 +158,17 @@
       "sec": 10,
       "color": "c16",
       "say": "タオルを片付ける",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h13",
-      "routine": "am_room"
+      "routine": "am_room",
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h03",
@@ -119,7 +176,10 @@
       "sec": 15,
       "color": "c17",
       "say": "ドライヤー準備",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h04",
@@ -127,7 +187,10 @@
       "sec": 300,
       "color": "c7",
       "say": "ドライヤー",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     },
     {
       "id": "h05",
@@ -135,7 +198,17 @@
       "sec": 15,
       "color": "c3",
       "say": "ドライヤー片付け",
-      "media": null
+      "media": null,
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
     }
-  ]
+  ],
+  "stamp": {
+    "head": {
+      "at": "2026-12-01T11:42:35.425+09:00",
+      "by": "claude",
+      "seq": 1796092955425
+    }
+  }
 }

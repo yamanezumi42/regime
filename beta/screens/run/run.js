@@ -3,6 +3,7 @@
 // 操作は指の動き（2026-12-01 10:32 本人）：押す＝止める・再開／はじく＝次・前／数字をなぞる＝秒。ボタンは終了だけ。
 import { icon } from '../../icons/icons.js';
 import { attachGestures } from './gesture.js';
+import { makeAutoLink } from './autolink.js';
 import { leftText, hhmm, signed } from '../fmt.js';
 import { crossesBedtime } from '../../core/plan.js';
 
@@ -34,6 +35,7 @@ export function mount(el, app) {
       <div class="run-part"></div>
       <div class="run-paused">${icon('pause')}</div>
     </div>
+    <a class="run-golink" target="_blank" rel="noopener noreferrer" aria-label="開く" data-gesture="1" hidden>${icon('play')}</a>
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
     <div class="run-ctl">
       <button data-a="quit" class="run-quit" data-hold="1" aria-label="終了（長押し）"><i class="run-hold"></i>${icon('stop')}</button>
@@ -49,12 +51,15 @@ export function mount(el, app) {
   const canShort = app.hasShort ? app.hasShort(ses.state.flow) : false;
   const media = (m) => `data/media/${encodeURIComponent(m)}`;
   const pre = new Image();
+  linkEl.addEventListener('click', () => { const w = ses.view(); if (w && !w.done) ses.linkOpened(w.step.addr); });
+  const auto = makeAutoLink(/** @type {HTMLAnchorElement} */ (root.querySelector('.run-golink')), ses);
 
   function draw() {
     ses.frame();
     const w = ses.view();
     if (!w) return;
     if (w.done) { app.go('result'); return; }
+    auto.step();
     if (last.color !== w.step.color) {
       last.color = w.step.color;
       root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
@@ -121,7 +126,7 @@ export function mount(el, app) {
   offGest = attachGestures(root, {
     shown: () => Math.ceil((ses.view()?.left || 0) / 1000),
     tap: () => { app.audio.unlock(); (ses.view()?.paused ? ses.resume() : ses.pause()); },
-    swipe: (dir) => { if (dir === 'left') ses.done(); else ses.prev(); },
+    swipe: (dir) => { auto.swiped(); if (dir === 'left') ses.done(); else ses.prev(); auto.step(); },
     dial: (sec) => { dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
     commit: (sec) => { ses.setLeft(sec); last.left = ''; },
     drag: (dx, dir) => {

@@ -86,6 +86,15 @@ export function makeSession(deps) {
       deps.bus?.emit('run.event', e);
       save(clock.now());
     },
+    /** 行のリンクを開いた印（1回の実行で同じ行を二度自動で開かない・開いたまま落ちても止めずに再開する） */
+    linkOpened(addr) {
+      if (!st || st.done) return;
+      const ev = { t: clock.now(), k: 'link', item: addr };
+      st.events.push(ev);
+      deps.bus?.emit('run.event', ev);
+      save(clock.now());
+    },
+    linkSeen(addr) { return !!st && st.events.some((e) => e.k === 'link' && e.item === addr); },
     hidden() { if (st && !st.done) { mark('hidden'); save(clock.now()); } },
     shown() { if (st && !st.done) mark('shown'); },
     view() {

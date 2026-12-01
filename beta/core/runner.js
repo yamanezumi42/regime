@@ -178,7 +178,9 @@ export function beat(st, now) { st.lastBeat = now; }
 /** 落ちた後の再開（§6-4-3）。最後の印の時点の残りから、一時停止で待つ。 */
 export function restore(st, now) {
   if (!st || st.done) return [];
-  if (st.pausedAt == null) st.pausedAt = Math.min(st.lastBeat, now);
+  // 行のリンク（動画のアプリ）へ移ったまま落ちた時は、止めずに時刻どおり進めておく（2026-12-01 11:37 本人）
+  const tail = [...st.events].reverse().find((e) => e.k !== 'hidden' && e.k !== 'cue');
+  if (st.pausedAt == null && !(tail && tail.k === 'link')) st.pausedAt = Math.min(st.lastBeat, now);
   const out = [];
   rec(st, out, { t: now, k: 'restore', item: cur(st).addr, left: Math.round(remainingMs(st, now) / 1000) });
   return out;

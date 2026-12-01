@@ -22,11 +22,15 @@ export function attachGestures(root, on) {
   const down = (e) => {
     if (g || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t.closest(SKIP)) return;
-    e.preventDefault();
-    try { root.setPointerCapture(e.pointerId); } catch { /* 無くても動く */ }
+    // data-gesture の付いた a（大きな再生の印）は、押すと a のまま開き、はじきは通す（押す＝止める にしない）
+    const pass = !!t.closest('[data-gesture]');
+    if (!pass && t.closest(SKIP)) return;
+    if (!pass) {
+      e.preventDefault();
+      try { root.setPointerCapture(e.pointerId); } catch { /* 無くても動く */ }
+    }
     g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, y: e.clientY, t: e.timeStamp,
-      onNum: !!t.closest('.run-left'), mode: '', val: 0 };
+      onNum: !!t.closest('.run-left'), mode: '', val: 0, pass };
   };
 
   const move = (e) => {
@@ -52,7 +56,7 @@ export function attachGestures(root, on) {
     if (!g || e.pointerId !== g.id) return;
     const s = g; g = null;
     const dx = e.clientX - s.x0, dy = e.clientY - s.y0, dt = Math.max(1, e.timeStamp - s.t0);
-    if (!s.mode) { if (dt < TAP_MS) on.tap(); return; }
+    if (!s.mode) { if (dt < TAP_MS && !s.pass) on.tap(); return; }
     if (s.mode === 'dial') { on.dial(null); on.commit(Math.round(s.val)); return; }
     if (s.mode !== 'swipe') return;
     const ax = Math.abs(dx);
@@ -69,7 +73,7 @@ export function attachGestures(root, on) {
   };
 
   // iOS：スクロール・拡大・長押しの選択を出さない
-  const noTouch = (e) => { if (!/** @type {HTMLElement} */ (e.target).closest(SKIP)) e.preventDefault(); };
+  const noTouch = (e) => { const t = /** @type {HTMLElement} */ (e.target); if (!t.closest(SKIP) || t.closest('[data-gesture]')) e.preventDefault(); };
   const noGest = (e) => e.preventDefault();
   root.addEventListener('pointerdown', down);
   root.addEventListener('pointermove', move);
