@@ -5,6 +5,7 @@ import { LV, isGroup, total } from '../../core/tree.js';
 import { PALETTE, SKY, isPrep } from '../../core/tree_write.js';
 import { mmss, esc, partName } from '../fmt.js';
 import { wheelHtml } from './wheel.js';
+import { kindsOf, itemHtml, toolsHtml } from './more.js';
 
 // 戻す（左へ曲がる矢印）。やり直すは左右を返して使う
 const UNDO = icon('undo');
@@ -43,17 +44,17 @@ function rowHtml(st, n, k, d, root, path) {
     : '<span class="et-tog"></span>';
   const time = `<span class="et-sec${grp ? ' is-sum' : ''}">${timeOf(n)}</span>`;
   const sw = st.swiped === n.id;
-  const pen = n.t === 'part' ? '' : `<button class="et-act" data-a="name" data-id="${n.id}" aria-label="名前を直す">${icon('pencil')}</button>`;
+  const pen = `<button class="et-act" data-a="name" data-id="${n.id}" aria-label="名前を直す">${icon('pencil')}</button>`;
   const del = root ? '' : `<button class="et-act is-del" data-a="del" data-id="${n.id}" aria-label="削除">${icon('trash')}</button>`;
-  const one = root || n.t === 'part' ? ' is-one' : '';
-  return `<li class="et-row${root ? ' is-root' : ''}${one}${k % 2 ? ' is-alt' : ''}${sw ? ' is-swiped is-reveal' : ''}" data-row="${k}" data-id="${n.id}" data-eid="${n.eid}" data-t="${n.t}" style="--d:${Math.min(d, 3)}">
+  const one = root ? ' is-one' : '';
+  return `<li class="et-row${root ? ' is-root' : ''}${one}${k % 2 ? ' is-alt' : ''}${sw ? ' is-swiped is-reveal' : ''}${n.short === false ? ' is-noshort' : ''}" data-row="${k}" data-id="${n.id}" data-eid="${n.eid}" data-t="${n.t}" style="--d:${Math.min(d, 3)}">
     <div class="et-acts">${pen}${del}</div>
     <div class="et-line" data-a="row" data-id="${n.id}">${tog}<span class="et-dot lv${root ? 0 : dotLv(n)}" style="${dotStyle(n, path)}"></span><span class="et-name${grp ? ' is-grp' : ''}">${label(n)}</span>${mark(n)}${time}</div>
   </li>${st.edit === n.id ? edHtml(st, n, d) : ''}`;
 }
 
 /** 色の輪に並べる色：まとまり＝引き継ぐ＋色／小分類＝色（準備の行だけ水色） */
-export const colorsFor = (n) => (isGroup(n) ? [null, ...PALETTE] : isPrep(n.name) ? [SKY, ...PALETTE] : PALETTE);
+export const colorsFor = (n) => (n.t === 'root' ? PALETTE : isGroup(n) ? [null, ...PALETTE] : isPrep(n.name) ? [SKY, ...PALETTE] : PALETTE);
 
 const seg = (a, items, cur) => `<div class="et-seg">${items.map(([v, name]) =>
   `<button class="et-sg" data-a="${a}" data-v="${v}" aria-pressed="${v === cur}">${name}</button>`).join('')}</div>`;
@@ -74,7 +75,7 @@ const linkHtml = (n) => (n.t === 'item'
 function edHtml(st, n, d) {
   const inp = `<input class="et-in" data-in="${n.id}" value="${esc(n.name)}" placeholder="${LV[Math.min(n.lv, 3)]}" enterkeyhint="done">`;
   const body = st.kind === 'name'
-    ? inp + (n.t === 'group' ? wheelHtml(n.id, 0, n.color, colorsFor(n), false) : '') + kindHtml(n) + linkHtml(n)
+    ? (n.t === 'part' ? '' : inp) + (isGroup(n) ? wheelHtml(n.id, 0, n.color, colorsFor(n), false) : '') + kindHtml(n) + linkHtml(n) + itemHtml(st, n) + toolsHtml(st, n)
     : wheelHtml(n.id, n.sec, n.color, colorsFor(n), true);
   return `<li class="et-ed" data-ed="${n.id}" data-kind="${st.kind}" style="--d:${Math.min(d, 3)}"><div class="et-edin">${body}</div></li>`;
 }
@@ -82,7 +83,7 @@ function edHtml(st, n, d) {
 /** ＋の吹き出し：段 → もう1段小さな吹き出しで種類 */
 function popHtml(st) {
   const lv = st.menuLv;
-  const kinds = lv === 3 ? [['time', '時間'], ['measure', '計測']] : [['plain', '普通'], ['select', '選択']];
+  const kinds = kindsOf(lv, st.parts || []);
   return `<div class="et-pop${st.menu ? ' is-open' : ''}" id="pop">${[1, 2, 3].map((l) =>
     `<button class="et-pi${lv === l ? ' is-on' : ''}" data-a="addlv" data-lv="${l}"><span class="et-dot lv${l}"></span>${LV[l]}</button>`).join('')}</div>
     <div class="et-pop2${st.menu && lv ? ' is-open' : ''}" id="pop2" style="--at:${lv || 1}">${kinds.map(([v, name]) =>

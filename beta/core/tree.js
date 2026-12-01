@@ -26,20 +26,22 @@ export function toTree(raw, rootId, prev) {
   const r = raw[rootId];
   const pv = (a) => (prev ? prev.get(a) : undefined);
   const root = { id: pv('')?.id || newId(), t: 'root', eid: '', rid: '', ref: rootId, name: r?.name || '', color: r?.color ?? null,
-    sel: r?.select || '', lv: 0, open: true, kids: [], e: {}, over: {} };
+    sel: r?.select || '', home: !!r?.home, lv: 0, open: true, kids: [], e: {}, over: {} };
   if (r) fill(root, r, '', {}, {}, 1, new Set([rootId]));
   return root;
 
   function fill(node, rt, addr, over, src, lv, seen) {
+    // 短い版（§3-1）：ルーティンに short があれば、その items に入っている行だけ短い版に残る
+    const sh = Array.isArray(rt.short?.items) ? new Set(rt.short.items) : null;
     for (const e of rt.items || []) {
       if (e.del) continue;
       const a = `${addr}/${e.id}`;
       const p = pv(a);
-      const base = { id: p?.id || newId(), eid: e.id, rid: rt.id, lv, kids: [], e: extras(e) };
+      const base = { id: p?.id || newId(), eid: e.id, rid: rt.id, lv, kids: [], e: extras(e), short: sh ? sh.has(e.id) : true };
       const k = entryKind(e);
       if (k === 'routine') {
         const child = raw[e.routine];
-        const g = { ...base, t: 'group', ref: e.routine, name: child?.name ?? e.routine, color: child?.color ?? null, sel: child?.select || '',
+        const g = { ...base, t: 'group', ref: e.routine, name: child?.name ?? e.routine, color: child?.color ?? null, sel: child?.select || '', home: !!child?.home,
           over: e.sec && typeof e.sec === 'object' ? { ...e.sec } : {}, open: p ? p.open : lv === 1 };
         node.kids.push(g);
         if (child && !seen.has(e.routine)) {
@@ -197,4 +199,23 @@ export function setSec(root, n, sec) {
   n.sec = sec;
   if (n.ov) { const g = find(root, n.ov.g); if (g) { g.n.over[n.ov.key] = sec; return; } n.ov = null; }
   n.base = sec;
+}
+
+/**
+ * 行の写し（コピー）。名札は新しく、置いた場所ごとの上書きの持ち主も写しの中へ付け替える。
+ * deep＝まとまりの中身も新しいルーティンにする（丸ごとコピー）／false＝同じルーティンを指す（使い回す）。
+ */
+export function copyNode(n, deep) {
+  const ids = new Map();
+  const c = JSON.parse(JSON.stringify(n));
+  (function walk(x) { const id = newId(); ids.set(x.id, id); x.id = id; if (deep && x.t === 'group') { x.ref = null; x.home = false; } x.kids.forEach(walk); })(c);
+  (function walk(x) { if (x.ov && ids.has(x.ov.g)) x.ov = { ...x.ov, g: ids.get(x.ov.g) }; x.kids.forEach(walk); })(c);
+  c.eid = '';
+  if (deep && c.t === 'group' && c.name) c.name = `${c.name} 2`;
+  return c;
+}
+
+/** 部品の行（小分類の段に置く） */
+export function partNode(lv, part) {
+  return { id: newId(), eid: '', rid: '', lv, open: false, kids: [], e: {}, t: 'part', part, args: null, name: part, sec: 0, color: null };
 }

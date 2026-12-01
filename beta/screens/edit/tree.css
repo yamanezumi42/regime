@@ -125,3 +125,22 @@ a.et-ur { color: var(--c-fg); }
   border: 1px solid var(--c-line); border-radius: 8px; -webkit-user-select: text; user-select: text; }
 .et-link:focus { outline: none; border-color: var(--c-accent); }
 .et-link.is-bad { border-color: var(--c-warn); }
+/* 鉛筆の欄の残り（2026-12-02 戻した操作）：読み上げ・絵・短い版・コピー・ホームに出す */
+.et-say, .et-media { flex: 1; min-width: 0; height: 44px; font: inherit; font-size: 16px; padding: 0 10px; color: var(--c-fg); background: var(--c-surface);
+  border: 1px solid var(--c-line); border-radius: 8px; -webkit-user-select: text; user-select: text; }
+.et-say:focus, .et-media:focus { outline: none; border-color: var(--c-accent); }
+.et-tools { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+.et-tool { width: 52px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--c-surface); color: var(--c-fg-dim);
+  transition: background .16s, color .16s, transform .12s; }
+.et-tool .ic { width: 22px; height: 22px; }
+.et-tool.is-on { background: var(--c-accent); color: var(--c-bg); }
+.et-tool:active, .et-cpb:active { transform: scale(.92); }
+.et-cp { display: flex; gap: 6px; width: 100%; animation: et-cp-in .22s var(--ease); }
+.et-dest { flex: 1; min-width: 0; height: 44px; font: inherit; font-size: 16px; padding: 0 8px; color: var(--c-fg); background: var(--c-surface);
+  border: 1px solid var(--c-line); border-radius: 8px; }
+.et-cpb { flex: none; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px;
+  background: var(--c-accent); color: var(--c-bg); transition: transform .12s; }
+.et-cpb .ic { width: 22px; height: 22px; }
+@keyframes et-cp-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* 短い版から外した行は名前を薄く */
+.et-row.is-noshort .et-name { opacity: .5; }

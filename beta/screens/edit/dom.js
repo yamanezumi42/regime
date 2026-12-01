@@ -2,6 +2,7 @@
 // 編集画面の見た目だけを直す小道具（書き直さずに class・中身を入れ替える）。st は edit.js の状態。
 import { MAX, isGroup, find } from '../../core/tree.js';
 import { crumbHtml } from './view.js';
+import { kindsOf } from './more.js';
 
 export function setMenu(el, st, on, lv = 0) {
   st.menu = on; st.menuLv = on ? lv : 0;
@@ -11,10 +12,7 @@ export function setMenu(el, st, on, lv = 0) {
   if (p2) { p2.classList.toggle('is-open', on && !!lv); p2.style.setProperty('--at', String(lv || 1)); }
   if (lv) {
     for (const b of el.querySelectorAll('#pop [data-lv]')) b.classList.toggle('is-on', Number(/** @type {HTMLElement} */ (b).dataset.lv) === lv);
-    const kinds = lv === MAX ? [['time', '時間'], ['measure', '計測']] : [['plain', '普通'], ['select', '選択']];
-    el.querySelectorAll('#pop2 [data-a="addkind"]').forEach((b, i) => {
-      /** @type {HTMLElement} */ (b).dataset.v = kinds[i][0]; b.textContent = kinds[i][1];
-    });
+    if (p2) p2.innerHTML = kindsOf(lv, st.parts || []).map(([v, name]) => `<button class="et-pi" data-a="addkind" data-v="${v}">${name}</button>`).join('');
   }
 }
 

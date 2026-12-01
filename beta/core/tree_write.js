@@ -13,7 +13,7 @@ const STAMP = ['at', 'by', 'seq', 'del'];
 const bare = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !STAMP.includes(k)));
 
 /** 木の行 → 行の中身（id と印なし） */
-function bodyOf(k) {
+export function bodyOf(k) {
   const b = clone(k.e || {});
   if (k.t === 'group') {
     b.routine = k.ref;
@@ -65,7 +65,7 @@ function writeOne(cur, g, stamp) {
   const before = items.filter((e) => !e.del && taken.has(e.id)).map((e) => e.id);
   const now = desired.map((d) => d.id).filter((id) => before.includes(id));
   if (before.join('|') !== now.join('|')) { o.stamp = { ...(o.stamp || {}), order: { ...stamp() } }; changed = true; }
-  // 頭の欄：名前・色・選択
+  // 頭の欄：名前・色・選択・ホームに出す・短い版
   const head = { name: g.name, color: g.color ?? undefined, select: g.sel || undefined };
   let hd = false;
   for (const [k, v] of Object.entries(head)) {
@@ -73,8 +73,24 @@ function writeOne(cur, g, stamp) {
     hd = true;
     if (v === undefined) delete o[k]; else o[k] = v;
   }
+  if (g.home !== undefined && !!cur.home !== !!g.home) { o.home = !!g.home; hd = true; }
+  const sh = shortOf(cur, g, desired);
+  if (sh !== undefined) { if (sh) o.short = sh; else delete o.short; hd = true; }
   if (hd) { o.stamp = { ...(o.stamp || {}), head: { ...stamp() } }; changed = true; }
   return changed ? o : null;
+}
+
+/** 短い版：行の short が1つでも切なら items を作る。変わらなければ undefined・外すなら null */
+function shortOf(cur, g, desired) {
+  const want = desired.filter((_, i) => g.kids[i].short !== false).map((d) => d.id);
+  const has = Array.isArray(cur.short?.items);
+  if (!has && want.length === desired.length) return undefined;
+  const ids = new Set(desired.map((d) => d.id));
+  const now = has ? desired.map((d) => d.id).filter((id) => cur.short.items.includes(id)) : null;
+  if (now && now.join('|') === want.join('|')) return undefined;
+  const o = { ...clone(cur.short || {}), items: want };
+  if (o.sec) { o.sec = Object.fromEntries(Object.entries(o.sec).filter(([k]) => ids.has(k) && want.includes(k))); if (!Object.keys(o.sec).length) delete o.sec; }
+  return o;
 }
 
 /**

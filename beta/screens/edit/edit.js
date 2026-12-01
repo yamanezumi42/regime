@@ -13,6 +13,7 @@ import { snap, play, leave } from './flip.js';
 import { makeHist } from './hist.js';
 import { wireSlide, SLIDE } from './slide.js';
 import { setMenu, crumb, rowEls, setSwiped } from './dom.js';
+import { moreAct, moreChange, addParts, addPart } from './more.js';
 
 /** @type {(() => void)[]} */
 let offs = [];
@@ -31,7 +32,7 @@ export function mount(el, app) {
   const st = {
     root: toTree(app.raw, rid),
     rows: /** @type {any[]} */ ([]),
-    menu: false, menuLv: 0, last: '', swiped: '', edit: '', kind: 'time', edScroll: false,
+    menu: false, menuLv: 0, last: '', swiped: '', edit: '', kind: 'time', edScroll: false, copy: '', app, parts: addParts(app),
   };
   const hist = makeHist();
   let gen = 0;
@@ -89,8 +90,7 @@ export function mount(el, app) {
 
   function bar() {
     const u = el.querySelector('[data-a="undo"]'), r = el.querySelector('[data-a="redo"]');
-    if (u) /** @type {HTMLButtonElement} */ (u).disabled = !hist.canUndo();
-    if (r) /** @type {HTMLButtonElement} */ (r).disabled = !hist.canRedo();
+    if (u) /** @type {HTMLButtonElement} */ (u).disabled = !hist.canUndo(); if (r) /** @type {HTMLButtonElement} */ (r).disabled = !hist.canRedo();
   }
 
   /** 形の変わる直し：前の位置を測る → 直す → 書き戻す（だめなら元へ）→ 作り直す → 前の位置から滑らせる */
@@ -128,7 +128,7 @@ export function mount(el, app) {
       if (n.t === 'item' && hit.p) { const [a, b] = sideColors(hit.p, n); n.color = prepColor(n.name, n.color, a, b); }
       persist();
     }
-    st.edit = '';
+    st.edit = ''; st.copy = '';
   }
 
   function leaveThen(els, side) {
@@ -171,13 +171,13 @@ export function mount(el, app) {
         persist(); bar();
         break;
       }
-      case 'menu': setMenu(el, st, !st.menu); return;
-      case 'addlv': setMenu(el, st, true, Number(b.dataset.lv) || 1); return;
+      case 'menu': case 'addlv': setMenu(el, st, a === 'menu' ? !st.menu : true, a === 'menu' ? 0 : Number(b.dataset.lv) || 1); return;
       case 'addkind': {
         const lv = st.menuLv || 1;
         const v = b.dataset.v;
         setMenu(el, st, false);
         closeEdit(); st.swiped = '';
+        if (v.startsWith('part:')) { commit(() => { st.last = addPart(st.root, st.last, v.slice(5)).id; }); return; }
         commit(() => {
           const r = addBy(st.root, st.last, lv, lv === MAX ? { measure: v === 'measure' } : { sel: v === 'select' ? 'skip' : '' });
           const [p, q] = sideColors(r.p, r.n);
@@ -200,9 +200,8 @@ export function mount(el, app) {
         leaveThen(els, true);
         return;
       }
-      case 'undo': undoRedo(false); return;
-      case 'redo': undoRedo(true); return;
-      default: return;
+      case 'undo': case 'redo': undoRedo(a === 'redo'); return;
+      default: moreAct(a, b, hit, { st, app, el, hist, persist, flushNow, bar, commit, rebuild, redraw: () => { const s = snap(el); draw(); play(el, s); } }); return;
     }
     const before = snap(el);
     draw();
@@ -243,6 +242,7 @@ export function mount(el, app) {
   // リンク：https だけ入れる（空＝外す）。違う物は入れない（欄に残すだけ）
   on(el, 'change', (ev) => {
     const t = /** @type {HTMLInputElement} */ (ev.target);
+    if (moreChange(t, { st, hist, persist, bar })) return;
     const hit = t.classList.contains('et-link') ? nodeOf(t.dataset.link) : null;
     if (!hit) return;
     const v = t.value.trim();
