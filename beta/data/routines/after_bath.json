@@ -9,7 +9,11 @@
       "sec": 10,
       "color": "c2",
       "say": "化粧水",
-      "media": null
+      "media": null,
+      "del": true,
+      "at": "2026-12-01T11:40:10.811+09:00",
+      "by": "claude",
+      "seq": 1796092810811
     },
     {
       "id": "a02",
