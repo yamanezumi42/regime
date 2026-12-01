@@ -69,6 +69,8 @@ export function makeSession(deps) {
     resume: op(R.resume),
     next: op((s, now) => R.next(s, now, 'next')),
     skip: op((s, now) => R.next(s, now, 'skip')),
+    /** 左へはじいて次へ：予定の 1/3 以上かけた＝済み・未満＝飛ばした（2026-12-01 11:03・11:04 本人。分け目は runner の SKIP_RATIO） */
+    done: op((s, now) => R.next(s, now, R.swipeHow(s, now))),
     prev: op(R.prev),
     adjust: (sec) => { if (st) handle(R.adjust(st, sec, clock.now())); },
     /** 残りを決めた秒に（数字をなぞって離した時） */

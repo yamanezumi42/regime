@@ -30,6 +30,7 @@ export function mount(el, app) {
       <img class="run-media" alt="" hidden>
       <div class="run-left" data-v="left"></div>
       <div class="run-name" data-v="name"></div>
+      <a class="run-link" target="_blank" rel="noopener noreferrer" aria-label="開く" hidden>${icon('play')}</a>
       <div class="run-part"></div>
       <div class="run-paused">${icon('pause')}</div>
     </div>
@@ -43,6 +44,7 @@ export function mount(el, app) {
   const last = {};
   const set = (k, text) => { if (last[k] !== text) { last[k] = text; v(k).textContent = text; } };
   const img = /** @type {HTMLImageElement} */ (root.querySelector('.run-media'));
+  const linkEl = /** @type {HTMLAnchorElement} */ (root.querySelector('.run-link'));
   const shortBtn = /** @type {HTMLElement} */ (root.querySelector('.run-short'));
   const canShort = app.hasShort ? app.hasShort(ses.state.flow) : false;
   const media = (m) => `data/media/${encodeURIComponent(m)}`;
@@ -71,6 +73,12 @@ export function mount(el, app) {
       img.hidden = !last.media;
       const nm = w.nextStep && w.nextStep.media;
       if (nm) pre.src = media(nm);
+    }
+    // 行のリンク（動画など）：名前の下の小さな再生の印。押すと新しいタブ／アプリで開く（指の動きは a を避ける）
+    if (last.link !== (w.step.link || '')) {
+      last.link = w.step.link || '';
+      if (last.link) linkEl.href = last.link; else linkEl.removeAttribute('href');
+      linkEl.hidden = !last.link;
     }
     // 寝る時刻を越える時だけ短い版の印（押した時だけ切り替える）
     const cross = canShort && !w.short && crossesBedtime(w.end, app.clock.now(), app.schedule?.bedtime);
@@ -113,7 +121,7 @@ export function mount(el, app) {
   offGest = attachGestures(root, {
     shown: () => Math.ceil((ses.view()?.left || 0) / 1000),
     tap: () => { app.audio.unlock(); (ses.view()?.paused ? ses.resume() : ses.pause()); },
-    swipe: (dir) => { if (dir === 'left') ses.skip(); else ses.prev(); },
+    swipe: (dir) => { if (dir === 'left') ses.done(); else ses.prev(); },
     dial: (sec) => { dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
     commit: (sec) => { ses.setLeft(sec); last.left = ''; },
     drag: (dx, dir) => {

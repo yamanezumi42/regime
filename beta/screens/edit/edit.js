@@ -1,15 +1,22 @@
 // @ts-check
-// 編集（SPEC §4-1 の4・§3-11）：#/edit/<流れ or ルーティンの id>。
-// 足す・削除・コピー（丸ごとコピー／使い回す）・つまみで並べ替え・秒±・名前・色・読み上げ文・絵・置いた場所ごとの秒・短い版。
-// 直すたびに core/edit.js で写しを作り、印（at・by・seq）を付けて app.saveRoutine へ（端末ですぐ効き、置き場へ送る）。
-import * as E from '../../core/edit.js';
-import { entryKind } from '../../core/schema.js';
-import { icon } from '../../icons/icons.js';
-import { esc } from '../fmt.js';
-import { row, swatches, copyBox, addBar } from './rows.js';
-import { wireDrag } from './drag.js';
+// 編集（SPEC §3-11・2026-12-01 本人「見本を本物の編集に」）：#/edit/<流れ or ルーティンの id>。
+// 入れ子を木（大分類・中分類・小分類）で直す。長押しで並べ替え・左右で段の上げ下げ・はじいて鉛筆とごみ箱・短く押して時間と色・＋で段と種類。
+// 直すたびに木を元のデータへ書き戻し（core/tree_write.js）、変わったルーティンだけ app.saveRoutine へ（端末ですぐ効き、置き場へ送る）。
+import { LV, MAX, toTree, addrMap, isGroup, total, flatRows, find, addBy, moveTo, setSec } from '../../core/tree.js';
+import { fromTree, pickColor, prepColor, sideColors } from '../../core/tree_write.js';
+import { mmss } from '../fmt.js';
+import { isLink } from '../../core/flatten.js';
+import { pageHtml, dotStyle, label } from './view.js';
+import { wireGestures } from './drag.js';
+import { mountWheels } from './wheel.js';
+import { snap, play, leave } from './flip.js';
+import { makeHist } from './hist.js';
+import { wireSlide, SLIDE } from './slide.js';
+import { setMenu, crumb, rowEls, setSwiped } from './dom.js';
 
+/** @type {(() => void)[]} */
 let offs = [];
+let flushNow = () => {};
 
 export function editId(hash) {
   const m = String(hash || '').match(/^#\/edit\/([\w-]+)/);
@@ -18,175 +25,275 @@ export function editId(hash) {
 
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
-  const id = editId(location.hash);
-  if (!id || !app.raw[id]) { app.go('home'); return; }
-  let open = null;
-  let copying = null;
-  let addMode = '';
-  const r = () => app.raw[id];
-  const save = (next) => app.saveRoutine(next);
-  const st = () => app.stamp();
+  const rid = editId(location.hash);
+  if (!rid || !app.raw[rid]) { app.go('home'); return; }
+  const sc = /** @type {HTMLElement} */ (el.closest('#app') || el);
+  const st = {
+    root: toTree(app.raw, rid),
+    rows: /** @type {any[]} */ ([]),
+    menu: false, menuLv: 0, last: '', swiped: '', edit: '', kind: 'time', edScroll: false,
+  };
+  const hist = makeHist();
+  let gen = 0;
+  let mine = false;   // 自分の保存で出る 'data' は数えない
+  let timer = 0;
+  const slide = wireSlide();
+  const nodeOf = (id) => (id === st.root.id ? { n: st.root, p: null, i: -1, path: [] } : find(st.root, id));
+  /** 木 → データ。変わったルーティンだけ保存する。循環になる時は書かない（false） */
+  function persist() {
+    clearTimeout(timer); timer = 0;
+    const r = fromTree(st.root, app.raw, () => app.stamp(), new Set(app.index.routines));
+    if (!r.ok) return false;
+    mine = true;
+    try { for (const d of r.docs) app.saveRoutine(d); } finally { mine = false; }
+    return true;
+  }
+  const persistSoon = () => { clearTimeout(timer); timer = /** @type {any} */ (setTimeout(persist, 400)); };
+  flushNow = () => { if (timer) persist(); };
+  /** データから木を作り直す（行の名札と開け閉めは住所で引き継ぐ） */
+  const rebuild = () => { st.root = toTree(app.raw, rid, addrMap(st.root)); };
+
+  function paint() {
+    for (const li of el.querySelectorAll('.et-row')) {
+      const e = /** @type {HTMLElement} */ (li);
+      const h = nodeOf(e.dataset.id), r = st.rows[Number(e.dataset.row)];
+      const t = li.querySelector('.et-sec'), d = /** @type {HTMLElement | null} */ (li.querySelector('.et-dot'));
+      if (h && t && h.n.t !== 'part') t.textContent = mmss(total(h.n));
+      if (r && d) d.style.cssText = dotStyle(r.n, r.path);
+      else if (h && d && h.n === st.root) d.style.cssText = dotStyle(h.n, []);
+    }
+  }
 
   function draw() {
-    const cur = r();
-    const items = E.live(cur);
-    const short = cur.short && Array.isArray(cur.short.items) ? new Set(cur.short.items) : null;
-    const sc = el.closest('#app') || el;
+    gen++;
+    st.rows = flatRows(st.root);
     const top = sc.scrollTop;
-    // 書き直しても、打っている欄のフォーカスは残す
-    const act = /** @type {HTMLInputElement | null} */ (document.activeElement);
-    const keep = act && el.contains(act) && act.dataset.f ? { f: act.dataset.f, row: rowId(act), pos: act.selectionStart } : null;
-    el.innerHTML = `
-    <div class="ed">
-      <header class="ed-head">
-        <button class="ed-icon ed-back" data-a="back" aria-label="ホームへ戻る" data-tip="編集を閉じてホームへ（直した所はもう入っている）">${icon('back')}<span>ホーム</span></button>
-        <input class="ed-title" data-f="rname" value="${esc(cur.name)}" aria-label="名前">
-        <a class="ed-icon" href="#/history/${esc(id)}" aria-label="版の履歴" data-tip="直した時ごとの中身を見る・前の版に戻す">${icon('history')}</a>
-      </header>
-      <div class="ed-meta">
-        <div class="ed-mrow" data-tip="入にすると、ホームにこのルーティンのカードが出て START で始められる">
-          <span class="ed-mname">${icon('home')}ホームに出す</span>
-          <button class="set-sw" data-a="home" role="switch" aria-checked="${!!cur.home}" aria-label="ホームに出す" data-tip="ホームのカードを出す・しまう"><i></i></button>
-        </div>
-        <div class="ed-mrow ed-mcol" data-tipname="カードの色" data-tip="ホームのカードの色。ほかのルーティンの中に入れた時の行の色にもなる">
-          <span class="ed-mname">カードの色</span>
-          ${swatches(cur.color || 'c1', 'rcolor')}
-        </div>
-      </div>
-      <ol class="ed-list">
-        ${items.map((e) => row(app, cur, e, open === e.id, !short || short.has(e.id))
-          + (copying === e.id ? `<li class="ed-sub-li">${copyBox(app, e)}</li>` : '')).join('')}
-      </ol>
-      ${addBar(app, cur, addMode)}
-    </div>`;
+    el.innerHTML = pageHtml(st, rid);
     sc.scrollTop = top;
-    if (keep) {
-      const sel = keep.row ? `li[data-id="${keep.row}"] [data-f="${keep.f}"]` : `[data-f="${keep.f}"]`;
-      const n = /** @type {HTMLInputElement | null} */ (el.querySelector(sel));
-      if (n) { n.focus(); try { if (keep.pos != null) n.setSelectionRange(keep.pos, keep.pos); } catch { /* select */ } }
+    bar();
+    mountWheels(el, (id, sec, color, key) => {
+      const h = nodeOf(id);
+      if (!h) return;
+      hist.save(st.root, `${key === 'c' ? 'col' : 'sec'}:${id}`);
+      if (key === 'c') h.n.color = color; else setSec(st.root, h.n, Math.max(1, sec));
+      paint(); bar(); persistSoon();
+    });
+    const ed = /** @type {HTMLElement | null} */ (el.querySelector('.et-ed'));
+    if (ed && st.edScroll) {
+      st.edScroll = false;
+      slide(ed, true);
+      setTimeout(() => ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), SLIDE);
     }
-    wireDrag(/** @type {HTMLElement} */ (el.querySelector('.ed-list')), (ids) => save(E.reorder(r(), ids, st())));
+    crumb(el, st);
   }
 
-  const entry = (eid) => r().items.find((x) => x.id === eid);
-  const rowId = (t) => /** @type {HTMLElement | null} */ (t.closest('li[data-id]'))?.dataset.id || '';
-
-  el.addEventListener('click', onClick);
-  el.addEventListener('change', onChange);
-  offs = [() => el.removeEventListener('click', onClick), () => el.removeEventListener('change', onChange),
-    app.bus.on('data', () => draw())];
-
-  function onClick(ev) {
-    const t = /** @type {HTMLElement} */ (ev.target).closest('button');
-    if (!t) return;
-    const ds = t.dataset;
-    const eid = rowId(t);
-    if (ds.a === 'back') { app.go('home'); return; }
-    if (ds.a === 'home') { save(E.setHead(r(), { home: r().home ? undefined : true }, st())); return; }
-    if (ds.rcolor) { save(E.setHead(r(), { color: ds.rcolor }, st())); return; }
-    if (ds.open) { open = open === ds.open ? null : ds.open; copying = null; draw(); return; }
-    if (ds.sec) {
-      const e = entry(eid);
-      save(E.setEntry(r(), eid, { sec: e.sec + Number(ds.sec) }, st()));
-      return;
-    }
-    if (ds.over) {
-      const e = entry(eid);
-      const cur = { ...(e.sec && typeof e.sec === 'object' ? e.sec : {}) };
-      const key = ds.key || '';
-      const base = Number.isInteger(cur[key]) ? cur[key] : secOf(t);
-      cur[key] = E.clampSec(base + Number(ds.over));
-      save(E.setEntry(r(), eid, { sec: cur }, st()));
-      return;
-    }
-    if (ds.reset) {
-      const cur = { ...(entry(eid).sec || {}) };
-      delete cur[ds.reset];
-      save(E.setEntry(r(), eid, { sec: Object.keys(cur).length ? cur : undefined }, st()));
-      return;
-    }
-    if (ds.color) { save(E.setEntry(r(), eid, { color: ds.color }, st())); return; }
-    if (ds.act === 'del') { open = null; save(E.removeEntry(r(), eid, st())); return; }
-    if (ds.act === 'short') {
-      const s = r().short;
-      const on = !(s && Array.isArray(s.items)) || !s.items.includes(eid);
-      save(E.setShort(r(), eid, on, null, st()));
-      return;
-    }
-    if (ds.act === 'copy') { copying = copying === eid ? null : eid; draw(); return; }
-    if (ds.copy) { doCopy(ds.copy); return; }
-    if (ds.add) {
-      if (ds.add === 'item') {
-        const a = E.addEntry(r(), { name: '項目', sec: 30, color: 'c1' }, st());
-        open = a.id;
-        save(a.routine);
-      } else { addMode = addMode === ds.add ? '' : ds.add; draw(); }
-      return;
-    }
-    if (ds.addgo) { doAdd(ds.addgo); }
+  function bar() {
+    const u = el.querySelector('[data-a="undo"]'), r = el.querySelector('[data-a="redo"]');
+    if (u) /** @type {HTMLButtonElement} */ (u).disabled = !hist.canUndo();
+    if (r) /** @type {HTMLButtonElement} */ (r).disabled = !hist.canRedo();
   }
 
-  /** 秒の欄に出ている今の値（上書きが無い時の土台） */
-  function secOf(t) {
-    const b = t.parentElement?.querySelector('.ed-sec');
-    const [m, s] = String(b?.textContent || '0:00').split(':').map(Number);
-    return (m || 0) * 60 + (s || 0);
+  /** 形の変わる直し：前の位置を測る → 直す → 書き戻す（だめなら元へ）→ 作り直す → 前の位置から滑らせる */
+  function commit(fn, save = true, lift = '') {
+    const before = snap(el);
+    const pre = hist.take(st.root);
+    fn();
+    if (!persist()) st.root = pre;   // 循環になる所へは入れない
+    else if (save) hist.put(pre);
+    rebuild();
+    draw();
+    play(el, before, lift);
   }
 
-  function doCopy(how) {
-    const src = entry(copying);
-    const sel = /** @type {HTMLSelectElement | null} */ (el.querySelector('[data-f="dest"]'));
-    if (!src || !sel) return;
-    const dest = app.raw[sel.value];
-    if (!dest) return;
-    let body = E.entryBody(src);
-    if (entryKind(src) === 'routine' && how === 'new') {
-      const child = app.raw[src.routine];
-      if (!child) return;
-      const nid = E.newRoutineId(child.id, new Set(app.index.routines));
-      const copy = E.copyRoutine(child, nid, st());
-      copy.name = `${child.name} 2`;
-      app.saveRoutine(copy);
-      body = { ...body, routine: nid };
+  function undoRedo(redo) {
+    flushNow();
+    const r = redo ? hist.redo(st.root) : hist.undo(st.root);
+    if (!r) return;
+    const before = snap(el);
+    st.root = r; st.edit = ''; st.swiped = ''; st.menu = false;
+    persist();
+    rebuild();
+    if (st.last && !find(st.root, st.last)) st.last = '';
+    draw();
+    play(el, before);
+  }
+
+  /** 欄を閉じる：名前が空なら段の名前・準備の色の決まり → 保存 */
+  function closeEdit() {
+    hist.cut();
+    const hit = st.edit ? nodeOf(st.edit) : null;
+    if (hit) {
+      const n = hit.n;
+      if (!n.name.trim() && n.t !== 'part') n.name = LV[Math.min(n.lv, 3)];
+      if (n.t === 'item' && hit.p) { const [a, b] = sideColors(hit.p, n); n.color = prepColor(n.name, n.color, a, b); }
+      persist();
     }
-    if (entryKind(body) === 'routine' && E.wouldCycle(app.raw, dest.id, body.routine)) return; // 循環になる所へは入れない
-    const after = dest.id === id ? src.id : null;
-    const a = E.addEntry(app.raw[dest.id], body, st(), after);
-    copying = null;
-    app.saveRoutine(a.routine);
+    st.edit = '';
   }
 
-  function doAdd(kind) {
-    const v = /** @type {HTMLSelectElement | null} */ (el.querySelector(kind === 'routine' ? '[data-f="addr"]' : '[data-f="addp"]'))?.value || '';
-    let body;
-    if (kind === 'routine') {
-      let rid = v;
-      if (!rid) {
-        rid = E.newRoutineId('r', new Set(app.index.routines));
-        app.saveRoutine(E.emptyRoutine(rid, 'ルーティン', st()));
+  function leaveThen(els, side) {
+    const g0 = gen;
+    leave(els, side).then(() => {
+      if (gen !== g0 || el.dataset.drag) return;
+      const before = snap(el);
+      draw();
+      play(el, before);
+    });
+  }
+
+  function act(a, b) {
+    const id = b.dataset.id;
+    const hit = id ? nodeOf(id) : null;
+    switch (a) {
+      case 'back': flushNow(); app.go('home'); return;
+      case 'tog': if (hit) toggle(hit.n); return;
+      case 'row':
+      case 'name': {
+        if (!hit) return;
+        const kind = a === 'name' ? 'name' : 'time';
+        if (kind === 'time' && isGroup(hit.n)) { if (hit.p) toggle(hit.n); return; }
+        if (kind === 'time' && hit.n.t === 'part') return;
+        const old = st.edit;
+        const ed = old ? el.querySelector(`.et-ed[data-ed="${old}"]`) : null;
+        if (old === id && (st.kind === kind || a === 'row')) { slide(/** @type {HTMLElement} */ (ed), false, () => { closeEdit(); rebuild(); draw(); }); return; }
+        closeEdit(); st.edit = id; st.kind = kind; st.edScroll = old !== id; st.swiped = '';
+        break;
       }
-      if (E.wouldCycle(app.raw, id, rid)) return;
-      body = { routine: rid };
-    } else {
-      if (!v) return;
-      body = { part: v };
+      case 'kind':
+      case 'shape': {
+        const n = hit ? hit.n : nodeOf(st.edit)?.n;
+        if (!n) return;
+        const v = b.dataset.v;
+        hist.save(st.root);
+        if (n.t === 'item') n.measure = v === 'measure';
+        else if (a === 'shape') n.sel = v;
+        else n.sel = v === 'select' ? (n.sel || 'skip') : '';
+        persist(); bar();
+        break;
+      }
+      case 'menu': setMenu(el, st, !st.menu); return;
+      case 'addlv': setMenu(el, st, true, Number(b.dataset.lv) || 1); return;
+      case 'addkind': {
+        const lv = st.menuLv || 1;
+        const v = b.dataset.v;
+        setMenu(el, st, false);
+        closeEdit(); st.swiped = '';
+        commit(() => {
+          const r = addBy(st.root, st.last, lv, lv === MAX ? { measure: v === 'measure' } : { sel: v === 'select' ? 'skip' : '' });
+          const [p, q] = sideColors(r.p, r.n);
+          r.n.color = pickColor('', p, q);
+          st.edit = r.n.id; st.kind = 'name'; st.edScroll = true; st.last = r.n.id;
+        });
+        hist.keep(`name:${st.edit}`);
+        return;
+      }
+      case 'del': {
+        if (!hit || !hit.p) return;
+        const els = rowEls(el, st, id || '');
+        hist.save(st.root);
+        hit.p.kids.splice(hit.i, 1);
+        if (st.edit === hit.n.id) st.edit = '';
+        if (st.last === hit.n.id) st.last = '';
+        st.swiped = '';
+        persist();
+        bar();
+        leaveThen(els, true);
+        return;
+      }
+      case 'undo': undoRedo(false); return;
+      case 'redo': undoRedo(true); return;
+      default: return;
     }
-    addMode = '';
-    const a = E.addEntry(r(), body, st());
-    save(a.routine);
+    const before = snap(el);
+    draw();
+    play(el, before);
   }
 
-  function onChange(ev) {
+  function toggle(n) {
+    if (n.open) {
+      const els = rowEls(el, st, n.id).slice(1);
+      n.open = false;
+      el.querySelector(`.et-tog[data-id="${n.id}"]`)?.classList.remove('is-open');
+      leaveThen(els, false);
+    } else { const before = snap(el); n.open = true; draw(); play(el, before); }
+  }
+
+  const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)); };
+  on(el, 'click', (ev) => {
+    const t = /** @type {HTMLElement} */ (ev.target);
+    const b = /** @type {HTMLElement | null} */ (t.closest('[data-a]'));
+    if (st.menu && !t.closest('.et-pop, .et-pop2, .et-fab')) { setMenu(el, st, false); return; }
+    if (st.swiped && !t.closest('.et-acts')) { setSwiped(el, st, ''); return; }
+    if (t.closest('input')) return;
+    if (!b || b.tagName === 'A') return;
+    act(b.dataset.a || '', b);
+  });
+  on(el, 'input', (ev) => {
     const t = /** @type {HTMLInputElement} */ (ev.target);
-    const f = t.dataset.f;
-    const eid = rowId(t);
-    if (f === 'rname') { if (t.value.trim()) save(E.setHead(r(), { name: t.value.trim() }, st())); return; }
-    if (f === 'name' && t.value.trim()) { save(E.setEntry(r(), eid, { name: t.value.trim() }, st())); return; }
-    if (f === 'say') { save(E.setEntry(r(), eid, { say: t.value.trim() || undefined }, st())); return; }
-    if (f === 'media') { save(E.setEntry(r(), eid, { media: t.value || undefined }, st())); }
-  }
-
+    if (!t.classList.contains('et-in')) return;
+    const hit = nodeOf(t.dataset.in);
+    if (!hit) return;
+    hist.save(st.root, `name:${t.dataset.in}`);
+    hit.n.name = t.value;
+    bar();
+    const row = el.querySelector(`.et-row[data-id="${t.dataset.in}"] .et-name`);
+    if (row) row.innerHTML = label(hit.n);
+    persistSoon();
+  });
+  // リンク：https だけ入れる（空＝外す）。違う物は入れない（欄に残すだけ）
+  on(el, 'change', (ev) => {
+    const t = /** @type {HTMLInputElement} */ (ev.target);
+    const hit = t.classList.contains('et-link') ? nodeOf(t.dataset.link) : null;
+    if (!hit) return;
+    const v = t.value.trim();
+    t.classList.toggle('is-bad', !!v && !isLink(v));
+    if ((v && !isLink(v)) || (hit.n.e.link || '') === v) return;
+    hist.save(st.root);
+    if (v) hit.n.e.link = v; else delete hit.n.e.link;
+    persist(); bar();
+  });
+  on(el, 'keydown', (ev) => {
+    const t = /** @type {HTMLInputElement} */ (ev.target);
+    if (ev.key === 'Enter' && t.classList && t.classList.contains('et-in')) {
+      t.blur();
+      slide(/** @type {HTMLElement} */ (t.closest('.et-ed')), false, () => { closeEdit(); rebuild(); draw(); });
+    }
+  });
+  on(sc, 'scroll', () => crumb(el, st), { passive: true });
+  on(el, 'pointerdown', (ev) => {
+    if (st.menu) return;
+    const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('#list .et-row'));
+    if (li) st.last = li.dataset.id || '';
+  }, true);
+  on(document, 'keydown', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+    const t = /** @type {HTMLElement} */ (ev.target);
+    if (t && t.closest && t.closest('input')) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'z' || k === 'y') { ev.preventDefault(); undoRedo(k === 'y' || ev.shiftKey); }
+  });
+  // ほかの所（置き場から取った物・ほかの画面）で直った時：直している最中でなければ作り直す
+  offs.push(app.bus.on('data', () => {
+    if (mine || st.edit || el.dataset.drag || timer) return;
+    rebuild(); draw();
+  }));
+  offs.push(wireGestures(el, sc, {
+    root: () => st.root,
+    rows: () => st.rows,
+    swiped: () => st.swiped,
+    off: () => st.menu,
+    setSwiped: (id) => setSwiped(el, st, id),
+    drop: (n, t, L) => {
+      const go = t && L >= 1 && L <= MAX;
+      const pre = hist.take(st.root);
+      const where = () => { const f = find(st.root, n.id); return f ? `${f.p.id}/${f.i}/${f.n.lv}` : ''; };
+      const w0 = where();
+      st.last = n.id;
+      commit(() => { if (go) moveTo(st.root, n, t, L); }, false, n.id);
+      if (where() !== w0) { hist.put(pre); bar(); }
+    },
+  }));
   draw();
 }
 
-export function unmount() { offs.forEach((f) => f()); offs = []; }
+export function unmount() { flushNow(); flushNow = () => {}; offs.forEach((f) => f()); offs = []; }

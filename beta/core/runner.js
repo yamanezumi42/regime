@@ -5,6 +5,9 @@
 
 export const DEFAULT_CUES = { beeps: [3, 2, 1], nextAt: 6 };
 
+/** 左へはじいて次へ：かかった時間（止めていた間を除く）が予定の秒のこの割合より短い＝飛ばした（skip）、以上＝済み（done）（2026-12-01 11:04 本人） */
+export const SKIP_RATIO = 1 / 3;
+
 /** @param {any[]} steps flatten の結果 */
 export function start(steps, flow, run, now, cues = DEFAULT_CUES, extra = {}) {
   if (!steps.length) throw new Error('empty');
@@ -131,7 +134,17 @@ export function setLeft(st, sec, now) {
   return d === 0 ? [] : adjust(st, d, now);
 }
 
-/** 次へ（how='next'）・飛ばす（how='skip'） */
+/** 左へはじいた時の記録の種：計測の項目・予定の秒が無い項目は常に済み */
+export function swipeHow(st, now) {
+  const s = cur(st);
+  const plan = Number.isFinite(s.planSec) ? s.planSec : s.sec;
+  if (s.measure || !(plan > 0)) return 'done';
+  const paused = st.pausedSec + (st.pausedAt != null ? now - st.pausedAt : 0);
+  const spent = (now - st.itemStartedAt - paused) / 1000;
+  return spent < plan * SKIP_RATIO ? 'skip' : 'done';
+}
+
+/** 次へ（how='next'）・飛ばす（how='skip'）・左へはじいて済み（how='done'） */
 export function next(st, now, how = 'next') {
   if (st.done) return [];
   const out = [];

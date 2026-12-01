@@ -32,3 +32,8 @@
 .run-short .ic { width: 22px; height: 22px; }
 .run-media { max-width: min(80vw, 420px); max-height: 32vh; border-radius: var(--radius); object-fit: contain; margin-bottom: 8px; }
 .run-media[hidden] { display: none; }
+/* 行のリンク（動画など）：名前の下の小さな再生の印 */
+.run-link { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-top: 10px; border-radius: 50%;
+  background: var(--c-shade); color: var(--c-on-item); }
+.run-link[hidden] { display: none; }
+.run-link .ic { width: 26px; height: 26px; }

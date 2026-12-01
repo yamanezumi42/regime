@@ -47,12 +47,15 @@ export function flatten(routines, rootId, opt = {}) {
         const own = sh && Number.isInteger(sh.sec?.[e.id]) ? sh.sec[e.id] : e.sec;
         const sec = Number.isInteger(over[e.id]) ? over[e.id] : own;
         out.push({ addr, id: e.id, routine: r.id, name: e.name, sec, planSec: sec,
-          color: e.color || 'c1', say: e.say || e.name, kind: e.kind,
+          color: e.color || 'c1', say: e.say || e.name, kind: e.kind, ...(e.measure ? { measure: true } : {}), ...(isLink(e.link) ? { link: e.link } : {}),
           ...(e.media ? { media: e.media } : {}), ...(t ? { tag: t } : {}) });
       }
     }
   }
 }
+
+/** 行のリンク（2026-12-01 本人：動画など）。https だけ受け付ける */
+export const isLink = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u);
 
 /** 子へ降りる時の秒の上書き。外側（流れに近い方）が内側より勝つ。 */
 function childOver(over, e) {
