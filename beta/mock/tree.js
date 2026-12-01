@@ -152,3 +152,33 @@ export function moveTo(root, n, t, L) {
   t.p.open = true;
   relevel(n, L);
 }
+
+const after = (p, ref, n) => { p.kids.splice(ref ? p.kids.indexOf(ref) + 1 : p.kids.length, 0, n); };
+
+/**
+ * ＋の吹き出しで段を選んで足す（2026-12-01 本人）。lastId＝最後に触った行（無ければ一番下）。
+ * 大分類＝その行の大分類のすぐ後／中分類＝その大分類の中・その行の中分類のすぐ後／小分類＝その中分類の中・その行のすぐ下。
+ * @returns {Node} 足した行
+ */
+export function addBy(root, lastId, lv) {
+  const hit = lastId ? find(root, lastId) : null;
+  const chain = hit ? [...hit.path.slice(1), hit.n] : [];   // chain[k-1]＝段 k の祖先（自分を含む）
+  const n = makeNode(lv);
+  if (lv === 1) { after(root, chain[0] || null, n); return n; }
+  let A = chain[0] || root.kids[root.kids.length - 1];
+  if (!A) { A = makeNode(1); A.name = LV[1]; root.kids.push(A); }
+  A.open = true;
+  if (lv === 2) {
+    if (chain[1]) after(A, chain[1], n);
+    else if (hit) A.kids.unshift(n);
+    else A.kids.push(n);
+    return n;
+  }
+  let M = chain[1] || (hit ? A.kids[0] : A.kids[A.kids.length - 1]);
+  if (!M) { M = makeNode(2); M.name = LV[2]; if (hit) A.kids.unshift(M); else A.kids.push(M); }
+  M.open = true;
+  if (chain[2]) after(M, chain[2], n);
+  else if (hit) M.kids.unshift(n);
+  else M.kids.push(n);
+  return n;
+}

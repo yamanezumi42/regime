@@ -1,15 +1,16 @@
 // @ts-check
-// 実行（SPEC §4-1 の2）。項目の色の全面・残り時間・項目名・次の項目。操作の帯は初めから出す（2026-12-01b 本人）。
+// 実行（SPEC §4-1 の2）。項目の色の全面・残り時間・項目名・次の項目。
+// 操作は指の動き（2026-12-01 10:32 本人）：押す＝止める・再開／はじく＝次・前／数字をなぞる＝秒。ボタンは終了だけ。
 import { icon } from '../../icons/icons.js';
+import { attachGestures } from './gesture.js';
 import { leftText, hhmm, signed } from '../fmt.js';
 import { crossesBedtime } from '../../core/plan.js';
 
 let raf = 0;
 let offVis = () => {};
 let offPart = () => {};
+let offGest = () => {};
 const HOLD_MS = 800;
-/** 秒の調整（2026-12-01 本人：−10・−5 を足す） */
-const ADJ = [-10, -5, -1, 1, 5, 10];
 const page = document.documentElement.style;
 
 /** @param {HTMLElement} el @param {any} app */
@@ -34,18 +35,7 @@ export function mount(el, app) {
     </div>
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
     <div class="run-ctl">
-      <div class="run-row">
-        <button data-a="prev" aria-label="前の項目へ" data-tip="1つ前の項目に戻る">${icon('prev')}</button>
-        <button data-a="toggle" class="run-big" aria-label="一時停止・再開" data-tip="時間を止める・続ける">${icon('pause', 'i-pause')}${icon('play', 'i-play')}</button>
-        <button data-a="next" aria-label="次の項目へ" data-tip="今の項目を終えて次へ">${icon('next')}</button>
-        <button data-a="skip" aria-label="飛ばす" data-tip="今の項目をやらずに次へ（飛ばしとして残る）">${icon('skip')}</button>
-      </div>
-      <div class="run-row run-adj">
-        ${ADJ.map((n) => `<button data-adj="${n}" aria-label="${n > 0 ? '+' : '−'}${Math.abs(n)}秒" data-tip="今の項目の残りを${Math.abs(n)}秒${n > 0 ? '増やす' : '減らす'}">${n > 0 ? '+' : '−'}${Math.abs(n)}</button>`).join('')}
-      </div>
-      <div class="run-row">
-        <button data-a="quit" class="run-quit" data-hold="1" aria-label="終了（長押し）"><i class="run-hold"></i>${icon('stop')}</button>
-      </div>
+      <button data-a="quit" class="run-quit" data-hold="1" aria-label="終了（長押し）"><i class="run-hold"></i>${icon('stop')}</button>
     </div>
   </div>`;
   const root = /** @type {HTMLElement} */ (el.querySelector('.run'));
@@ -68,7 +58,7 @@ export function mount(el, app) {
       root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
       page.setProperty('--page-bg', `var(--c-${w.step.color})`);
     }
-    set('left', leftText(w.left));
+    set('left', dialSec != null ? leftText(dialSec * 1000) : leftText(w.left));
     set('name', w.step.name);
     set('next', w.nextStep ? w.nextStep.name : '');
     set('end', hhmm(w.end));
@@ -113,14 +103,27 @@ export function mount(el, app) {
   root.addEventListener('click', (e) => {
     app.audio.unlock();
     const t = /** @type {HTMLElement} */ (e.target).closest('button');
-    if (!t) return;
-    const a = t.dataset.a;
-    if (t.dataset.adj) ses.adjust(Number(t.dataset.adj));
-    else if (a === 'toggle') (ses.view()?.paused ? ses.resume() : ses.pause());
-    else if (a === 'prev') ses.prev();
-    else if (a === 'next') ses.next();
-    else if (a === 'skip') ses.skip();
-    else if (a === 'short') app.toShort();
+    if (t && t.dataset.a === 'short') app.toShort();
+  });
+
+  // 指の動き：なぞっている間は数字だけ先に見せ、離したら確定。はじきは中身を少し横へ動かして返す
+  const mainEl = /** @type {HTMLElement} */ (root.querySelector('.run-main'));
+  const leftEl = v('left');
+  let dialSec = /** @type {number|null} */ (null);
+  offGest = attachGestures(root, {
+    shown: () => Math.ceil((ses.view()?.left || 0) / 1000),
+    tap: () => { app.audio.unlock(); (ses.view()?.paused ? ses.resume() : ses.pause()); },
+    swipe: (dir) => { if (dir === 'left') ses.skip(); else ses.prev(); },
+    dial: (sec) => { dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
+    commit: (sec) => { ses.setLeft(sec); last.left = ''; },
+    drag: (dx, dir) => {
+      if (dx != null) { mainEl.classList.add('is-drag'); mainEl.style.transform = `translateX(${dx * 0.35}px)`; return; }
+      if (!dir) { mainEl.classList.remove('is-drag'); mainEl.style.transform = ''; return; }
+      // 新しい項目を反対側から少しだけ入れる
+      mainEl.classList.add('is-drag');
+      mainEl.style.transform = `translateX(${dir === 'left' ? 28 : -28}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { mainEl.classList.remove('is-drag'); mainEl.style.transform = ''; }));
+    },
   });
 
   // 長押しで終了
@@ -145,5 +148,5 @@ export function mount(el, app) {
   draw();
 }
 
-export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); page.removeProperty('--page-bg'); }
+export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); offGest(); page.removeProperty('--page-bg'); }
 

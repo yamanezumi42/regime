@@ -41,3 +41,18 @@
 .cn-safe { width: 100%; border-collapse: collapse; font-family: var(--font-num); font-size: 14px; }
 .cn-safe th { text-align: left; font-weight: 400; color: var(--c-fg-dim); padding: 6px 8px 6px 0; border-top: 1px solid var(--c-line); white-space: nowrap; }
 .cn-safe td { text-align: right; padding: 6px 0; border-top: 1px solid var(--c-line); }
+/* お知らせの履歴（版ごとの日時と新しくなった所） */
+.cn-hist { border-top: 1px solid var(--c-line); }
+.cn-hist-at { display: flex; align-items: center; gap: 8px; min-height: 36px; font-family: var(--font-num); font-size: 14px; color: var(--c-fg-dim); }
+/* 起動時の真ん中のお知らせ：ふわっと出してふわっと消す */
+.cn-pop { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+  background: var(--c-shade); animation: cn-fade 200ms ease-out both; }
+.cn-pop-box { width: min(100%, 340px); max-height: 70vh; overflow-y: auto; background: var(--c-surface); color: var(--c-fg);
+  border-radius: var(--radius); padding: 6px 16px 10px; box-shadow: 0 10px 30px var(--c-shade); animation: cn-rise 220ms ease-out both; }
+.cn-pop.is-out { animation: cn-fade-out 160ms ease-in both; }
+.cn-pop.is-out .cn-pop-box { animation: cn-sink 160ms ease-in both; }
+@keyframes cn-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cn-rise { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes cn-fade-out { to { opacity: 0; } }
+@keyframes cn-sink { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .cn-pop, .cn-pop-box, .cn-pop.is-out, .cn-pop.is-out .cn-pop-box { animation-duration: 1ms; } }

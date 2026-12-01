@@ -3,12 +3,12 @@
 //  長押し → 上下で並べ替え（まとまりをまたいでよい）・左右で段を上げ下げ。ほかの行は滑って場所を空ける。
 //  左へはじく → 右端に鉛筆とごみ箱が出る（夜は鉛筆だけ）。短く押す＝時間の欄の開け閉め（edit.js）。
 import { find, height, range, target, LV } from './tree.js';
+import { EASE, finishAll } from './flip.js';
 
 const HOLD = 380;     // 長押しと見なす ms
 const SLOP = 8;       // これより動いたら長押しではない
 const STEP = 36;      // 横にこれだけずらすと1段
 const IND = 22;       // 1段の字下げ（edit.css の --d × 22px と同じ）
-const SETTLE = 150;   // 指を離してから収まるまで ms
 const LIFT = 'scale(1.03)'; // 持ち上げたカードの浮き
 
 /**
@@ -50,22 +50,33 @@ export function wireGestures(app, api) {
     if (!hit) { g = null; return; }
     if (api.swiped()) api.setSwiped('');
     const list = /** @type {HTMLElement} */ (app.querySelector('#list'));
+    finishAll(list);
     const all = /** @type {HTMLElement[]} */ ([...list.querySelectorAll('.mk-row')]);
     const rows = api.rows();
     // 動かす行の中身（開いていれば）は隠す＝中身ごと動く
+    // 中身と開いた欄は縮んで消える。位置は縮み終わった後の並びで測る（縮む間も、下の行は滑って詰まる）
     const others = [];
+    const fold = /** @type {HTMLElement[]} */ ([...list.querySelectorAll('.mk-ed')]);
     let oi = 0;
     for (const el of all) {
       const r = rows[Number(el.dataset.row)];
       if (r.n === hit.n) { oi = others.length; continue; }
-      if (r.path.includes(hit.n)) { el.style.display = 'none'; continue; }
+      if (r.path.includes(hit.n)) { fold.push(el); continue; }
       others.push({ el, r, top: 0, h: 0, s: 0 });
     }
-    for (const s of list.querySelectorAll('.mk-ed')) /** @type {HTMLElement} */ (s).style.display = 'none';
+    const hs = fold.map((el) => el.getBoundingClientRect().height);
+    for (const el of fold) el.style.display = 'none';
     const lt = list.getBoundingClientRect().top;
     for (const o of others) { const b = o.el.getBoundingClientRect(); o.top = b.top - lt; o.h = b.height; }
+    fold.forEach((el, i) => {
+      el.style.display = '';
+      el.style.overflow = 'hidden';
+      el.animate([{ height: `${hs[i]}px`, opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px' }],
+        { duration: 200, easing: EASE, fill: 'forwards' }).onfinish = () => { el.style.display = 'none'; };
+    });
     const lb = g.li.getBoundingClientRect();
     g.li.classList.add('is-drag');
+    app.dataset.drag = '1';
     for (const o of others) o.el.classList.add('is-slide');
     Object.assign(g, { mode: 'drag', n: hit.n, h: height(hit.n), lv0: hit.n.lv, others, oi, list, H: lb.height, T0: lb.top - lt,
       line: g.li.querySelector('.mk-line'), dot: g.li.querySelector('.mk-dot'), y: g.y0, x: g.x0, raf: 0, ly0: g.y0 - lt });
@@ -75,14 +86,20 @@ export function wireGestures(app, api) {
   }
 
   function autoScroll() {
-    if (Math.abs(g.y - g.y0) < 24) return; // 端の行を長押ししただけでは流さない
+    if (Math.abs(g.y - g.y0) < 24) { g.v = 0; return; } // 端の行を長押ししただけでは流さない
     const box = app.getBoundingClientRect();
     const head = app.querySelector('.mk-head');
-    const topEdge = (head ? head.getBoundingClientRect().bottom : box.top) + 40;
-    let v = 0;
-    if (g.y < topEdge) v = -Math.min(14, (topEdge - g.y) / 3 + 2);
-    else if (g.y > box.bottom - 60) v = Math.min(14, (g.y - box.bottom + 60) / 3 + 2);
-    if (v) { const s = app.scrollTop; app.scrollTop += v; if (app.scrollTop !== s) place(); }
+    const topEdge = (head ? head.getBoundingClientRect().bottom : box.top) + 56;
+    const botEdge = box.bottom - 80;
+    // 端へ近いほど速く（2乗で立ち上がる）。速さは前のこまから少しずつ寄せる＝がくっと動き出さない
+    let want = 0;
+    if (g.y < topEdge) want = -16 * Math.min(1, ((topEdge - g.y) / 56) ** 2);
+    else if (g.y > botEdge) want = 16 * Math.min(1, ((g.y - botEdge) / 80) ** 2);
+    g.v = (g.v || 0) + (want - (g.v || 0)) * 0.2;
+    if (Math.abs(g.v) < 0.3) return;
+    const s = app.scrollTop;
+    app.scrollTop += g.v;
+    if (app.scrollTop !== s) place();
   }
 
   function place() {
@@ -134,6 +151,7 @@ export function wireGestures(app, api) {
       g.dx = Math.max(-g.max - 20, Math.min(0, g.base + dx));
       g.line.style.transition = 'none';
       g.line.style.transform = `translateX(${g.dx}px)`;
+      g.li.classList.toggle('is-reveal', g.dx < -24);
     } else if (g.mode === 'drag') {
       g.x = ev.clientX; g.y = ev.clientY;
       place();
@@ -150,17 +168,14 @@ export function wireGestures(app, api) {
       const open = !cancel && cur.dx < -cur.max / 3;
       cur.line.style.transition = '';
       cur.line.style.transform = open ? `translateX(${-cur.max}px)` : '';
+      if (!open) cur.li.classList.remove('is-reveal');
       api.setSwiped(open ? cur.id : '');
     } else if (cur.mode === 'drag') {
       cancelAnimationFrame(cur.raf);
       swallowClick();
-      // 今の指の位置から、落ちる場所へまっすぐ短く滑って下りる（同じ所なら、ほぼその場で下りるだけ）
-      const k = cur.k;
-      const top = k < cur.oi ? cur.others[k].top : k > cur.oi ? cur.others[k - 1].top + cur.others[k - 1].h - cur.H : cur.T0;
-      cur.li.classList.add('is-settle');
-      cur.li.style.transform = `translateY(${cancel ? 0 : top - cur.T0}px)`;
-      cur.line.style.transform = cancel ? '' : `translateX(${(cur.L - cur.lv0) * IND}px)`;
-      setTimeout(() => api.drop(cur.n, cancel ? null : cur.t, cur.L), SETTLE);
+      delete app.dataset.drag;
+      // 書き直しと着地の動きは edit.js（今いる位置から空いた枠へ短く滑る＝FLIP）
+      api.drop(cur.n, cancel ? null : cur.t, cur.L);
     }
   };
   window.addEventListener('pointerup', (e) => end(e, false));

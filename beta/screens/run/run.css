@@ -1,5 +1,5 @@
 /* 子：実行。親の変数を指すだけ。--run-bg は項目の色（親の --c-cN を指す）。 */
-.run { position: absolute; inset: 0; background: var(--run-bg, var(--c-c1)); color: var(--c-on-item);
+.run { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: var(--run-bg, var(--c-c1)); color: var(--c-on-item);
   display: flex; flex-direction: column; transition: background .35s ease;
   padding: var(--top-pad) 18px calc(var(--safe-b) + 14px); }
 .run-top { display: flex; align-items: center; gap: 14px; min-height: 40px; padding-right: calc(var(--corner-w) - 44px); font-family: var(--font-num); font-size: 17px; opacity: .92; }
@@ -7,27 +7,23 @@
 .run-end .ic { width: 17px; height: 17px; }
 .run-delay { font-weight: 700; }
 .run-count { margin-left: auto; opacity: .8; font-size: 15px; }
-/* 数字を画面の真ん中に置くため、下の操作の帯と釣り合う分だけ上を空ける（中身が大きい時は縮む） */
-.run-pad { flex: 0 1 190px; min-height: 0; }
-.run-main { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
-.run-left { font-family: var(--font-num); font-weight: 700; font-size: clamp(88px, 31vw, 200px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* 数字を画面の真ん中に置くため、下の終了のボタンと釣り合う分だけ上を空ける（中身が大きい時は縮む） */
+.run-pad { flex: 0 1 60px; min-height: 0; }
+.run-main { flex: 1 0 auto; transition: transform .22s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.run-left { font-family: var(--font-num); font-weight: 700; font-size: clamp(88px, 31vw, 200px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  transition: opacity .2s ease, transform .18s ease; }
+.run-left.is-dial { transform: scale(1.12); }
+.run-main.is-drag { transition: none; }
 .run-name { font-size: clamp(26px, 8vw, 46px); font-weight: 700; line-height: 1.25; padding: 0 6px; word-break: keep-all; overflow-wrap: anywhere; }
 .run-paused { display: none; margin-top: 8px; opacity: .85; }
 .run-paused .ic { width: 34px; height: 34px; }
 .run.is-paused .run-paused { display: block; }
-.run.is-paused .run-left { opacity: .55; }
+.run.is-paused .run-left { opacity: .45; }
 .run-next { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 19px; opacity: .85; min-height: 30px; }
 .run-next .ic { width: 20px; height: 20px; }
-.run-ctl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-.run-row { display: flex; justify-content: space-around; align-items: center; gap: 8px; }
-.run-row button { flex: 1; min-width: 0; height: 56px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-num); font-size: 20px; font-weight: 700; }
-.run-row button:active { background: var(--c-shade); }
-.run-row .ic { width: 30px; height: 30px; }
-.run-big .ic { width: 38px; height: 38px; }
-.run-big .i-play { display: none; }
-.run.is-paused .run-big .i-play { display: block; }
-.run.is-paused .run-big .i-pause { display: none; }
+.run-ctl { display: flex; justify-content: flex-start; margin-top: 10px; }
+.run-quit { width: 52px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; opacity: .5; }
+.run-quit .ic { width: 22px; height: 22px; }
 .run-quit { position: relative; overflow: hidden; touch-action: none; }
 .run-hold { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c-shade); }
 .run-quit.is-holding .run-hold { width: 100%; transition: width var(--hold-ms) linear; }
@@ -36,5 +32,3 @@
 .run-short .ic { width: 22px; height: 22px; }
 .run-media { max-width: min(80vw, 420px); max-height: 32vh; border-radius: var(--radius); object-fit: contain; margin-bottom: 8px; }
 .run-media[hidden] { display: none; }
-.run-adj { gap: 4px; }
-.run-adj button { height: 44px; font-size: 17px; font-weight: 600; opacity: .85; }

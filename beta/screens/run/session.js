@@ -71,6 +71,8 @@ export function makeSession(deps) {
     skip: op((s, now) => R.next(s, now, 'skip')),
     prev: op(R.prev),
     adjust: (sec) => { if (st) handle(R.adjust(st, sec, clock.now())); },
+    /** 残りを決めた秒に（数字をなぞって離した時） */
+    setLeft: (sec) => { if (st) handle(R.setLeft(st, sec, clock.now())); },
     quit: op(R.quit),
     /** 短い版へ切り替える（§3-9）。steps＝短い版の列 */
     toShort: (steps) => { if (st && !st.short) handle(R.switchSteps(st, steps, clock.now())); },

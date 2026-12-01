@@ -4,6 +4,7 @@
 // 形と動きは蟲かご迷宮の音のボタンにならう（読んだだけ）。設定の画面と同じ値（settings の mute・sfx・voice・volume）を使う。
 import { icon } from '../../icons/icons.js';
 import { helpHtml } from './help.js';
+import { loadNews, historyHtml, watchPop } from './news.js';
 
 const LONG_MS = 450;
 const SPK_ON = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h3.5L12 4.8v14.4L7.5 15H4z"/><path d="M15 8.3a5 5 0 0 1 0 7.4l-1.2-1.3a3.3 3.3 0 0 0 0-4.8zM17.6 5.5a9 9 0 0 1 0 13l-1.2-1.3a7.2 7.2 0 0 0 0-10.4z"/></svg>';
@@ -29,13 +30,15 @@ export function makeSound(app) {
 export function mountCorner(el, app) {
   el.innerHTML = `
     <button class="cn-btn cn-spk" data-ui="regime/corner/sound" data-notip="1" aria-label="音"></button>
-    <button class="cn-btn cn-news" data-ui="regime/corner/news" aria-label="お知らせ" data-tip="この版の日時と、新しくなった所">${NEWS}</button>
+    <button class="cn-btn cn-news" data-ui="regime/corner/news" aria-label="お知らせ" data-tip="版ごとの日時と、新しくなった所">${NEWS}</button>
     <button class="cn-btn cn-help" data-ui="regime/corner/help" aria-label="説明" data-tip="今の画面の使い方">${HELP}</button>
     <button class="cn-btn cn-tweak" data-ui="regime/corner/tweak" aria-label="直す" data-tip="直したい所を指で示して、Claude へ送る">${icon('pencil')}</button>`;
   const news = /** @type {HTMLElement} */ (el.querySelector('.cn-news'));
   const ver = app.version || {};
   const drawNews = () => news.classList.toggle('is-new', !!ver.ver && (ver.news || []).length > 0 && app.settings.newsSeen !== ver.ver);
   drawNews();
+  app.bus.on('news.seen', drawNews);
+  watchPop(app);
   news.addEventListener('click', (e) => { e.stopPropagation(); openNews(); });
   const spk = /** @type {HTMLElement} */ (el.querySelector('.cn-spk'));
   const drawSpk = () => {
@@ -119,13 +122,17 @@ export function mountCorner(el, app) {
       <div class="cn-text">${h.html}</div>`);
   }
 
-  /** お知らせ：版の日時と新しくなった所（2026-12-01b 本人：設定の一番下から右上へ） */
+  /** お知らせ：一番上に今の版の日時、その下に今までの更新の履歴（2026-12-01 10:34 本人） */
   function openNews() {
-    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    sheet('cn-news-sheet', `
+    loadNews(app).then((doc) => {
+      sheet('cn-news-sheet', `
       <div class="cn-head"><b>お知らせ</b><button class="cn-x" data-close="1" aria-label="閉じる">${icon('close')}</button></div>
-      <div class="cn-ver">${app.beta ? icon('flask') : ''}<span data-v="ver-at">${esc(ver.label || '')}</span><span>${esc(ver.ver || '')}</span></div>
-      ${(ver.news || []).length ? `<ul class="cn-news-list">${ver.news.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`);
+      ${historyHtml(app, doc)}`);
+      afterNews();
+    });
+  }
+
+  function afterNews() {
     if (ver.ver && app.settings.newsSeen !== ver.ver) { app.settings.newsSeen = ver.ver; app.saveSettings(); drawNews(); }
     // 版の行を長押し＝画面の寸法の表（2026-12-01d：実機の窓の高さ・safe-area を数字で読む）
     const vr = /** @type {HTMLElement} */ (document.querySelector('.cn-news-sheet .cn-ver'));
@@ -148,4 +155,4 @@ export function mountCorner(el, app) {
   }
 }
 
-export function closeAll() { document.querySelectorAll('.cn-ov').forEach((n) => n.remove()); }
+export function closeAll() { document.querySelectorAll('.cn-ov, .cn-pop').forEach((n) => n.remove()); }

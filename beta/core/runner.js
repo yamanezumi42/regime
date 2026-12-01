@@ -119,6 +119,18 @@ export function adjust(st, sec, now) {
   return out;
 }
 
+/**
+ * 残りを決めた秒にする（数字をなぞる・2026-12-01 本人）。記録は adjust と同じ形（差の秒）。0秒未満にしない。
+ * 画面の数字（切り上げの秒）からの差を足すので、離した時に見えていた数字になる。
+ */
+export function setLeft(st, sec, now) {
+  if (st.done) return [];
+  const want = Math.max(0, Math.round(Number(sec) || 0));
+  const shown = Math.ceil(remainingMs(st, now) / 1000);
+  const d = want - shown;
+  return d === 0 ? [] : adjust(st, d, now);
+}
+
 /** 次へ（how='next'）・飛ばす（how='skip'） */
 export function next(st, now, how = 'next') {
   if (st.done) return [];

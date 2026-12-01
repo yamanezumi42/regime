@@ -1,4 +1,4 @@
-/* 編集画面の見本 4版目。親の変数を指すだけ。 */
+/* 編集画面の見本 5版目。親の変数を指すだけ。 */
 .mk { max-width: 560px; margin: 0 auto; padding: 0 12px calc(var(--safe-b) + 120px); }
 .mk-head { position: sticky; top: 0; z-index: 5; background: var(--c-bg); padding: 4px 0 8px; border-bottom: 1px solid var(--c-line); }
 .mk-tag { flex: none; margin-left: 8px; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--c-accent); color: var(--c-bg); font-weight: 700; }
@@ -18,26 +18,41 @@
 .mk-row.is-swiped .mk-line { transform: translateX(-132px); }
 .mk-row.is-root.is-swiped .mk-line { transform: translateX(-66px); }
 /* 並べ替え：持ち上げたカードは少し浮く（わずかに大きく・影・手前）・指に吸い付く。ほかのカードは滑って場所を空ける */
-.mk-row.is-slide { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.mk { --ease: cubic-bezier(.22, 1, .36, 1); }
+.mk-row.is-slide { transition: transform .23s var(--ease); }
 .mk-row.is-drag { z-index: 3; transition: none; }
 .mk-row.is-drag .mk-line { box-shadow: 0 14px 30px var(--c-shade); transition: transform .14s ease-out, box-shadow .16s; }
-.mk-row.is-drag.is-settle { transition: transform .15s cubic-bezier(.2, .8, .2, 1); }
-.mk-row.is-drag.is-settle .mk-line { box-shadow: none; transition: transform .15s ease-out, box-shadow .15s; }
+/* 離した後：今いる位置から空いた枠へ滑り（flip.js）、浮きと影がすっと戻る */
+.mk-row.is-land { z-index: 3; }
+.mk-row.is-land .mk-line { box-shadow: 0 14px 30px var(--c-shade); transition: box-shadow .24s var(--ease); }
+.mk-row.is-land.is-landed .mk-line { box-shadow: 0 0 0 transparent; }
 
 .mk-tog { width: 30px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
 .mk-tog .ic { width: 20px; height: 20px; transition: transform .15s; }
 .mk-tog.is-open .ic { transform: rotate(90deg); }
-/* ＋を押した後：カードを選ぶ（縁が丸く光る・押すと沈む） */
-.mk-row.is-pick .mk-line { box-shadow: 0 0 0 2px var(--c-accent); }
-.mk-row.is-pick:active .mk-line { transform: scale(.97); }
+/* 左上の 戻す・やり直す */
+.mk-bar { display: flex; gap: 2px; padding: 2px 0 0; }
+.mk-ur { width: 46px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--c-fg); transition: opacity .16s, transform .12s; }
+.mk-ur .ic { width: 24px; height: 24px; }
+.mk-ur.is-redo .ic { transform: scaleX(-1); }
+.mk-ur:active { transform: scale(.9); }
+.mk-ur:disabled { opacity: .28; }
 
 /* 右下に、流しても常にいる＋ */
 .mk-fab { position: fixed; right: 18px; bottom: calc(var(--safe-b) + 18px); z-index: 8; width: 54px; height: 54px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); box-shadow: 0 6px 18px var(--c-shade);
   transition: transform .12s; }
-.mk-fab .ic { width: 26px; height: 26px; }
+.mk-fab .ic { width: 26px; height: 26px; transition: transform .22s var(--ease); }
 .mk-fab:active { transform: scale(.92); }
-.mk-fab.is-pick { background: var(--c-surface); color: var(--c-fg); border: 2px solid var(--c-accent); }
+.mk-fab.is-open .ic { transform: rotate(45deg); }
+/* ＋の上の小さな吹き出し：＋から膨らむ */
+.mk-pop { position: fixed; right: 18px; bottom: calc(var(--safe-b) + 80px); z-index: 8; display: flex; flex-direction: column; padding: 6px; min-width: 150px;
+  border-radius: 14px; background: var(--c-surface); box-shadow: 0 8px 24px var(--c-shade); transform-origin: calc(100% - 27px) calc(100% + 26px);
+  transform: scale(.3); opacity: 0; pointer-events: none; transition: transform .22s var(--ease), opacity .14s; }
+.mk-pop.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.mk-pi { display: flex; align-items: center; height: 48px; padding: 0 12px 0 8px; border-radius: 10px; font-size: 18px; color: var(--c-fg); text-align: left; }
+.mk-pi:active { background: var(--c-line); }
+.mk-pi .mk-dot { margin: 0 12px 0 4px; }
 
 /* 段の色の丸：夜・大分類・中分類・小分類 */
 .mk-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin: 0 10px 0 2px; background: var(--c-fg-dim); transition: background .12s, transform .16s; }
@@ -53,7 +68,11 @@
 
 /* はじいて出る鉛筆とごみ箱（カードの下に隠れていて、カードが左へずれると見える） */
 .mk-acts { position: absolute; top: 4px; right: 4px; bottom: 4px; display: flex; gap: 4px; }
-.mk-act { width: 62px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg); }
+.mk-act { width: 62px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--c-accent); color: var(--c-bg);
+  opacity: 0; transform: translateX(14px) scale(.8); transition: opacity .14s, transform .14s var(--ease); }
+/* 左はじき：端のごみ箱、少し遅れて鉛筆が順に出る */
+.mk-row.is-reveal .mk-act { opacity: 1; transform: none; transition: opacity .2s, transform .26s var(--ease); }
+.mk-row.is-reveal .mk-act:not(.is-del) { transition-delay: 60ms; }
 .mk-act.is-del { background: var(--c-warn); color: var(--c-on-item); }
 .mk-act .ic { width: 24px; height: 24px; }
 
@@ -73,11 +92,14 @@
 .mk-col::-webkit-scrollbar { display: none; }
 .mk-col div { height: 48px; line-height: 48px; text-align: center; scroll-snap-align: center; font-family: var(--font-num); font-size: 28px; color: var(--c-fg-dim); }
 .mk-col div.is-on { color: var(--c-fg); font-weight: 700; }
+.mk-col[data-col="c"] { width: 64px; }
+.mk-col[data-col="m"], .mk-col[data-col="s"] { width: 100px; }
+.mk-col div { display: flex; align-items: center; justify-content: center; }
+/* 色の見本：丸。真ん中に来た物は少し大きく。一番上＝引き継ぐ（輪だけ） */
+.mk-sw { width: 24px; height: 24px; border-radius: 50%; transform: scale(.8); transition: transform .16s var(--ease); }
+.mk-sw.is-inherit { border: 2px solid var(--c-fg-dim); box-sizing: border-box; }
+.mk-col div.is-on .mk-sw { transform: scale(1.15); }
+.mk-edin .mk-wheel + .mk-in, .mk-edin .mk-in + .mk-wheel { margin-top: 4px; }
 .mk-unit { position: relative; font-size: 15px; color: var(--c-fg-dim); width: 20px; margin-left: -6px; }
-.mk-hap { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.mk-hap { display: none; }
 .mk-in:focus { outline: none; border-color: var(--c-accent); }
-
-.mk-undo { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 86px); z-index: 9; display: flex; align-items: center; gap: 10px;
-  max-width: 536px; margin: 0 auto; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--c-surface); box-shadow: 0 6px 20px var(--c-shade); font-size: 15px; }
-.mk-undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mk-undo button { height: 38px; padding: 0 14px; border-radius: 8px; background: var(--c-accent); color: var(--c-bg); font-weight: 700; }
