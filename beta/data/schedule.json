@@ -2,10 +2,36 @@
   "schema": 1,
   "bedtime": "23:30",
   "tags": {
-    "train": { "weekdays": ["mon", "thu"], "carry": true },
-    "sauna": { "weekdays": [] },
-    "gomi": { "weekdays": ["mon", "thu"], "name": "ゴミ捨て" }
+    "train": {
+      "weekdays": [
+        "mon",
+        "thu"
+      ],
+      "carry": true
+    },
+    "sauna": {
+      "weekdays": []
+    },
+    "gomi": {
+      "weekdays": [
+        "mon",
+        "thu"
+      ],
+      "name": "ゴミ捨て"
+    },
+    "fri": {
+      "weekdays": [
+        "fri"
+      ],
+      "name": "金曜"
+    },
+    "sat": {
+      "weekdays": [
+        "sat"
+      ],
+      "name": "土曜"
+    }
   },
-  "updatedAt": "2026-12-01T01:30:00+09:00",
+  "updatedAt": "2026-12-01T18:48:44.310+09:00",
   "updatedBy": "claude"
 }
