@@ -20,10 +20,11 @@ export function flatten(routines, rootId, opt = {}) {
   const out = [];
   const root = routines.get(rootId);
   if (!root) throw new Error(`no routine ${rootId}`);
-  walk(root, rootId, {}, 0, '');
+  walk(root, rootId, {}, 0, '', []);
   return out;
 
-  function walk(r, prefix, over, depth, tag) {
+  // sel＝入っている選択のまとまり（外側から）。選択の実行は core/select.js
+  function walk(r, prefix, over, depth, tag, sel) {
     if (depth > 64) throw new Error('too deep');
     const sh = opt.short && r.short && Array.isArray(r.short.items) ? r.short : null;
     const keep = sh ? new Set(sh.items) : null;
@@ -39,17 +40,22 @@ export function flatten(routines, rootId, opt = {}) {
       if (k === 'routine') {
         const child = routines.get(e.routine);
         if (!child) throw new Error(`no routine ${e.routine}`);
-        walk(child, addr, childOver(over, e), depth + 1, t);
+        let inner = sel;
+        if (r.select === 'one' && sel.length && sel[sel.length - 1].g === prefix) {
+          inner = [...sel.slice(0, -1), { ...sel[sel.length - 1], o: addr, on: child.name }];
+        }
+        if (child.select === 'skip' || child.select === 'one') inner = [...inner, { g: addr, k: child.select, n: child.name }];
+        walk(child, addr, childOver(over, e), depth + 1, t, inner);
       } else if (k === 'part') {
         const sec = Number.isInteger(e.args?.sec) ? e.args.sec : 0;
         out.push({ addr, id: e.id, routine: r.id, name: e.part, sec, planSec: sec,
-          color: 'c1', say: '', part: e.part, args: e.args || null, ...(t ? { tag: t } : {}) });
+          color: 'c1', say: '', part: e.part, args: e.args || null, ...(t ? { tag: t } : {}), ...(sel.length ? { sel } : {}) });
       } else {
         const own = sh && Number.isInteger(sh.sec?.[e.id]) ? sh.sec[e.id] : e.sec;
         const sec = Number.isInteger(over[e.id]) ? over[e.id] : own;
         out.push({ addr, id: e.id, routine: r.id, name: e.name, sec, planSec: sec,
           color: e.color || 'c1', say: e.say || e.name, kind: e.kind, ...(e.measure ? { measure: true } : {}), ...(isLink(e.link) ? { link: e.link } : {}),
-          ...(e.media ? { media: e.media } : {}), ...(t ? { tag: t } : {}) });
+          ...(e.media ? { media: e.media } : {}), ...(t ? { tag: t } : {}), ...(sel.length ? { sel } : {}) });
       }
     }
   }

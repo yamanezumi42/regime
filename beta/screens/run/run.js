@@ -4,7 +4,7 @@
 import { icon } from '../../icons/icons.js';
 import { attachGestures } from './gesture.js';
 import { makeGoLink } from './golink.js';
-import { leftText, hhmm, signed } from '../fmt.js';
+import { leftText, hhmm, signed, mmss, esc } from '../fmt.js';
 import { crossesBedtime } from '../../core/plan.js';
 
 let raf = 0;
@@ -34,6 +34,7 @@ export function mount(el, app) {
       <div class="run-name" data-v="name"></div>
       <a class="run-link" rel="noopener noreferrer" aria-label="開く" data-gesture="1" hidden>${icon('play')}</a>
       <div class="run-part"></div>
+      <div class="run-choice" hidden></div>
       <div class="run-paused">${icon('pause')}</div>
     </div>
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
@@ -64,7 +65,9 @@ export function mount(el, app) {
       root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
       page.setProperty('--page-bg', `var(--c-${w.step.color})`);
     }
-    set('left', dialSec != null ? leftText(dialSec * 1000) : leftText(w.left));
+    // 計測の行は数え上げ（かかった秒）・選ぶ行は数字を出さない
+    set('left', w.choice ? '' : w.measure ? mmss(Math.floor(w.elapsed / 1000)) : dialSec != null ? leftText(dialSec * 1000) : leftText(w.left));
+    drawChoice(w.choice);
     set('name', w.step.name);
     set('next', w.nextStep ? w.nextStep.name : '');
     set('end', hhmm(w.end));
@@ -85,6 +88,7 @@ export function mount(el, app) {
     if (shortBtn.hidden === cross) shortBtn.hidden = !cross;
     drawPart(w);
     root.classList.toggle('is-paused', w.paused);
+    root.classList.toggle('is-up', w.measure);
     root.classList.toggle('is-late', w.delay > 0);
     raf = requestAnimationFrame(draw);
   }
@@ -108,10 +112,24 @@ export function mount(el, app) {
   const failed = (id) => { partEl.innerHTML = ''; ses.record({ part: id, ev: 'part_error' }); };
   offPart = () => { if (cur) { try { cur.mod.unmount?.(cur.slot, partEl); } catch { /* 外すだけ */ } } cur = null; };
 
+  // 選ぶ行（2026-12-01 本人）：やる／やらない、または中の名前を大きく並べる。押したら次へ
+  const choiceEl = /** @type {HTMLElement} */ (root.querySelector('.run-choice'));
+  function drawChoice(c) {
+    const key = c ? c.addr : '';
+    if (last.choice === key) return;
+    last.choice = key;
+    choiceEl.hidden = !c;
+    root.classList.toggle('is-choice', !!c);
+    if (!c) { choiceEl.innerHTML = ''; return; }
+    const opts = c.choice === 'skip' ? [['yes', 'やる'], ['no', 'やらない']] : c.options.map((o) => [o.addr, o.name]);
+    choiceEl.innerHTML = opts.map(([v, n]) => `<button class="run-pick" data-pick="${esc(v)}">${esc(n)}</button>`).join('');
+  }
+
   root.addEventListener('click', (e) => {
     app.audio.unlock();
     const t = /** @type {HTMLElement} */ (e.target).closest('button');
     if (t && t.dataset.a === 'short') app.toShort();
+    if (t && t.dataset.pick) ses.choose(t.dataset.pick);
   });
 
   // 指の動き：なぞっている間は数字だけ先に見せ、離したら確定。はじきは中身を少し横へ動かして返す
@@ -120,9 +138,15 @@ export function mount(el, app) {
   let dialSec = /** @type {number|null} */ (null);
   offGest = attachGestures(root, {
     shown: () => Math.ceil((ses.view()?.left || 0) / 1000),
-    tap: () => { app.audio.unlock(); (ses.view()?.paused ? ses.resume() : ses.pause()); },
+    // 計測の行は押す＝次へ（済み）。止めていた時（落ちた後の再開）は再開
+    tap: () => {
+      app.audio.unlock();
+      const w = ses.view();
+      if (!w || w.choice) return;
+      if (w.paused) ses.resume(); else if (w.measure) ses.done(); else ses.pause();
+    },
     swipe: (dir) => { go.swiped(); if (dir === 'left') ses.done(); else ses.prev(); },
-    dial: (sec) => { dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
+    dial: (sec) => { if (sec != null && (ses.view()?.measure || ses.view()?.choice)) return; dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
     commit: (sec) => { ses.setLeft(sec); last.left = ''; },
     drag: (dx, dir) => {
       if (dx != null) { mainEl.classList.add('is-drag'); mainEl.style.transform = `translateX(${dx * 0.35}px)`; return; }

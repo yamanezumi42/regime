@@ -3,6 +3,7 @@
 import { summary } from '../../core/runner.js';
 import { icon } from '../../icons/icons.js';
 import { mmss, signed, esc } from '../fmt.js';
+import { mountMeasure } from './meas.js';
 
 const HOW = { skip: 'skip', next: 'next', prev: 'prev', quit: 'stop' };
 
@@ -55,6 +56,9 @@ export function mount(el, app) {
     </ol>
   </div>`;
   el.querySelector('[data-a="home"]')?.addEventListener('click', () => app.go('home'));
+  // 計測した行の秒を直して確定する欄（計測の行があった時だけ）
+  const rowsEl = /** @type {HTMLElement|null} */ (el.querySelector('.res-rows'));
+  if (rowsEl) mountMeasure(rowsEl, app, st);
   // 部品が後から行を足す（電験の実際に解いていた分など）：測り直しを頼み、届いたら行だけ書き直す
   const drawExtra = () => {
     const rows = rowsOf(app.store.get('last') || st);

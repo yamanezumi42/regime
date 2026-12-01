@@ -2,6 +2,7 @@
 // 実行のまとめ役：runner の計算・音の依頼・端末への保存をつなぐ。画面（DOM）は触らない。
 import * as R from '../../core/runner.js';
 import { soundsFor } from '../../core/cues.js';
+import { isMeasure } from '../../core/select.js';
 
 /**
  * @param {{ clock: {now:()=>number}, store: any, play: (reqs:any[])=>void, bus?: any,
@@ -72,6 +73,8 @@ export function makeSession(deps) {
     /** 左へはじいて次へ：予定の 1/3 以上かけた＝済み・未満＝飛ばした（2026-12-01 11:03・11:04 本人。分け目は runner の SKIP_RATIO） */
     done: op((s, now) => R.next(s, now, R.swipeHow(s, now))),
     prev: op(R.prev),
+    /** 選ぶ行で選んだ（'yes'|'no'・選び肢の住所） */
+    choose: (pick) => { if (st) handle(R.choose(st, pick, clock.now())); },
     adjust: (sec) => { if (st) handle(R.adjust(st, sec, clock.now())); },
     /** 残りを決めた秒に（数字をなぞって離した時） */
     setLeft: (sec) => { if (st) handle(R.setLeft(st, sec, clock.now())); },
@@ -100,10 +103,13 @@ export function makeSession(deps) {
     view() {
       if (!st) return null;
       const now = clock.now();
+      const step = st.steps[st.idx];
+      const real = (a) => a.filter((x) => !x.choice).length; // 選ぶ行は数えない
       return {
-        step: st.steps[st.idx], nextStep: st.steps[st.idx + 1] || null,
+        step, nextStep: st.steps[st.idx + 1] || null,
+        measure: isMeasure(step), elapsed: R.elapsedMs(st, now), choice: step && step.choice ? step : null,
         left: R.remainingMs(st, now), end: R.endTime(st, now), delay: R.delaySec(st, now),
-        paused: st.pausedAt != null, done: st.done, idx: st.idx, count: st.steps.length, short: !!st.short,
+        paused: st.pausedAt != null, done: st.done, idx: Math.max(0, real(st.steps.slice(0, st.idx + 1)) - 1), count: real(st.steps), short: !!st.short,
       };
     },
   };
