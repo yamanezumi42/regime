@@ -21,7 +21,7 @@
 .run.is-paused .run-left { opacity: .45; }
 .run-next { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 19px; opacity: .85; min-height: 30px; }
 .run-next .ic { width: 20px; height: 20px; }
-.run-ctl { display: flex; justify-content: flex-start; margin-top: 10px; }
+.run-ctl { display: flex; justify-content: center; margin-top: 10px; }
 .run-quit { width: 52px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; opacity: .5; }
 .run-quit .ic { width: 22px; height: 22px; }
 .run-quit { position: relative; overflow: hidden; touch-action: none; }
@@ -32,14 +32,8 @@
 .run-short .ic { width: 22px; height: 22px; }
 .run-media { max-width: min(80vw, 420px); max-height: 32vh; border-radius: var(--radius); object-fit: contain; margin-bottom: 8px; }
 .run-media[hidden] { display: none; }
-/* 行のリンク（動画など）：名前の下の小さな再生の印 */
-.run-link { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-top: 10px; border-radius: 50%;
-  background: var(--c-shade); color: var(--c-on-item); }
+/* 行のリンク（動画など）：名前の下の大きな再生の印（押すと開く・指の動きは通す） */
+.run-link { display: inline-flex; align-items: center; justify-content: center; width: 104px; height: 104px; margin-top: 14px; border-radius: 50%;
+  background: var(--c-shade); color: var(--c-on-item); -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .run-link[hidden] { display: none; }
-.run-link .ic { width: 26px; height: 26px; }
-/* 行のリンクに時間で来て、自動で開けなかった時の大きな再生の印（その行の間だけ・どこを押しても開く） */
-.run-golink { position: absolute; left: 14px; right: 14px; top: calc(var(--top-pad) + 48px); bottom: calc(var(--safe-b) + 74px); z-index: 2;
-  display: flex; align-items: center; justify-content: center; border-radius: var(--radius); background: var(--c-shade); color: var(--c-on-item);
-  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.run-golink[hidden] { display: none; }
-.run-golink .ic { width: 38vw; height: 38vw; max-width: 180px; max-height: 180px; }
+.run-link .ic { width: 52px; height: 52px; }

@@ -1,12 +1,14 @@
 // @ts-check
 // 部品：筋トレ（SPEC §3-15・§6-3 の run.item:train・result.row）。受け渡しの形は 連動_筋トレ.md。
 // 流れの1行 { "part": "train", "days": "train", "args": { "min": 40 } } を「筋トレ」の1歩にする。
-// 実行中は自宅トレアプリを開くボタンと「終えた」ボタンを出す。
+// 実行中は自宅トレアプリを開くボタンと「終えた」ボタンを出す。開くボタンはリジームの上に自宅トレを重ねる（overlay.js）。
+// 重ねた自宅トレが終わった時の知らせ（postMessage）でも、その日の要約なら項目を終えて次へ進む。
 // 自宅トレアプリが終わった時に非公開の置き場 train/YYYY/MM/DD/<…>.json へ要約を置く。
 // この部品は、その項目の間だけ 15秒おきと画面に戻った時に置き場を見て、その日の要約が来ていれば項目を終えて次へ進む。
 // 鍵が無い・電波なし・要約が来ない時は「終えた」で進める（時間が来た時も普通の項目と同じに進む）。
 import { dayKey, logicalDay } from '../../core/plan.js';
 import { icon } from '../../icons/icons.js';
+import { openOverlay } from './overlay.js';
 
 export const APP_URL = 'https://yamanezumi42.github.io/hometraining/';
 export const SAY = '筋トレ';
@@ -59,6 +61,26 @@ export function take(ctx, path) {
   ctx.store.set(USED, [...used, path]);
 }
 
+/** 重ねた自宅トレからの終わりの知らせ → 要約（path は置き場の住所の形の時だけ付ける）。だめなら null */
+export function doneOf(d) {
+  if (!d || d.ev !== 'done') return null;
+  const s = summaryOf(d);
+  if (!s) return null;
+  return typeof d.path === 'string' && /^train\/\d{4}\/\d{2}\/\d{2}\/[\w.-]+\.json$/.test(d.path) ? { ...s, path: d.path } : s;
+}
+
+/** 知らせを受けた時：その日の要約で、今の1歩がまだこの筋トレなら終えて次へ */
+export function onDone(c, addr, d) {
+  const s = doneOf(d);
+  if (!c || !s || !sameDay(s, c.clock.now())) return false;
+  const cur = c.current?.();
+  if (!cur || cur.addr !== addr) return false;
+  if (s.path) take(c, s.path); // 後で置き場に同じ要約が来ても2回進まない
+  c.record({ part: 'train', ev: 'got', ex: s.ex, sets: s.sets, min: s.min, endedAt: s.endedAt, item: addr, via: 'msg' });
+  c.next?.();
+  return true;
+}
+
 /** 結果の行：受け取った要約があれば「5種目 15セット 38分」 */
 export function resultRows(events) {
   const g = (events || []).filter((e) => e.k === 'part' && e.part === 'train' && e.ev === 'got').at(-1);
@@ -105,9 +127,13 @@ export default {
     if (slot === 'result.row') return;
     stop();
     el.classList.add('trn');
-    el.innerHTML = `<a class="trn-btn" data-t="open" href="${openUrl(!!ctx?.beta)}" target="_blank" rel="noopener" aria-label="open">${icon('dumbbell')}</a>`
+    el.innerHTML = `<button class="trn-btn" data-t="open" aria-label="open">${icon('dumbbell')}</button>`
       + `<button class="trn-btn" data-t="done" aria-label="done">${icon('check')}</button>`;
-    el.querySelector('[data-t="open"]')?.addEventListener('click', (e) => e.stopPropagation());
+    el.querySelector('[data-t="open"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const c = ctx;
+      openOverlay(openUrl(!!c?.beta), (d) => { onDone(c, step.addr, d); });
+    });
     el.querySelector('[data-t="done"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       ctx?.record({ part: 'train', ev: 'manual', item: step.addr });

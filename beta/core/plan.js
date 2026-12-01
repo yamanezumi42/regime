@@ -146,12 +146,15 @@ export function crossesBedtime(endMs, nowMs, bedtime) {
 /**
  * その日に印（tag）の付いた項目をやり終えたか。runs＝端末の記録（{ events: [{ t(ms), k, … }] } の列）。
  * その日に始めた流れの中で、印の付いた項目が1つ以上あり、全部が done か next で終わっていれば「やった」。
+ * 印の中に部品（part:train など）があれば、部品の終わりだけで決める（2026-12-01 本人：水を飲むを飛ばしても筋トレは済み）。
  */
 export function tagDone(runs, key, tag) {
   for (const r of runs) {
     const startEv = r.events.find((e) => e.k === 'run_start');
     if (!startEv || logicalDay(startEv.t) !== key) continue;
-    const addrs = new Set(r.events.filter((e) => e.k === 'item_start' && e.tag === tag).map((e) => e.item));
+    const tagged = r.events.filter((e) => e.k === 'item_start' && e.tag === tag);
+    const parts = tagged.filter((e) => e.isPart);
+    const addrs = new Set((parts.length ? parts : tagged).map((e) => e.item));
     if (!addrs.size) continue;
     const ok = new Set(r.events.filter((e) => e.k === 'item_end' && addrs.has(e.item) && (e.how === 'done' || e.how === 'next'))
       .map((e) => e.item));

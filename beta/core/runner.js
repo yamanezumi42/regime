@@ -34,7 +34,7 @@ function beginItem(st, out, t) {
   if (st.pausedAt != null) st.pausedAt = t;
   const s = cur(st);
   st.fired = allMarks(st).filter((m) => m * 1000 >= s.sec * 1000);
-  rec(st, out, { t, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, ...(s.tag ? { tag: s.tag } : {}) });
+  rec(st, out, { t, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, ...(s.tag ? { tag: s.tag } : {}), ...(s.part ? { isPart: true } : {}) });
   out.push({ t, k: 'cue', c: 'name', say: s.say, ...(s.sayParts ? { parts: s.sayParts } : {}) });
 }
 

@@ -3,7 +3,7 @@
 // 操作は指の動き（2026-12-01 10:32 本人）：押す＝止める・再開／はじく＝次・前／数字をなぞる＝秒。ボタンは終了だけ。
 import { icon } from '../../icons/icons.js';
 import { attachGestures } from './gesture.js';
-import { makeAutoLink } from './autolink.js';
+import { makeGoLink } from './golink.js';
 import { leftText, hhmm, signed } from '../fmt.js';
 import { crossesBedtime } from '../../core/plan.js';
 
@@ -11,6 +11,7 @@ let raf = 0;
 let offVis = () => {};
 let offPart = () => {};
 let offGest = () => {};
+let offGo = () => {};
 const HOLD_MS = 800;
 const page = document.documentElement.style;
 
@@ -31,11 +32,10 @@ export function mount(el, app) {
       <img class="run-media" alt="" hidden>
       <div class="run-left" data-v="left"></div>
       <div class="run-name" data-v="name"></div>
-      <a class="run-link" target="_blank" rel="noopener noreferrer" aria-label="開く" hidden>${icon('play')}</a>
+      <a class="run-link" rel="noopener noreferrer" aria-label="開く" data-gesture="1" hidden>${icon('play')}</a>
       <div class="run-part"></div>
       <div class="run-paused">${icon('pause')}</div>
     </div>
-    <a class="run-golink" target="_blank" rel="noopener noreferrer" aria-label="開く" data-gesture="1" hidden>${icon('play')}</a>
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
     <div class="run-ctl">
       <button data-a="quit" class="run-quit" data-hold="1" aria-label="終了（長押し）"><i class="run-hold"></i>${icon('stop')}</button>
@@ -51,15 +51,14 @@ export function mount(el, app) {
   const canShort = app.hasShort ? app.hasShort(ses.state.flow) : false;
   const media = (m) => `data/media/${encodeURIComponent(m)}`;
   const pre = new Image();
-  linkEl.addEventListener('click', () => { const w = ses.view(); if (w && !w.done) ses.linkOpened(w.step.addr); });
-  const auto = makeAutoLink(/** @type {HTMLAnchorElement} */ (root.querySelector('.run-golink')), ses);
+  const go = makeGoLink(linkEl, ses);
+  offGo = go.stop;
 
   function draw() {
     ses.frame();
     const w = ses.view();
     if (!w) return;
     if (w.done) { app.go('result'); return; }
-    auto.step();
     if (last.color !== w.step.color) {
       last.color = w.step.color;
       root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
@@ -79,12 +78,8 @@ export function mount(el, app) {
       const nm = w.nextStep && w.nextStep.media;
       if (nm) pre.src = media(nm);
     }
-    // 行のリンク（動画など）：名前の下の小さな再生の印。押すと新しいタブ／アプリで開く（指の動きは a を避ける）
-    if (last.link !== (w.step.link || '')) {
-      last.link = w.step.link || '';
-      if (last.link) linkEl.href = last.link; else linkEl.removeAttribute('href');
-      linkEl.hidden = !last.link;
-    }
+    // 行のリンク（動画など）：名前の下の大きな再生の印。自動では開かず、押すと開く（YouTube はアプリで）
+    go.step(w.step.link);
     // 寝る時刻を越える時だけ短い版の印（押した時だけ切り替える）
     const cross = canShort && !w.short && crossesBedtime(w.end, app.clock.now(), app.schedule?.bedtime);
     if (shortBtn.hidden === cross) shortBtn.hidden = !cross;
@@ -126,7 +121,7 @@ export function mount(el, app) {
   offGest = attachGestures(root, {
     shown: () => Math.ceil((ses.view()?.left || 0) / 1000),
     tap: () => { app.audio.unlock(); (ses.view()?.paused ? ses.resume() : ses.pause()); },
-    swipe: (dir) => { auto.swiped(); if (dir === 'left') ses.done(); else ses.prev(); auto.step(); },
+    swipe: (dir) => { go.swiped(); if (dir === 'left') ses.done(); else ses.prev(); },
     dial: (sec) => { dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
     commit: (sec) => { ses.setLeft(sec); last.left = ''; },
     drag: (dx, dir) => {
@@ -161,5 +156,5 @@ export function mount(el, app) {
   draw();
 }
 
-export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); offGest(); page.removeProperty('--page-bg'); }
+export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); offGest(); offGo(); page.removeProperty('--page-bg'); }
 
