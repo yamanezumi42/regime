@@ -31,8 +31,7 @@ export function mountCorner(el, app) {
   el.innerHTML = `
     <button class="cn-btn cn-spk" data-ui="regime/corner/sound" data-notip="1" aria-label="音"></button>
     <button class="cn-btn cn-news" data-ui="regime/corner/news" aria-label="お知らせ" data-tip="版ごとの日時と、新しくなった所">${NEWS}</button>
-    <button class="cn-btn cn-help" data-ui="regime/corner/help" aria-label="説明" data-tip="今の画面の使い方">${HELP}</button>
-    <button class="cn-btn cn-tweak" data-ui="regime/corner/tweak" aria-label="直す" data-tip="直したい所を指で示して、Claude へ送る">${icon('pencil')}</button>`;
+    <button class="cn-btn cn-help" data-ui="regime/corner/help" aria-label="説明" data-tip="今の画面の使い方">${HELP}</button>`;
   const news = /** @type {HTMLElement} */ (el.querySelector('.cn-news'));
   const ver = app.version || {};
   const drawNews = () => news.classList.toggle('is-new', !!ver.ver && (ver.news || []).length > 0 && app.settings.newsSeen !== ver.ver);
@@ -63,16 +62,6 @@ export function mountCorner(el, app) {
     app.sound.set('mute', !app.sound.get().mute);
   });
   /** @type {HTMLElement} */ (el.querySelector('.cn-help')).addEventListener('click', (e) => { e.stopPropagation(); openHelp(); });
-  // 直しモード（SPEC_直しモード §1-1）：押した時に初めて読む。設定の部品「直しモード」が切なら出さない
-  const tw = /** @type {HTMLElement} */ (el.querySelector('.cn-tweak'));
-  const drawTw = () => { tw.hidden = (app.settings.parts || {}).tweak === false; };
-  drawTw();
-  app.bus.on('parts', (p) => { if (p && p.id === 'tweak') drawTw(); });
-  tw.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeAll();
-    import('../../tweak/tweak.js').then((m) => m.enter(app)).catch((err) => console.error(err));
-  });
 
   function sheet(cls, html) {
     closeAll();

@@ -34,9 +34,6 @@
 .cn-ver { display: flex; align-items: center; gap: 8px; min-height: 40px; font-family: var(--font-num); color: var(--c-fg-dim); }
 .cn-ver .ic { width: 18px; height: 18px; color: var(--c-accent); }
 .cn-news-list { margin: 0; padding: 4px 0 6px 18px; font-size: 15px; line-height: 1.7; }
-/* 直す（4つ目）が出ている時は、角の幅を1つ分広げる */
-#app:has(.cn-tweak:not([hidden])) { --corner-w: 194px; }
-.cn-tweak[hidden] { display: none; }
 /* 画面の寸法の表（お知らせの版の行を長押し） */
 .cn-safe { width: 100%; border-collapse: collapse; font-family: var(--font-num); font-size: 14px; }
 .cn-safe th { text-align: left; font-weight: 400; color: var(--c-fg-dim); padding: 6px 8px 6px 0; border-top: 1px solid var(--c-line); white-space: nowrap; }

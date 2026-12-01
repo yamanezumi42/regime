@@ -37,7 +37,7 @@ export function tagName(app, t) {
   return app.schedule?.tags?.[t]?.name || TAG_NAMES[t] || t;
 }
 
-const PART_NAMES = { tomorrow: '明日の予告', pomodoro: 'ポモドーロ', weather: '天気', reason: '中断の理由', health: '健康', train: '筋トレ', alarm: '時刻のきっかけ', tweak: '直しモード' };
+const PART_NAMES = { tomorrow: '明日の予告', pomodoro: 'ポモドーロ', weather: '天気', reason: '中断の理由', health: '健康', train: '筋トレ', alarm: '時刻のきっかけ' };
 /** 部品の名前 */
 export function partName(id) { return PART_NAMES[id] || id; }
 
@@ -49,7 +49,6 @@ const PART_TIPS = {
   health: '集計に、睡眠時間と歩数の7日分を出す（iPhone のショートカットが書く）',
   train: '筋トレの日に、流れの中へ筋トレの1歩を入れる',
   alarm: '決めた時刻に通知を出し、押すとその流れの START 待ちを開く',
-  tweak: '右上の角に「直す」を出す。画面の直したい所を指で示して Claude へ送る',
 };
 /** 部品が何をするか（長押しの吹き出し） */
 export function partTip(id) { return PART_TIPS[id] || ''; }
