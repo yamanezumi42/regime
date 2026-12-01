@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "morning_hair",
+  "name": "朝の準備（髪を洗う）",
+  "home": true,
+  "color": "c10",
+  "items": [
+    {
+      "id": "m01",
+      "part": "weather"
+    },
+    {
+      "id": "h10",
+      "routine": "am_wake"
+    },
+    {
+      "id": "h11",
+      "routine": "am_protein"
+    },
+    {
+      "id": "h12",
+      "routine": "am_shave"
+    },
+    {
+      "id": "h01",
+      "routine": "bath"
+    },
+    {
+      "id": "h02",
+      "name": "歯ブラシの充電",
+      "sec": 15,
+      "color": "c4",
+      "say": "歯ブラシの充電",
+      "media": null
+    },
+    {
+      "id": "h06",
+      "name": "タオルを片付ける",
+      "sec": 10,
+      "color": "c16",
+      "say": "タオルを片付ける",
+      "media": null
+    },
+    {
+      "id": "h13",
+      "routine": "am_room"
+    },
+    {
+      "id": "h03",
+      "name": "ドライヤー準備",
+      "sec": 15,
+      "color": "c17",
+      "say": "ドライヤー準備",
+      "media": null
+    },
+    {
+      "id": "h04",
+      "name": "ドライヤー",
+      "sec": 300,
+      "color": "c7",
+      "say": "ドライヤー",
+      "media": null
+    },
+    {
+      "id": "h05",
+      "name": "ドライヤー片付け",
+      "sec": 15,
+      "color": "c3",
+      "say": "ドライヤー片付け",
+      "media": null
+    }
+  ]
+}
