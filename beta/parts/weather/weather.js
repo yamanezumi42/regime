@@ -9,7 +9,7 @@ import { dayKey } from '../../core/plan.js';
 const LAT = 35.43; // 可児市あたり
 const LON = 137.06;
 export const URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}`
-  + '&daily=temperature_2m_max,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2';
+  + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2';
 export const CREDIT = 'https://open-meteo.com/';
 const FRESH_MS = 3 * 3600 * 1000;
 const SEC = 8;
@@ -27,6 +27,14 @@ export function pickDay(data, day) {
   const pop = d.precipitation_probability_max?.[i];
   if (typeof max !== 'number' || typeof pop !== 'number') return null;
   return { max: Math.round(max), pop: Math.min(100, Math.max(0, Math.round(pop / 10) * 10)) };
+}
+
+/** 返事 → その日の最低気温（℃・丸めない）。無ければ null。行の条件（cond.js の minTempBelow）が見る */
+export function pickMin(data, day) {
+  const d = data && data.daily;
+  const i = d && Array.isArray(d.time) ? d.time.indexOf(day) : -1;
+  const v = i >= 0 ? d.temperature_2m_min?.[i] : null;
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /** 読み上げの部品の並び。音声の無い数（46度以上など）は null */
@@ -47,6 +55,12 @@ export default {
   id: 'weather',
   start(ctx) { refresh(ctx).catch(() => {}); },
   prepare(ctx) { return refresh(ctx).catch(() => {}); },
+  /** その日の事実：今日の最低気温（取れていなければ空） */
+  facts(ctx) {
+    const saved = ctx.store.get('weather');
+    const min = saved ? pickMin(saved, dayKey(ctx.clock.now())) : null;
+    return min === null ? {} : { minTemp: min };
+  },
   /** 差し込み口 flow.step:weather：今日の値があれば読み上げの1歩に、無ければ外す */
   resolve(step, ctx) {
     const saved = ctx.store.get('weather');

@@ -6,6 +6,7 @@ import { validateAll } from './core/schema.js';
 import { mergeRoutine, mergeIndex, mergeDays } from './core/merge.js';
 import { dayPlan, stepsFor, logicalDay, tagDone, tagsInFlows, monthOf, addDays } from './core/plan.js';
 import { totalSec } from './core/flatten.js';
+import { ifMatch } from './core/cond.js';
 import { iso } from './core/log.js';
 import { makeDocSync } from './ports/doc_sync.js';
 
@@ -134,15 +135,24 @@ export async function loadModel(app, io) {
     return Promise.race([Promise.all(jobs), new Promise((r) => io.timer(r, ms))]);
   }
 
+  /** その日の事実（行の条件 "if" が見る）：部品の facts を重ねた物。切・落ちた部品の分は無い＝取れなかった扱い */
+  function factsOf() {
+    const ctx = partCtx();
+    const out = {};
+    for (const m of parts.values()) { try { Object.assign(out, m.facts?.(ctx) || {}); } catch { /* 無い扱い */ } }
+    return out;
+  }
+
   /** 今日の流れの列（その日の予定・部品を当てた物） */
   function stepsOf(flowId, opt = {}) {
-    try { return resolveParts(stepsFor(app.routines, flowId, planOf(today()), opt)); } catch { return []; }
+    const cond = (c) => ifMatch(c, factsOf());
+    try { return resolveParts(stepsFor(app.routines, flowId, planOf(today()), { cond, ...opt })); } catch { return []; }
   }
 
   rebuild();
   Object.assign(app, {
     raw, index, schedule, media, parts, pubSync, planSync,
-    stamp, rebuild, today, planOf, stepsOf, shifts, slotParts, startParts, prepareParts,
+    stamp, rebuild, today, planOf, stepsOf, factsOf, shifts, slotParts, startParts, prepareParts,
     /** 短い版がある（通常と列が違う）か */
     hasShort(flowId) {
       const a = stepsOf(flowId);

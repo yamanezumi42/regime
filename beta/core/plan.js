@@ -35,6 +35,38 @@ export const weekday = (key) => toDate(key).getDay();
 /** 'YYYY-MM-DD' → ずらしの置き場の月 'YYYY-MM' */
 export const monthOf = (key) => key.slice(0, 7);
 
+/** 日付の差（日数）。b − a */
+export const daysBetween = (a, b) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000);
+
+/** その月の第何（1〜5）と、その月の最後の同じ曜日か */
+export function nthOf(key) {
+  const d = toDate(key).getDate();
+  return { n: Math.ceil(d / 7), last: toDate(addDays(key, 7)).getMonth() !== toDate(key).getMonth() };
+}
+
+/**
+ * 印の決まりがその日に当たるか（足すだけの形・どれか1つ当たれば入る）
+ *   weekdays: ['mon', …]                毎週（everyWeeks があればその間隔）
+ *   everyWeeks: 2, from: 'YYYY-MM-DD'     隔週＝from の日から数えて 0〜6日目・14〜20日目…の週だけ weekdays が効く
+ *   nth: [{ n: 1, wd: 'wed' }, { n: -1, wd: 'fri' }]   第n 何曜日（n＝1〜5・-1＝最後）
+ * everyWeeks が2以上で from が無い・壊れた時は、毎週と同じに扱う。
+ */
+export function tagOn(t, key) {
+  if (!t) return false;
+  const wd = WD[weekday(key)];
+  if ((t.weekdays || []).includes(wd)) {
+    const n = Number.isInteger(t.everyWeeks) && t.everyWeeks > 1 ? t.everyWeeks : 1;
+    const ok = n === 1 || !/^\d{4}-\d{2}-\d{2}$/.test(String(t.from || ''))
+      || ((daysBetween(t.from, key) % (7 * n)) + 7 * n) % (7 * n) < 7;
+    if (ok) return true;
+  }
+  if (Array.isArray(t.nth) && t.nth.length) {
+    const { n, last } = nthOf(key);
+    for (const r of t.nth) if (r && r.wd === wd && (r.n === n || (r.n === -1 && last))) return true;
+  }
+  return false;
+}
+
 /**
  * その日の予定
  * 繰り越し（仮・§10-9）：carry の付いた印が前の日に入っていて、やり終えていなければ今日にも入れる。
@@ -50,7 +82,7 @@ export function dayPlan(key, ctx, depth = 0) {
   const tags = new Set();
   const carried = new Set();
   const defs = ctx.schedule?.tags || {};
-  for (const [name, t] of Object.entries(defs)) if ((t.weekdays || []).includes(wd)) tags.add(name);
+  for (const [name, t] of Object.entries(defs)) if (tagOn(t, key)) tags.add(name);
   const sh = ctx.shifts?.[key] || {};
   for (const n of sh.add || []) tags.add(n);
   const removed = new Set(sh.remove || []);

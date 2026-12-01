@@ -10,7 +10,7 @@ import { entryKind } from './schema.js';
 /**
  * @param {Map<string, any>} routines 確かめ済みのルーティン（循環なし）
  * @param {string} rootId 流れ（home の印つきのルーティン）の id
- * @param {{ days?: Set<string>, off?: Set<string>, short?: boolean }} [opt] その日の印・外す住所・短い版
+ * @param {{ days?: Set<string>, off?: Set<string>, short?: boolean, cond?: (c: any) => boolean }} [opt] その日の印・外す住所・短い版・行の条件（"if"・cond.js）
  * @returns {Step[]}
  */
 export function flatten(routines, rootId, opt = {}) {
@@ -33,6 +33,7 @@ export function flatten(routines, rootId, opt = {}) {
       const addr = `${prefix}/${e.id}`;
       if (off.has(addr)) continue;
       if (e.days && !days.has(e.days)) continue;
+      if (e.if && opt.cond && !opt.cond(e.if)) continue;
       const t = e.days || tag;
       const k = entryKind(e);
       if (k === 'routine') {
