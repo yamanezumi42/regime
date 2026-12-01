@@ -18,8 +18,24 @@
       "routine": "am_protein"
     },
     {
+      "id": "h40",
+      "name": "AirPods のケースを持つ",
+      "sec": 10,
+      "color": "c13",
+      "say": "AirPods のケースを持つ",
+      "media": null
+    },
+    {
       "id": "h12",
       "routine": "am_shave"
+    },
+    {
+      "id": "h41",
+      "name": "イヤホンをケースにしまう",
+      "sec": 10,
+      "color": "c13",
+      "say": "イヤホンをケースにしまう",
+      "media": null
     },
     {
       "id": "h21",
