@@ -65,8 +65,8 @@ export function mount(el, app) {
       root.style.setProperty('--run-bg', `var(--c-${w.step.color})`);
       page.setProperty('--page-bg', `var(--c-${w.step.color})`);
     }
-    // 計測の行は数え上げ（かかった秒）・選ぶ行は数字を出さない
-    set('left', w.choice ? '' : w.measure ? mmss(Math.floor(w.elapsed / 1000)) : dialSec != null ? leftText(dialSec * 1000) : leftText(w.left));
+    // 計測の行は数え上げ（かかった秒）・選ぶ行は数え下げ（0で止まる）
+    set('left', w.measure ? mmss(Math.floor(w.elapsed / 1000)) : dialSec != null ? leftText(dialSec * 1000) : leftText(w.left));
     drawChoice(w.choice);
     set('name', w.step.name);
     set('next', w.nextStep ? w.nextStep.name : '');

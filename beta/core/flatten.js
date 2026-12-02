@@ -44,7 +44,7 @@ export function flatten(routines, rootId, opt = {}) {
         if (r.select === 'one' && sel.length && sel[sel.length - 1].g === prefix) {
           inner = [...sel.slice(0, -1), { ...sel[sel.length - 1], o: addr, on: child.name }];
         }
-        if (child.select === 'skip' || child.select === 'one') inner = [...inner, { g: addr, k: child.select, n: child.name }];
+        if (child.select === 'skip' || child.select === 'one') inner = [...inner, { g: addr, k: child.select, n: child.name, ...(Number.isInteger(child.selectSec) ? { s: child.selectSec } : {}) }];
         walk(child, addr, childOver(over, e), depth + 1, t, inner);
       } else if (k === 'part') {
         const sec = Number.isInteger(e.args?.sec) ? e.args.sec : 0;

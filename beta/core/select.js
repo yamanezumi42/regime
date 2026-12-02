@@ -9,9 +9,13 @@ export const isMeasure = (s) => !!(s && s.measure && !s.part && !s.kind && !s.ch
 /** 数え下げで進まない行（計測・選択） */
 export const isWait = (s) => !!(s && (s.choice || isMeasure(s)));
 
+/** 選ぶ行の数え下げの秒（2026-12-02 本人：まとまりの selectSec・無ければ10）。0になっても自動では選ばず、その後は遅れとして数える */
+export const SELECT_SEC = 10;
+const selSec = (e) => (Number.isInteger(e.s) && e.s >= 0 ? e.s : SELECT_SEC);
+
 /**
  * 平らな列の中に、選択のまとまりの手前で「選ぶ行」を差し込む。
- * 列の1行の sel＝[{ g: まとまりの住所, k: 'skip'|'one', n: 名前, o?: 選び肢の住所, on?: 選び肢の名前 }]（外側から）。
+ * 列の1行の sel＝[{ g: まとまりの住所, k: 'skip'|'one', n: 名前, s?: 数え下げの秒, o?: 選び肢の住所, on?: 選び肢の名前 }]（外側から）。
  * 選び肢が2つ未満の one・中身の無いまとまりには差し込まない。
  * @param {any[]} steps
  */
@@ -34,12 +38,42 @@ export function withChoices(steps) {
         }
         if (options.length < 2) return;
       }
-      out.push({ addr: `${e.g}#sel`, id: '', routine: '', name: e.n, sec: 0, planSec: 0, color: s.color, say: '',
+      out.push({ addr: `${e.g}#sel`, id: '', routine: '', name: e.n, sec: selSec(e), planSec: selSec(e), color: s.color, say: '',
         choice: e.k, group: e.g, options, sel: (s.sel || []).slice(0, depth) });
     });
     out.push(s);
   }
   return out;
+}
+
+/**
+ * 合計の秒の幅（2026-12-02 本人）：「どちらか」でいちばん短い選び肢を選んだ時と、いちばん長い選び肢を選んだ時。
+ * 「やる／やらない」はやる方で数える。選ぶ行の数え下げも含む。「どちらか」が無ければ min＝max。
+ * @param {any[]} steps flatten の結果（選ぶ行の差し込み前でも後でもよい）
+ * @returns {{ min: number, max: number }}
+ */
+export function spanSec(steps) {
+  const all = withChoices(steps);
+  const go = (list, d, pickMax) => {
+    let sum = 0;
+    const groups = new Map();
+    for (const x of list) {
+      const e = (x.sel || [])[d];
+      if (!e || x.choice && x.sel.length <= d) { sum += x.sec || 0; continue; }
+      if (!groups.has(e.g)) groups.set(e.g, { k: e.k, rows: [] });
+      groups.get(e.g).rows.push(x);
+    }
+    for (const [g, { k, rows }] of groups) {
+      const opts = new Map();
+      const common = [];
+      for (const x of rows) { const o = x.sel[d].o; if (k === 'one' && o) { if (!opts.has(o)) opts.set(o, []); opts.get(o).push(x); } else common.push(x); }
+      if (k !== 'one' || opts.size < 2 || !all.some((x) => x.choice && x.group === g)) { sum += go(rows, d + 1, pickMax); continue; }
+      const each = [...opts.values()].map((o) => go(o, d + 1, pickMax));
+      sum += go(common, d + 1, pickMax) + (pickMax ? Math.max(...each) : Math.min(...each));
+    }
+    return sum;
+  };
+  return { min: go(all, 0, false), max: go(all, 0, true) };
 }
 
 /**

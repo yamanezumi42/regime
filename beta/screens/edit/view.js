@@ -5,6 +5,7 @@ import { LV, isGroup, total } from '../../core/tree.js';
 import { PALETTE, SKY, isPrep } from '../../core/tree_write.js';
 import { mmss, esc, partName } from '../fmt.js';
 import { wheelHtml } from './wheel.js';
+import { SELECT_SEC } from '../../core/select.js';
 import { kindsOf, itemHtml, toolsHtml } from './more.js';
 
 // 戻す（左へ曲がる矢印）。やり直すは左右を返して使う
@@ -64,7 +65,7 @@ function kindHtml(n) {
   if (n.t === 'item') return seg('kind', [['time', '時間'], ['measure', '計測']], n.measure ? 'measure' : 'time');
   if (n.t !== 'group') return '';
   return seg('kind', [['plain', '普通'], ['select', '選択']], n.sel ? 'select' : 'plain')
-    + (n.sel ? seg('shape', [['skip', 'やる／やらない'], ['one', 'どちらか']], n.sel) : '');
+    + (n.sel ? seg('shape', [['skip', 'やる／やらない'], ['one', 'どちらか']], n.sel) + wheelHtml(`${n.id}~sel`, n.selSec ?? SELECT_SEC, null, null) : '');
 }
 
 /** 小分類のリンク（動画など・https だけ） */

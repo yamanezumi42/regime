@@ -73,6 +73,8 @@ export function mount(el, app) {
     sc.scrollTop = top;
     bar();
     mountWheels(el, (id, sec, color, key) => {
+      const g = id.endsWith('~sel') ? nodeOf(id.slice(0, -4)) : null; // 選ぶ行の数え下げの秒（まとまりの selectSec）
+      if (g) { hist.save(st.root, `ssec:${g.n.id}`); g.n.selSec = sec; bar(); persistSoon(); return; }
       const h = nodeOf(id);
       if (!h) return;
       hist.save(st.root, `${key === 'c' ? 'col' : 'sec'}:${id}`);
@@ -80,11 +82,7 @@ export function mount(el, app) {
       paint(); bar(); persistSoon();
     });
     const ed = /** @type {HTMLElement | null} */ (el.querySelector('.et-ed'));
-    if (ed && st.edScroll) {
-      st.edScroll = false;
-      slide(ed, true);
-      setTimeout(() => ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), SLIDE);
-    }
+    if (ed && st.edScroll) { st.edScroll = false; slide(ed, true); setTimeout(() => ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), SLIDE); }
     crumb(el, st);
   }
 

@@ -9,6 +9,8 @@ export const MAX = 3;
 
 let seq = 0;
 export const newId = () => `t${++seq}`;
+/** 選ぶ行の数え下げの秒（ルーティンの頭の selectSec・2026-12-02）。無ければ持たない */
+const selSecOf = (r) => (Number.isInteger(r?.selectSec) ? { selSec: r.selectSec } : {});
 
 /** 行の欄のうち、木が別に持つ物（残りは e に入れてそのまま書き戻す） */
 const OWN = new Set(['id', 'at', 'by', 'seq', 'del', 'name', 'sec', 'color', 'measure', 'routine', 'part', 'args']);
@@ -26,7 +28,7 @@ export function toTree(raw, rootId, prev) {
   const r = raw[rootId];
   const pv = (a) => (prev ? prev.get(a) : undefined);
   const root = { id: pv('')?.id || newId(), t: 'root', eid: '', rid: '', ref: rootId, name: r?.name || '', color: r?.color ?? null,
-    sel: r?.select || '', home: !!r?.home, lv: 0, open: true, kids: [], e: {}, over: {} };
+    sel: r?.select || '', ...selSecOf(r), home: !!r?.home, lv: 0, open: true, kids: [], e: {}, over: {} };
   if (r) fill(root, r, '', {}, {}, 1, new Set([rootId]));
   return root;
 
@@ -41,7 +43,7 @@ export function toTree(raw, rootId, prev) {
       const k = entryKind(e);
       if (k === 'routine') {
         const child = raw[e.routine];
-        const g = { ...base, t: 'group', ref: e.routine, name: child?.name ?? e.routine, color: child?.color ?? null, sel: child?.select || '', home: !!child?.home,
+        const g = { ...base, t: 'group', ref: e.routine, name: child?.name ?? e.routine, color: child?.color ?? null, sel: child?.select || '', ...selSecOf(child), home: !!child?.home,
           over: e.sec && typeof e.sec === 'object' ? { ...e.sec } : {}, open: p ? p.open : lv === 1 };
         node.kids.push(g);
         if (child && !seen.has(e.routine)) {

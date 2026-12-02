@@ -7,6 +7,7 @@ import { sameBody } from './merge.js';
 import { validateAll } from './schema.js';
 import { newEntryId, newRoutineId, emptyRoutine } from './edit.js';
 import { isGroup } from './tree.js';
+import { SELECT_SEC } from './select.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const STAMP = ['at', 'by', 'seq', 'del'];
@@ -66,7 +67,8 @@ function writeOne(cur, g, stamp) {
   const now = desired.map((d) => d.id).filter((id) => before.includes(id));
   if (before.join('|') !== now.join('|')) { o.stamp = { ...(o.stamp || {}), order: { ...stamp() } }; changed = true; }
   // 頭の欄：名前・色・選択・ホームに出す・短い版
-  const head = { name: g.name, color: g.color ?? undefined, select: g.sel || undefined };
+  const head = { name: g.name, color: g.color ?? undefined, select: g.sel || undefined,
+    selectSec: g.sel && Number.isInteger(g.selSec) && g.selSec !== SELECT_SEC ? g.selSec : undefined };
   let hd = false;
   for (const [k, v] of Object.entries(head)) {
     if ((cur[k] ?? undefined) === v) continue;

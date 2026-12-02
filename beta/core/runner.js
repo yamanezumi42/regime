@@ -3,7 +3,7 @@
 // 状態は小さな1つの値（保存してそのまま戻せる）。関数は状態を書き換え、起きた事の一覧を返す。
 // 返す物：記録（k: run_start など。state.events にも足す）と合図（k: 'cue'。記録には残さない）。
 
-import { isMeasure, isWait, withChoices, dropOnPick } from './select.js';
+import { isWait, withChoices, dropOnPick } from './select.js';
 
 export const DEFAULT_CUES = { beeps: [3, 2, 1], nextAt: 6 };
 
@@ -75,8 +75,8 @@ export function elapsedMs(st, now) {
 export function remainingMs(st, now) {
   if (st.done) return 0;
   const s = cur(st);
-  if (s.choice) return 0;
-  if (isMeasure(s)) return Math.max(0, s.sec * 1000 - elapsedMs(st, now)); // 見込み（終わる時刻・遅れの計算用）
+  // 計測＝見込み・選ぶ行＝数え下げ（0で止まり、その後は遅れに出る）。どちらも押すまで進まない
+  if (isWait(s)) return Math.max(0, s.sec * 1000 - elapsedMs(st, now));
   const at = st.pausedAt != null ? st.pausedAt : now;
   return Math.max(0, itemEndAt(st) - at);
 }

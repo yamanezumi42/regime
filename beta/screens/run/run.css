@@ -43,4 +43,3 @@
 .run-pick { min-height: 84px; padding: 10px 18px; border-radius: var(--radius); background: var(--c-shade); color: var(--c-on-item);
   font-size: clamp(24px, 7vw, 34px); font-weight: 700; line-height: 1.2; }
 .run-pick:active { transform: scale(.97); }
-.run.is-choice .run-left { display: none; }

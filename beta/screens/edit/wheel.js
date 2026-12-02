@@ -10,7 +10,7 @@ const pad = (v) => String(v).padStart(2, '0');
 
 /**
  * @param {string} id @param {number} sec @param {string | null} color 今の色（null＝親から引き継ぐ）
- * @param {(string | null)[]} list 色の輪に並べる色（null＝引き継ぐ。輪だけ）
+ * @param {(string | null)[] | null} list 色の輪に並べる色（中の null＝引き継ぐ。輪だけ）。list が null＝秒の輪だけ（選ぶ行の数え下げ）
  * @param {boolean} time 時間の輪も出す（まとまりは色だけ）
  */
 export function wheelHtml(id, sec, color, list, time = true) {
@@ -18,6 +18,7 @@ export function wheelHtml(id, sec, color, list, time = true) {
   const col = (key, n, v, f, extra = '') => `<div class="et-col" data-col="${key}" data-v="${v}"${extra}>${
     Array.from({ length: n }, (_, i) => `<div>${f(i)}</div>`).join('')}</div>`;
   const sw = (i) => (list[i] ? `<span class="et-sw" style="background:var(--c-${list[i]})"></span>` : '<span class="et-sw is-inherit"></span>');
+  if (!list) return `<div class="et-wheel" data-wh="${id}">${col('s', 60, Math.min(59, sec), String)}<span class="et-unit">秒</span></div>`; // 秒だけの輪
   const c = Math.max(0, list.indexOf(color ?? null));
   return `<div class="et-wheel" data-wh="${id}">
     ${col('c', list.length, c, sw, ` data-list="${list.map((x) => x || '').join(',')}"`)}${time ? `

@@ -11,6 +11,9 @@ export function mmss(sec) {
 /** 残り（ミリ秒）→ 表示。端数は切り上げ（0.2秒残りは 0:01） */
 export function leftText(ms) { return mmss(Math.ceil(ms / 1000)); }
 
+/** 幅のある数（2026-12-02 本人：「どちらか」のある流れは短い方〜長い方）。同じなら1つ */
+export function span(a, b, f) { const x = f(a), y = f(b); return x === y ? x : `${x}〜${y}`; }
+
 export function hhmm(ms) {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
