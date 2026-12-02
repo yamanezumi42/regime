@@ -3,6 +3,7 @@
 // runs＝[{ run, flow, events: [{ t(ms), k, … }] }]。削除と「集計に入れない」は呼ぶ側で外す（core/fix.js の countedRuns）
 import { logicalDay, addDays } from './plan.js';
 import { fixOf } from './fix.js';
+import { liveEvents } from './select.js';
 
 /** 流れ1回の要約。直し（core/fix.js）があれば、始めた時刻とかかった時間はその値 */
 export function runInfo(r) {
@@ -64,7 +65,7 @@ export function itemStats(runs) {
   const m = new Map();
   for (const r of runs) {
     const plan = new Map();
-    for (const e of r.events) {
+    for (const e of liveEvents(r.events)) { // 選び直しで取り消した分は外す
       if (e.k === 'item_start') plan.set(e.item, e.planSec);
       if (e.k !== 'item_end') continue;
       let x = m.get(e.item);

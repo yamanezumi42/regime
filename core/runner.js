@@ -3,7 +3,7 @@
 // 状態は小さな1つの値（保存してそのまま戻せる）。関数は状態を書き換え、起きた事の一覧を返す。
 // 返す物：記録（k: run_start など。state.events にも足す）と合図（k: 'cue'。記録には残さない）。
 
-import { isWait, withChoices, dropOnPick, autoPick } from './select.js';
+import { isWait, withChoices, dropOnPick, autoPick, cutPicked, unpick, liveEvents } from './select.js';
 
 export const DEFAULT_CUES = { beeps: [3, 2, 1], nextAt: 6 };
 
@@ -190,13 +190,10 @@ export function choose(st, pick, now, auto = false) {
   for (const i of drop) {
     const s = st.steps[i];
     if (s.choice) continue;
-    rec(st, out, { t: now, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, ...(s.tag ? { tag: s.tag } : {}) });
-    rec(st, out, { t: now, k: 'item_end', item: s.addr, how: 'skip', sec: 0, paused: 0 });
+    rec(st, out, { t: now, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, sel: c.group, ...(s.tag ? { tag: s.tag } : {}) });
+    rec(st, out, { t: now, k: 'item_end', item: s.addr, how: 'skip', sec: 0, paused: 0, sel: c.group }); // sel＝選び直したら外す印
   }
-  // 選ぶ行も外す（前へ戻っても選び直しにならない）。外した行の名前は結果のために残す
-  st.gone = [...(st.gone || []), ...[...drop].filter((i) => !st.steps[i].choice).map((i) => ({ addr: st.steps[i].addr, name: st.steps[i].name, planSec: st.steps[i].planSec }))];
-  st.steps = st.steps.filter((_, i) => !drop.has(i) && i !== st.idx);
-  st.plannedEnd -= cut * 1000;
+  cutPicked(st, drop, cut); // 選ぶ行も外す。前へ戻ると選び直せる（unpick）
   if (st.idx >= st.steps.length) { st.idx = Math.max(0, st.steps.length - 1); st.done = true; rec(st, out, { t: now, k: 'run_end', how: 'done' }); return out; }
   beginItem(st, out, now);
   return out;
@@ -206,7 +203,8 @@ export function prev(st, now) {
   if (st.done) return [];
   const out = [];
   endItem(st, out, now, 'prev');
-  st.idx = Math.max(0, st.idx - 1);
+  const back = unpick(st); // 選んだ直後の行から戻る＝選ぶ行へ戻り、選び直す（2026-12-02 19:48 本人）
+  if (back) rec(st, out, { t: now, ...back }); else st.idx = Math.max(0, st.idx - 1);
   beginItem(st, out, now);
   return out;
 }
@@ -251,7 +249,8 @@ export function delaySec(st, now) {
 /** 結果の一覧：項目ごとの予定と実際 */
 export function summary(st) {
   const rows = [];
-  for (const ev of st.events) {
+  const evs = liveEvents(st.events); // 選び直しで取り消した分は外す
+  for (const ev of evs) {
     if (ev.k !== 'item_end') continue;
     const s = st.steps.find((x) => x.addr === ev.item) || (st.gone || []).find((x) => x.addr === ev.item);
     rows.push({ addr: ev.item, name: s ? s.name : ev.item, plan: s ? s.planSec : 0, sec: ev.sec, how: ev.how });
@@ -264,7 +263,7 @@ export function summary(st) {
   const left = quit ? st.steps.slice(st.idx + 1).filter((x) => !x.choice).map((x) => ({ addr: x.addr, name: x.name, plan: x.planSec })) : [];
   const reached = new Set(rows.map((r) => r.addr));
   const planDone = st.steps.filter((x) => reached.has(x.addr)).reduce((a, x) => a + (x.planSec || 0), 0);
-  const cut = st.events.reduce((a, e) => a + (e.k === 'choice' ? e.cut || 0 : 0), 0);
+  const cut = evs.reduce((a, e) => a + (e.k === 'choice' ? e.cut || 0 : 0), 0);
   return { rows, plan: startEv ? startEv.plan - cut : 0,
     actual: startEv && endEv ? Math.round((endEv.t - startEv.t) / 1000) : null, how: endEv?.how,
     left, planDone, at: quit ? st.steps.slice(0, st.idx + 1).filter((x) => !x.choice).length : real.length, count: real.length };
@@ -285,6 +284,7 @@ export function switchSteps(st, steps, now) {
   const head = st.steps.slice(0, st.idx + 1);
   if (same) head[st.idx] = { ...curStep, sec: same.sec, planSec: same.planSec };
   st.steps = [...head, ...rest];
+  st.undo = []; // 列が変わったので、選び直しは切り替えの後から
   const newPlan = cur(st).sec + rest.reduce((a, s) => a + s.sec, 0);
   st.plannedEnd += (newPlan - oldPlan) * 1000;
   st.short = true;
