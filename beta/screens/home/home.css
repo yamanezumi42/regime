@@ -1,8 +1,14 @@
 /* 子：ホーム。親の変数を指すだけ。 */
 .home { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 16px 24px; }
 .home-ver { display: flex; align-items: center; gap: 8px; color: var(--c-fg-dim); font-size: 13px; min-height: 40px; padding-right: var(--corner-w); }
-.home-beta { color: var(--c-accent); display: inline-flex; }
-.home-beta .ic { width: 18px; height: 18px; }
+.home-reload { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: -11px;
+  color: var(--c-fg-dim); border-radius: 50%; }
+.home-reload.home-beta { color: var(--c-accent); }
+.home-reload .ic { width: 18px; height: 18px; }
+.home-reload:active { background: var(--c-surface); }
+.home-reload.is-busy .ic { animation: home-spin .9s linear infinite; }
+.home-reload.is-busy { pointer-events: none; }
+@keyframes home-spin { to { transform: rotate(360deg); } }
 .home-bad { color: var(--c-warn); display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
 .home-bad .ic { width: 18px; height: 18px; }
 .home-cards { display: flex; flex-direction: column; gap: var(--gap); margin-top: 10px; }
