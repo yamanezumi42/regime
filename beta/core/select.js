@@ -130,7 +130,7 @@ export function lastPicks(runs) {
   /** @type {Record<string, { t: number, pick: string }>} */
   const by = {};
   for (const r of runs || []) {
-    for (const e of r.events || []) {
+    for (const e of liveEvents(r.events)) { // 選び直しで取り消した選び方は数えない
       if (e.k !== 'choice' || !e.item || typeof e.pick !== 'string') continue;
       const t = Number(e.t) || 0;
       if (!by[e.item] || by[e.item].t <= t) by[e.item] = { t, pick: e.pick };
@@ -147,4 +147,54 @@ export function autoPick(c, last) {
   if (c.choice === 'skip') return last === 'yes' || last === 'no' ? last : 'yes';
   const opts = c.options || [];
   return opts.some((o) => o.addr === last) ? /** @type {string} */ (last) : (opts[0] ? opts[0].addr : 'yes');
+}
+
+/**
+ * 選んだ時：選ぶ行と選ばれなかった行を列から外す。前へ戻ると選び直せるよう、外した行と元の位置を st.undo に積む
+ * （2026-12-02 19:48 本人「戻れば選び直せるようにはした方がいい」）。外した行の名前は結果のために st.gone に残す。
+ * @param {any} st 実行の状態 @param {Set<number>} drop 外す行の番号 @param {number} cut 外した行の予定の秒
+ */
+export function cutPicked(st, drop, cut) {
+  const back = st.steps.map((s, i) => [i, s]).filter(([i]) => drop.has(i) || i === st.idx);
+  if (!st.undo) st.undo = [];
+  st.undo.push({ g: st.steps[st.idx].group, at: st.idx, back, cut, gone: (st.gone || []).length });
+  st.gone = [...(st.gone || []), ...back.filter(([, s]) => !s.choice).map(([, s]) => ({ addr: s.addr, name: s.name, planSec: s.planSec }))];
+  st.steps = st.steps.filter((_, i) => !drop.has(i) && i !== st.idx);
+  st.plannedEnd -= cut * 1000;
+}
+
+/**
+ * 前へ戻った時：今が選んだ直後の行なら、外した行を元の位置へ戻し、選ぶ行へ（数え下げはやり直し）。
+ * 戻したら記録の種 { k:'unchoice', item: まとまりの住所 } を返す。戻す物が無ければ null。
+ * @param {any} st 実行の状態
+ */
+export function unpick(st) {
+  const list = st.undo || [];
+  const u = list[list.length - 1];
+  if (!u || u.at !== st.idx) return null;
+  list.pop();
+  const steps = st.steps.slice();
+  for (const [i, s] of u.back) steps.splice(i, 0, s);
+  st.steps = steps;
+  st.idx = u.back[0][0];
+  st.plannedEnd += u.cut * 1000;
+  st.gone = (st.gone || []).slice(0, u.gone);
+  return { k: 'unchoice', item: u.g };
+}
+
+/**
+ * 選び直しで取り消した分を外した記録（集計・結果はこれを読む）：k:'unchoice' より前の、同じまとまりの
+ * k:'choice' と、その選び方で飛ばした行（sel にまとまりの住所）を外す。'unchoice' 自体も外す。
+ * @param {any[]} events
+ */
+export function liveEvents(events) {
+  const off = new Set();
+  const out = [];
+  for (let i = (events || []).length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.k === 'unchoice') { off.add(e.item); continue; }
+    if ((e.k === 'choice' && off.has(e.item)) || (e.sel && off.has(e.sel))) continue;
+    out.push(e);
+  }
+  return out.reverse();
 }
