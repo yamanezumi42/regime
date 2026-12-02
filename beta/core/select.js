@@ -9,7 +9,7 @@ export const isMeasure = (s) => !!(s && s.measure && !s.part && !s.kind && !s.ch
 /** 数え下げで進まない行（計測・選択） */
 export const isWait = (s) => !!(s && (s.choice || isMeasure(s)));
 
-/** 選ぶ行の数え下げの秒（2026-12-02 本人：まとまりの selectSec・無ければ10）。0になっても自動では選ばず、その後は遅れとして数える */
+/** 選ぶ行の数え下げの秒（2026-12-02 本人：まとまりの selectSec・無ければ10）。0になったら前回選んだ方で進む（autoPick） */
 export const SELECT_SEC = 10;
 const selSec = (e) => (Number.isInteger(e.s) && e.s >= 0 ? e.s : SELECT_SEC);
 
@@ -119,4 +119,32 @@ export function applyMeasured(r, id, sec, stamp) {
   const items = r.items.slice();
   items[i] = { ...rest, sec: Math.max(1, Math.round(sec)), ...stamp() };
   return { ...r, items };
+}
+
+/**
+ * まとまりごとの前回選んだ方（2026-12-02 15:12 本人「どうせ戻れるしね」）：記録の k:'choice' のうち、いちばん新しい物。
+ * @param {{ events?: any[] }[]} runs 端末の記録（削除した記録は呼ぶ側で外す）
+ * @returns {Record<string, string>} まとまりの住所 → pick
+ */
+export function lastPicks(runs) {
+  /** @type {Record<string, { t: number, pick: string }>} */
+  const by = {};
+  for (const r of runs || []) {
+    for (const e of r.events || []) {
+      if (e.k !== 'choice' || !e.item || typeof e.pick !== 'string') continue;
+      const t = Number(e.t) || 0;
+      if (!by[e.item] || by[e.item].t <= t) by[e.item] = { t, pick: e.pick };
+    }
+  }
+  return Object.fromEntries(Object.entries(by).map(([g, v]) => [g, v.pick]));
+}
+
+/**
+ * 数え下げが0になった時に選ぶ物：前回選んだ方。前回が無い・今の選び肢に無い時は、やる（skip）／先頭の選び肢（one）。
+ * @param {any} c 選ぶ行 @param {string} [last] 前回の pick
+ */
+export function autoPick(c, last) {
+  if (c.choice === 'skip') return last === 'yes' || last === 'no' ? last : 'yes';
+  const opts = c.options || [];
+  return opts.some((o) => o.addr === last) ? /** @type {string} */ (last) : (opts[0] ? opts[0].addr : 'yes');
 }

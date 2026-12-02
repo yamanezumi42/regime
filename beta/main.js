@@ -4,6 +4,8 @@ import { makeBus } from './core/bus.js';
 import { systemClock } from './core/clock.js';
 import { NEXT_WORD } from './core/cues.js';
 import { makeOutbox } from './core/log.js';
+import { lastPicks } from './core/select.js';
+import { liveRuns } from './core/fix.js';
 import { openStore, storePrefix } from './ports/store.js';
 import { makeRemote } from './ports/remote_github.js';
 import { makeHistory } from './ports/history.js';
@@ -83,7 +85,8 @@ async function startFlow(id, short = false) {
   if (!steps.length) return;
   await audio.prefetch(voiceUrls(steps));
   await audio.decodeAll();
-  app.session.begin(steps, id, runId(app.clock.now()), { short });
+  const picks = lastPicks(liveRuns(app.history.runs())); // 選ぶ行の数え下げが0の時は前回選んだ方
+  app.session.begin(steps, id, runId(app.clock.now()), { short, picks });
   go('run');
 }
 

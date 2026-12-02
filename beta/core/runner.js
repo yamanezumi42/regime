@@ -3,7 +3,7 @@
 // 状態は小さな1つの値（保存してそのまま戻せる）。関数は状態を書き換え、起きた事の一覧を返す。
 // 返す物：記録（k: run_start など。state.events にも足す）と合図（k: 'cue'。記録には残さない）。
 
-import { isWait, withChoices, dropOnPick } from './select.js';
+import { isWait, withChoices, dropOnPick, autoPick } from './select.js';
 
 export const DEFAULT_CUES = { beeps: [3, 2, 1], nextAt: 6 };
 
@@ -18,7 +18,7 @@ export function start(steps, flow, run, now, cues = DEFAULT_CUES, extra = {}) {
   const st = {
     run, flow, steps, cues, idx: 0, itemStartedAt: now, addSec: 0, pausedAt: null,
     pausedSec: 0, lastBeat: now, startedAt: now, plannedEnd: now + total * 1000,
-    fired: [], done: false, events: [], short: !!extra.short,
+    fired: [], done: false, events: [], short: !!extra.short, picks: extra.picks || {}, // picks＝まとまりごとの前回選んだ方
   };
   const out = [];
   rec(st, out, { t: now, k: 'run_start', plan: total, n: steps.length, ...(extra.short ? { short: true } : {}) });
@@ -75,7 +75,7 @@ export function elapsedMs(st, now) {
 export function remainingMs(st, now) {
   if (st.done) return 0;
   const s = cur(st);
-  // 計測＝見込み・選ぶ行＝数え下げ（0で止まり、その後は遅れに出る）。どちらも押すまで進まない
+  // 計測＝見込み（押すまで進まない）・選ぶ行＝数え下げ（0で前回選んだ方を選ぶ）
   if (isWait(s)) return Math.max(0, s.sec * 1000 - elapsedMs(st, now));
   const at = st.pausedAt != null ? st.pausedAt : now;
   return Math.max(0, itemEndAt(st) - at);
@@ -86,7 +86,15 @@ export function tick(st, now) {
   const out = [];
   let guard = 0;
   while (!st.done && st.pausedAt == null && guard++ < 10000) {
-    if (isWait(cur(st))) break; // 計測・選ぶ行は押すまで進まない
+    const c = cur(st);
+    if (c.choice) { // 選ぶ行：3・2・1 を鳴らし、0で前回選んだ方を選ぶ（2026-12-02 15:12 本人）
+      const end = st.itemStartedAt + c.sec * 1000 + st.pausedSec;
+      for (const m of st.cues.beeps) if (!st.fired.includes(m) && now >= end - m * 1000) { st.fired.push(m); out.push({ t: end - m * 1000, k: 'cue', c: 'beep', n: m }); }
+      if (now < end) break;
+      out.push(...choose(st, autoPick(c, (st.picks || {})[c.group]), end, true));
+      continue;
+    }
+    if (isWait(c)) break; // 計測の行は押すまで進まない
     const end = itemEndAt(st);
     const hasNext = st.idx + 1 < st.steps.length;
     for (const m of allMarks(st)) {
@@ -170,14 +178,15 @@ export function next(st, now, how = 'next') {
 
 /**
  * 選ぶ行で選んだ（pick＝'yes'|'no'・選び肢の住所）。選ばれなかった行は飛ばした（item_start と item_end how:'skip'）として外す。
+ * auto＝数え下げが0になって前回選んだ方を選んだ（記録に auto: true）。
  */
-export function choose(st, pick, now) {
+export function choose(st, pick, now, auto = false) {
   const c = st.done ? null : cur(st);
   if (!c || !c.choice) return [];
   const out = [];
   const drop = new Set(dropOnPick(st.steps, st.idx, pick));
   const cut = [...drop].reduce((a, i) => a + (st.steps[i].sec || 0), 0);
-  rec(st, out, { t: now, k: 'choice', item: c.group, pick, cut }); // cut＝外した行の予定の秒（結果の予定から引く）
+  rec(st, out, { t: now, k: 'choice', item: c.group, pick, cut, ...(auto ? { auto: true } : {}) }); // cut＝外した行の予定の秒（結果の予定から引く）
   for (const i of drop) {
     const s = st.steps[i];
     if (s.choice) continue;
