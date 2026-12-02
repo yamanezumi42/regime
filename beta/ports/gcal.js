@@ -60,5 +60,14 @@ export function makeGcal(o) {
     flush();
   }
 
-  return { items, pull, flush, put, pending: () => mine().length };
+  /** 何件かをまとめて足す・直す（送るのは1回） */
+  function putAll(list) {
+    if (!list.length) return;
+    const ids = new Set(list.map((x) => x.id));
+    o.store.set(K_MINE, [...mine().filter((x) => !ids.has(x.id)), ...list]);
+    o.onChange?.();
+    flush();
+  }
+
+  return { items, pull, flush, put, putAll, pending: () => mine().length };
 }

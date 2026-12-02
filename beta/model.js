@@ -9,6 +9,7 @@ import { totalSec } from './core/flatten.js';
 import { ifMatch } from './core/cond.js';
 import { iso } from './core/log.js';
 import { makeDocSync } from './ports/doc_sync.js';
+import { makeGcal } from './ports/gcal.js';
 
 const IDX = 'routines/index';
 
@@ -96,7 +97,9 @@ export async function loadModel(app, io) {
   /** 部品へ渡す物（§6-3）。部品は本体の中身を直接触らず、これだけを使う */
   const partCtx = () => ({
     today, planOf, bus: app.bus, clock: app.clock, store: app.store, settings: app.settings,
-    getJSON: io.getJSON, remote: io.rec,
+    getJSON: io.getJSON, remote: io.rec, schedule, stamp,
+    /** Google カレンダーの写し（予定表の画面と同じ物を1つだけ） */
+    gcal: () => app.gcal || (app.gcal = makeGcal({ remote: app.recRemote || io.rec, store: app.store, onChange: () => app.bus.emit('data') })),
     record: (ev) => app.session?.record(ev), send: () => app.sendNow?.(),
     steps: () => app.session?.state?.steps || [],
     current: () => app.session?.view()?.step || null, next: () => app.session?.next(), beta: !!app.beta,

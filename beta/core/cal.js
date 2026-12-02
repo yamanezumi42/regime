@@ -62,7 +62,7 @@ export function eventsByDay(items) {
   const out = new Map();
   const put = (k, e) => { if (!out.has(k)) out.set(k, []); out.get(k).push(e); };
   for (const it of items || []) {
-    if (!it || it.del || typeof it.start !== 'string') continue;
+    if (!it || it.del || typeof it.start !== 'string' || isPlanItem(it)) continue; // 印から書いた物はマスの印と同じなので出さない
     const e = { id: it.id, cal: it.cal, title: it.title || '', allDay: !!it.allDay, start: it.start, time: it.allDay ? '' : it.start.slice(11, 16) };
     if (!it.allDay) { put(it.start.slice(0, 10), e); continue; }
     const end = typeof it.end === 'string' && it.end > it.start ? it.end.slice(0, 10) : addDays(it.start, 1);
@@ -118,4 +118,51 @@ export function calTags(schedule) {
   const names = Object.keys(defs);
   if (!names.some((n) => defs[n] && 'cal' in defs[n])) return CAL_DEFAULT.filter((n) => n in defs);
   return names.filter((n) => defs[n]?.cal === true);
+}
+
+/** 印から書いた1件の id の頭（この頭の物だけ、リジームが直し・消す） */
+export const PLAN_ID = 'rg-';
+export const PLAN_DAYS = 30;
+export const isPlanItem = (it) => !!it && it.cal === 'regime' && String(it.id || '').startsWith(PLAN_ID);
+
+/**
+ * 印（ずらし・繰り越し・外しを当てた結果）→ 「リジーム」カレンダーへ書く終日の予定。今日から days 日分
+ * @param {string} today @param {(key: string) => { tags: Set<string> }} planOf
+ * @param {string[]} shown 書く印（calTags） @param {(tag: string) => string} nameOf 印の名前
+ */
+export function planEvents(today, planOf, shown, nameOf, days = PLAN_DAYS) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const key = addDays(today, i);
+    const tags = planOf(key).tags;
+    for (const t of shown) if (tags.has(t)) out.push({ id: `${PLAN_ID}${t}-${key}`, title: nameOf(t), day: key });
+  }
+  return out;
+}
+
+/**
+ * 写しと比べて、書き直す1件の一覧。リジームが書いた物（isPlanItem）だけを足す・直す・消す。
+ * 窓（今日から days 日）の外は触らない。Google 側で消した・直した物（最後の印が by: gcal）は戻さない。
+ * @param {any[]} items 今の写し @param {{ id: string, title: string, day: string }[]} want
+ * @param {() => { at: string, by: string, seq: number }} stamp
+ */
+export function planDiff(items, want, today, stamp, days = PLAN_DAYS) {
+  const end = addDays(today, days);
+  const have = new Map((items || []).filter(isPlanItem).map((it) => [it.id, it]));
+  const out = [];
+  const wantIds = new Set();
+  for (const w of want) {
+    wantIds.add(w.id);
+    const cur = have.get(w.id);
+    if (cur && cur.by === 'gcal') continue;
+    if (cur && !cur.del && cur.title === w.title && cur.allDay && cur.start === w.day) continue;
+    out.push({ id: w.id, cal: 'regime', title: w.title, note: '', allDay: true, start: w.day, end: addDays(w.day, 1),
+      ...(cur && cur.gid ? { gid: cur.gid } : {}), ...stamp() });
+  }
+  for (const cur of have.values()) {
+    const day = String(cur.start || '').slice(0, 10);
+    if (cur.del || wantIds.has(cur.id) || day < today || day >= end || cur.by === 'gcal') continue;
+    out.push({ ...cur, del: true, ...stamp() });
+  }
+  return out;
 }
