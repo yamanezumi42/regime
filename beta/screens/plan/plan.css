@@ -13,10 +13,14 @@
 .pl-day.is-today { box-shadow: inset 0 0 0 2px var(--c-accent); }
 .pl-day.is-sel { background: var(--c-line); }
 .pl-num { font-family: var(--font-num); font-size: 14px; font-weight: 700; line-height: 1; padding-left: 2px; }
-.pl-day .pl-tags { position: absolute; top: 3px; right: 3px; }
-.pl-tr { display: block; color: var(--c-accent); }
-.pl-tr .ic { width: 15px; height: 15px; }
-.pl-tr.is-carried { opacity: .55; }
+.pl-marks { display: flex; gap: 1px; min-height: 14px; padding-left: 1px; flex-wrap: nowrap; overflow: hidden; }
+.pl-mk { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex: none; color: var(--c-accent); }
+.pl-mk .ic { width: 14px; height: 14px; }
+.pl-mk i { font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; }
+.pl-mk.mk-gomi { color: var(--c-fg); }
+.pl-mk.mk-sauna { color: var(--c-warn); }
+.pl-mk.is-more { width: auto; font-family: var(--font-num); font-size: 10px; color: var(--c-fg-dim); }
+.pl-mk.is-carried { opacity: .55; }
 .pl-dots { margin-top: auto; display: flex; gap: 3px; justify-content: center; }
 .pl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--dot); flex: none; }
 .pl-dot.is-done { background: var(--dot); }

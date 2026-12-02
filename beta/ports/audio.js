@@ -2,7 +2,7 @@
 // 音の係（SPEC §6-5）。音を鳴らすのはこのファイルだけ。
 // AudioContext は1つ・作り直さない・ambient（外の音楽に重ねる）。<audio> は使わない。
 // 鳴らす物は先に全部 AudioBuffer にしておき、列で順番に予約する。鳴りっぱなしの音は持たない。
-import { makeSoundQ } from '../core/cues.js';
+import { makeSoundQ, TTS } from '../core/cues.js';
 
 /** @type {AudioContext | null} */
 let ctx = null;
@@ -20,6 +20,9 @@ let muted = false;
 /** @type {DynamicsCompressorNode | null} */
 let comp = null;
 let decoding = Promise.resolve();
+/** 端末の読み上げ（2026-12-02 本人：明日の Google の予定を読む。声が合わなければ設定で切る＝初め入） */
+let ttsOn = true;
+const SAY_TTS = `say:${TTS}`;
 
 function note(what) {
   log.push({ at: ctx ? Math.round(ctx.currentTime * 100) / 100 : -1, what, state: ctx ? ctx.state : 'none' });
@@ -51,6 +54,46 @@ export function unlock() {
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   if (raw.size) decodeAll();
+  primeTts();
+}
+
+/** iPhone は最初の読み上げをタップの中で鳴らさないと、後で鳴らない。音量0の空の文を1回だけ */
+let primed = false;
+function primeTts() {
+  if (primed || !ttsOn || !canTts()) return;
+  primed = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch { /* 無い端末 */ }
+}
+
+function canTts() { return typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'; }
+
+/** 日本語の声（無ければ lang だけ渡して端末に任せる） */
+function jaVoice() {
+  try { return speechSynthesis.getVoices().find((v) => /^ja/i.test(v.lang)) || null; } catch { return null; }
+}
+
+/** 読み上げの長さの見込み（秒）。parts/tomorrow の ttsSec と同じ */
+const ttsDur = (text) => 0.4 + [...text].length * 0.17;
+
+function speakAt(text, delaySec) {
+  setTimeout(() => {
+    if (muted || !ttsOn) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      const v = jaVoice();
+      if (v) u.voice = v;
+      u.volume = Math.min(1, volume);
+      speechSynthesis.speak(u);
+      note(`tts ${text.length}`);
+    } catch { note('tts-fail'); }
+  }, Math.max(0, delaySec * 1000));
+}
+
+/** 端末の読み上げの入切（設定） */
+export function setTts(on) {
+  ttsOn = on !== false;
+  if (!ttsOn && canTts()) { try { speechSynthesis.cancel(); } catch { /* 無い端末 */ } }
 }
 
 /** 戻った時の手当てはこれだけ（§6-5-1） */
@@ -88,8 +131,13 @@ export function decodeAll() {
 export function play(reqs) {
   if (!ctx || !gain || !reqs.length) return;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
-  const plan = q.schedule(reqs, ctx.currentTime, (n) => (bufs.has(n) ? bufs.get(n).duration : null));
+  const tts = ttsOn && canTts();
+  // 読み上げを切った・できない端末では、日ごとに変わる文だけ外す（決まった文はそのまま鳴らす）
+  const rs = reqs.map((r) => ({ ...r, names: r.names.filter((n) => tts || !n.startsWith(SAY_TTS)) }));
+  const durOf = (n) => (n.startsWith(SAY_TTS) ? ttsDur(n.slice(SAY_TTS.length)) : bufs.has(n) ? bufs.get(n).duration : null);
+  const plan = q.schedule(rs, ctx.currentTime, durOf);
   for (const p of plan) {
+    if (p.name.startsWith(SAY_TTS)) { speakAt(p.name.slice(SAY_TTS.length), p.when - ctx.currentTime); continue; }
     const src = ctx.createBufferSource();
     src.buffer = bufs.get(p.name);
     src.connect(gain);
@@ -114,7 +162,7 @@ export function has(name) { return bufs.has(name) || raw.has(name); }
 export function audioLog() { return log.slice(); }
 
 /** 確かめ用：今の音量と、圧縮器を通しているか */
-export function info() { return { volume, muted, compressor: !!comp, max: MAX_VOLUME, gain: gain ? gain.gain.value : null }; }
+export function info() { return { volume, muted, compressor: !!comp, max: MAX_VOLUME, gain: gain ? gain.gain.value : null, tts: ttsOn && canTts() }; }
 
 /** 効果音は通信せずにその場で作る（ピッ・ポーン） */
 function makeSfx() {

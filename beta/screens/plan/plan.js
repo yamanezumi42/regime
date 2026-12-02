@@ -1,16 +1,30 @@
 // @ts-check
 // 予定表（SPEC §4-1 の5・§3-8。2026-12-01 本人の決定：リストでなくカレンダー）。
-// 1日のマス＝予定の流れ（流れの色の点）＋結果（済み・中断・やってない）＋筋トレの日の印＋Google の予定の印。
+// 1日のマス＝予定の流れ（流れの色の点）＋結果（済み・中断・やってない）＋印（筋トレ・ゴミ捨て・サウナ＝schedule.json の cal）＋Google の予定の数。
 // 日を押すと下にその日：流れごとのかかった時間（案2）・Google の予定・印の足す外す・行の外す（off）・移す（move）。
 import { WD_JA, weekday } from '../../core/plan.js';
 import { liveRuns } from '../../core/fix.js';
-import { monthGrid, addMonths, dayResults, eventsByDay } from '../../core/cal.js';
+import { monthGrid, addMonths, dayResults, eventsByDay, calTags } from '../../core/cal.js';
 import { makeGcal } from '../../ports/gcal.js';
 import { icon } from '../../icons/icons.js';
-import { esc } from '../fmt.js';
+import { esc, tagName } from '../fmt.js';
 import { dayPanel, dayClick, dayChange, daySubmit } from './plan_day.js';
 
 let offs = [];
+
+/** 印のアイコン（無い印は名前の頭の1字） */
+const TAG_ICON = { train: 'dumbbell', gomi: 'gomi', sauna: 'sauna' };
+const MARK_MAX = 3;
+
+/** マスの印：3つまで。入りきらない分は「+n」 */
+export function marks(app, d, shown) {
+  const on = shown.filter((t) => d.tags.has(t));
+  const head = on.length > MARK_MAX ? on.slice(0, MARK_MAX - 1) : on;
+  const rest = on.length - head.length;
+  return head.map((t) => `<span class="pl-mk mk-${esc(t)} ${d.carried.has(t) ? 'is-carried' : ''}">${TAG_ICON[t]
+    ? icon(/** @type {any} */ (TAG_ICON[t])) : `<i>${esc([...tagName(app, t)][0] || '')}</i>`}</span>`).join('')
+    + (rest ? `<span class="pl-mk is-more">+${rest}</span>` : '');
+}
 
 /** 同じ色の流れ（朝の準備と朝の準備（髪を洗う））は1つの点にまとめる */
 export function flowGroups(app) {
@@ -29,7 +43,7 @@ export function mount(el, app) {
   if (!app.gcal) app.gcal = makeGcal({ remote: app.recRemote, store: app.store, onChange: () => app.bus.emit('data') });
   const st = { sel: app.today(), ym: app.today().slice(0, 7) };
 
-  function cell(c, today, res, evs, groups) {
+  function cell(c, today, res, evs, groups, shown) {
     const d = app.planOf(c.key);
     const r = res.get(c.key);
     const past = c.key < today;
@@ -42,7 +56,7 @@ export function mount(el, app) {
     return `<button class="pl-day ${c.inMonth ? '' : 'is-out'} ${c.key === today ? 'is-today' : ''} ${c.key === st.sel ? 'is-sel' : ''} ${past ? 'is-past' : ''} wd-${weekday(c.key)}"
       data-open="${c.key}" data-key="${c.key}" aria-label="${Number(c.key.slice(5, 7))}/${Number(c.key.slice(8))}">
       <b class="pl-num">${Number(c.key.slice(8))}</b>
-      <span class="pl-tags">${d.tags.has('train') ? `<span class="pl-tr ${d.carried.has('train') ? 'is-carried' : ''}">${icon('dumbbell')}</span>` : ''}</span>
+      <span class="pl-marks">${marks(app, d, shown)}</span>
       <span class="pl-dots">${dots}</span>
       ${n ? `<span class="pl-ev">${n}</span>` : ''}
     </button>`;
@@ -53,6 +67,7 @@ export function mount(el, app) {
     const res = dayResults(liveRuns(app.history.runs()));
     const evs = eventsByDay(app.gcal.items());
     const groups = flowGroups(app);
+    const shown = calTags(app.schedule);
     const [y, m] = st.ym.split('-').map(Number);
     const weeks = monthGrid(st.ym);
     el.innerHTML = `<div class="pl">
@@ -63,7 +78,7 @@ export function mount(el, app) {
       </div>
       <div class="pl-cal">
         ${WD_JA.map((w, i) => `<span class="pl-wd wd-${i}">${w}</span>`).join('')}
-        ${weeks.flat().map((c) => cell(c, today, res, evs, groups)).join('')}
+        ${weeks.flat().map((c) => cell(c, today, res, evs, groups, shown)).join('')}
       </div>
       ${dayPanel(app, st.sel, res.get(st.sel), evs.get(st.sel) || [])}
     </div>`;

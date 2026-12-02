@@ -4,6 +4,8 @@
 
 export const LIVE_MS = 1500;
 export const NEXT_WORD = '次は';
+/** 日ごとに変わる文（Google の予定の名前など）の頭。音声ファイルを作らず、端末の読み上げ（audio.js）で読む */
+export const TTS = 'tts:';
 
 /**
  * @param {any[]} signals runner が返した一覧

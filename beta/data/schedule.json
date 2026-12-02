@@ -7,29 +7,34 @@
         "mon",
         "thu"
       ],
-      "carry": true
+      "carry": true,
+      "cal": true
     },
     "sauna": {
-      "weekdays": []
+      "weekdays": [],
+      "cal": true
     },
     "gomi": {
       "weekdays": [
         "mon",
         "thu"
       ],
-      "name": "ゴミ捨て"
+      "name": "ゴミ捨て",
+      "cal": true
     },
     "fri": {
       "weekdays": [
         "fri"
       ],
-      "name": "金曜"
+      "name": "金曜",
+      "cal": false
     },
     "sat": {
       "weekdays": [
         "sat"
       ],
-      "name": "土曜"
+      "name": "土曜",
+      "cal": false
     }
   },
   "updatedAt": "2026-12-01T18:48:44.310+09:00",

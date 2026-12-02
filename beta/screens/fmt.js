@@ -45,7 +45,7 @@ const PART_NAMES = { tomorrow: '明日の予告', pomodoro: 'ポモドーロ', w
 export function partName(id) { return PART_NAMES[id] || id; }
 
 const PART_TIPS = {
-  tomorrow: '流れの最後に、明日の曜日と予定（筋トレありなど）を読み上げる',
+  tomorrow: '流れの最後に、明日の曜日と予定（筋トレあり・Google の予定）を読み上げる',
   pomodoro: '勉強の流れで、集中と休憩を決まった分ずつ繰り返す',
   weather: '朝の流れで、今日の最高気温と降水確率を読み上げる',
   reason: '途中で終えた時に、理由を4つから選んで記録に残す',

@@ -117,6 +117,7 @@ async function boot() {
   if (!conf.device) { conf.device = `w${Math.random().toString(36).slice(2, 7)}`; store.set('settings', conf); }
   audio.setVolume(conf.volume ?? audio.DEFAULT_VOLUME);
   audio.setMute(conf.mute === true);
+  audio.setTts(conf.tts !== false);
   Object.assign(app, {
     beta, store, clock, bus: makeBus(), audio, voice, settings: conf, history: makeHistory(store),
     version: { ...version, label: verLabel(version) }, go, startFlow, toShort, applyLook,

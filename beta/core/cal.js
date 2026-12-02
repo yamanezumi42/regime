@@ -104,3 +104,18 @@ export function mergeEvents(a, b) {
   }
   return [...by.values()].sort((x, y) => String(x.id).localeCompare(String(y.id)));
 }
+
+/** 予定表のマスに出す印の初め（schedule.json のどの印にも cal が無い時） */
+export const CAL_DEFAULT = ['train', 'gomi', 'sauna'];
+
+/**
+ * マスに出す印（2026-12-02 本人：筋トレのほかゴミ捨て・サウナも。曜日だけの印は出さない）。
+ * schedule.json の印に cal: true を付けた物だけ。どれにも cal が無ければ CAL_DEFAULT。順は schedule.json の並び
+ * @param {any} schedule @returns {string[]}
+ */
+export function calTags(schedule) {
+  const defs = schedule?.tags || {};
+  const names = Object.keys(defs);
+  if (!names.some((n) => defs[n] && 'cal' in defs[n])) return CAL_DEFAULT.filter((n) => n in defs);
+  return names.filter((n) => defs[n]?.cal === true);
+}

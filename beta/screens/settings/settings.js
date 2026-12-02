@@ -51,6 +51,8 @@ export function mount(el, app) {
         <div class="set-opts">${[0, 1, 2, 3].map((n) => `<button class="set-swc set-bgi" style="--sw: ${n ? `var(--bg-${n}), ` : ''}var(--c-bg)" data-look="bgImage" data-v="${n}" aria-pressed="${String(s.bgImage || 0) === String(n)}"></button>`).join('')}</div></div>
     </section>
     <section class="set-group">
+      <div class="set-row" data-tipname="予定の読み上げ" data-tip="明日の予告で、Google の予定の名前を iPhone の声で読む"><span class="set-name">${icon('voice')}予定の読み上げ</span>
+        <button class="set-sw" data-tts role="switch" aria-checked="${s.tts !== false}" aria-label="予定の読み上げ"><i></i></button></div>
       ${(app.registry || []).map((p) => `
       <div class="set-row" data-tipname="${esc(partName(p.id))}" data-tip="${esc(partTip(p.id))}"><span class="set-name">${icon('link')}${esc(partName(p.id))}</span>
         <button class="set-sw" data-part="${esc(p.id)}" role="switch" aria-checked="${(s.parts || {})[p.id] ?? p.default}" aria-label="${esc(partName(p.id))}" data-tip="${esc(partTip(p.id))}"><i></i></button></div>`).join('')}
@@ -93,6 +95,13 @@ export function mount(el, app) {
     app.saveSettings();
     app.bus.emit('parts', { id, on: s.parts[id] });
   }));
+  q('[data-tts]').addEventListener('click', (ev) => {
+    const b = /** @type {HTMLElement} */ (ev.currentTarget);
+    s.tts = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', String(s.tts));
+    app.saveSettings();
+    app.audio.setTts(s.tts);
+  });
   const tok = /** @type {HTMLInputElement} */ (q('.set-token'));
   q('[data-a="save"]').addEventListener('click', () => {
     const v = tok.value.trim();
