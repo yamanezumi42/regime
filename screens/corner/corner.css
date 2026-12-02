@@ -1,0 +1,55 @@
+/* 子：右上の角（音・説明）と、その窓・長押しの吹き出し。親の変数を指すだけ。 */
+.corner { position: absolute; top: var(--top-pad); right: 8px; z-index: 30; display: flex; gap: 2px; padding: 0 2px;
+  border-radius: var(--radius-s); background: var(--c-surface); color: var(--c-fg-dim); }
+#app[data-screen="run"] .corner, #app[data-screen="start"] .corner { color: var(--c-on-item); background: var(--c-shade); }
+.cn-btn { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-s); touch-action: manipulation; }
+.cn-btn:active { background: var(--c-shade); }
+.cn-btn .ic { width: 24px; height: 24px; }
+.cn-spk.is-off { color: var(--c-warn); }
+#app[data-screen="run"] .corner .cn-spk.is-off, #app[data-screen="start"] .corner .cn-spk.is-off { color: var(--c-on-item); opacity: .7; }
+.cn-ov { position: fixed; inset: 0; z-index: 40; background: var(--c-shade); display: flex; align-items: flex-start; justify-content: flex-end;
+  padding: calc(env(safe-area-inset-top) + var(--top-pad) + 44px) 8px 16px; }
+.cn-box { width: min(100%, 360px); max-height: 100%; overflow-y: auto; background: var(--c-surface); color: var(--c-fg);
+  border-radius: var(--radius); padding: 6px 16px 12px; box-shadow: 0 10px 30px var(--c-shade); }
+.cn-help-sheet .cn-box { width: min(100%, 520px); }
+.cn-head { display: flex; align-items: center; min-height: 44px; font-size: 17px; }
+.cn-head b { flex: 1; }
+.cn-x { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--c-fg-dim); }
+.cn-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--c-line); }
+.cn-name { flex: 1; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.cn-name .ic { width: 20px; height: 20px; color: var(--c-fg-dim); }
+.cn-text { font-size: 15px; line-height: 1.6; }
+.cn-text h3 { margin: 12px 0 4px; font-size: 14px; color: var(--c-accent); }
+.cn-text dl { margin: 0; }
+.cn-text dt { font-weight: 700; margin-top: 6px; }
+.cn-text dd { margin: 0 0 0 1em; color: var(--c-fg-dim); }
+.tip { position: fixed; z-index: 50; max-width: min(84vw, 340px); padding: 6px 12px; border-radius: var(--radius-s); background: var(--c-fg); color: var(--c-bg);
+  font-size: 14px; line-height: 1.5; pointer-events: none; box-shadow: 0 4px 14px var(--c-shade); display: flex; flex-direction: column; }
+.tip b { font-weight: 700; }
+.tip span { font-weight: 400; }
+/* お知らせ（版と新しくなった所）：まだ見ていない版の時だけ点を付ける */
+.cn-news { position: relative; }
+.cn-news.is-new::after { content: ''; position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
+#app[data-screen="run"] .cn-news, #app[data-screen="start"] .cn-news { display: none; }
+.cn-ver { display: flex; align-items: center; gap: 8px; min-height: 40px; font-family: var(--font-num); color: var(--c-fg-dim); }
+.cn-ver .ic { width: 18px; height: 18px; color: var(--c-accent); }
+.cn-news-list { margin: 0; padding: 4px 0 6px 18px; font-size: 15px; line-height: 1.7; }
+/* 画面の寸法の表（お知らせの版の行を長押し） */
+.cn-safe { width: 100%; border-collapse: collapse; font-family: var(--font-num); font-size: 14px; }
+.cn-safe th { text-align: left; font-weight: 400; color: var(--c-fg-dim); padding: 6px 8px 6px 0; border-top: 1px solid var(--c-line); white-space: nowrap; }
+.cn-safe td { text-align: right; padding: 6px 0; border-top: 1px solid var(--c-line); }
+/* お知らせの履歴（版ごとの日時と新しくなった所） */
+.cn-hist { border-top: 1px solid var(--c-line); }
+.cn-hist-at { display: flex; align-items: center; gap: 8px; min-height: 36px; font-family: var(--font-num); font-size: 14px; color: var(--c-fg-dim); }
+/* 起動時の真ん中のお知らせ：ふわっと出してふわっと消す */
+.cn-pop { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+  background: var(--c-shade); animation: cn-fade 200ms ease-out both; }
+.cn-pop-box { width: min(100%, 340px); max-height: 70vh; overflow-y: auto; background: var(--c-surface); color: var(--c-fg);
+  border-radius: var(--radius); padding: 6px 16px 10px; box-shadow: 0 10px 30px var(--c-shade); animation: cn-rise 220ms ease-out both; }
+.cn-pop.is-out { animation: cn-fade-out 160ms ease-in both; }
+.cn-pop.is-out .cn-pop-box { animation: cn-sink 160ms ease-in both; }
+@keyframes cn-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cn-rise { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes cn-fade-out { to { opacity: 0; } }
+@keyframes cn-sink { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .cn-pop, .cn-pop-box, .cn-pop.is-out, .cn-pop.is-out .cn-pop-box { animation-duration: 1ms; } }

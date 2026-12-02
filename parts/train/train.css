@@ -1,0 +1,13 @@
+/* 孫：筋トレ。親の変数を指すだけ。 */
+.trn { display: flex; gap: 20px; justify-content: center; margin-top: 14px; }
+.trn-btn { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: var(--c-on-item); box-shadow: inset 0 0 0 3px var(--c-on-item); background: none; }
+.trn-btn .ic { width: 34px; height: 34px; }
+/* 重ねる窓（overlay.js）：自宅トレを全画面で重ねる。閉じるは右上（自宅トレの見出しの飾りの上。下の記録や操作に重ねない） */
+.trn-ov { position: fixed; inset: 0; z-index: 1000; background: var(--c-bg); }
+/* iOS は枠の中へ safe-area を渡さないため、枠を時刻・電池の帯の下から始める */
+.trn-ov-fr { position: absolute; top: env(safe-area-inset-top, 0px); left: 0; right: 0; bottom: 0; width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; }
+.trn-ov-x { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 8px); width: 44px; height: 44px;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 0;
+  color: var(--c-fg); background: var(--c-shade); box-shadow: inset 0 0 0 2px var(--c-line); }
+.trn-ov-x .ic { width: 22px; height: 22px; }

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "routines": [
+    "check",
+    "night",
+    "bath",
+    "dressing_in",
+    "brush",
+    "shampoo",
+    "rinse",
+    "face",
+    "body",
+    "after_bath",
+    "morning",
+    "morning_hair",
+    "commute",
+    "study",
+    "am_prep",
+    "am_wake",
+    "am_protein",
+    "am_shave",
+    "am_bath",
+    "am_room"
+  ]
+}

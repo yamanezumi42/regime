@@ -1,0 +1,11 @@
+/* 孫：時刻のきっかけ（設定の中）。親の変数を指すだけ。 */
+.alm { border-bottom: 1px solid var(--c-line); padding-bottom: 8px; }
+.alm .alm-top { border-bottom: 0; }
+.alm-at, .alm-flow { height: 40px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-bg);
+  color: var(--c-fg); font: inherit; font-size: 16px; padding: 0 8px; min-width: 0; }
+.alm-at { font-family: var(--font-num); }
+.alm-flow { flex: 1; }
+.alm-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.alm-day { height: 34px; border-radius: var(--radius-s); background: var(--c-line); font-size: 15px; }
+.alm-day[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); }
+.set-btn[disabled] { opacity: .4; }

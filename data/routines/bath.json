@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "bath",
+  "name": "風呂",
+  "items": [
+    {
+      "id": "b01",
+      "routine": "dressing_in"
+    },
+    {
+      "id": "b02",
+      "routine": "brush"
+    },
+    {
+      "id": "b03",
+      "routine": "shampoo"
+    },
+    {
+      "id": "b04",
+      "routine": "rinse"
+    },
+    {
+      "id": "b05",
+      "routine": "face"
+    },
+    {
+      "id": "b06",
+      "routine": "body"
+    },
+    {
+      "id": "b07",
+      "routine": "after_bath"
+    }
+  ],
+  "updatedAt": "2026-11-30T19:00:00+09:00",
+  "updatedBy": "claude"
+}

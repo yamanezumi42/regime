@@ -1,0 +1,75 @@
+/* 子：予定表（カレンダー）。親の変数を指すだけ。 */
+.pl { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 12px 24px; }
+.pl-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding-right: var(--corner-w); min-height: 44px; }
+.pl-ym { margin: 0; padding: 0; justify-content: center; flex: none; width: auto; min-width: 3.2em; text-align: center; font-family: var(--font-num); cursor: pointer; white-space: nowrap; }
+.pl-mv { width: 40px; height: 40px; flex: none; border-radius: var(--radius-s); background: var(--c-surface); display: flex; align-items: center; justify-content: center; }
+.pl-mv .ic { width: 20px; height: 20px; }
+.pl-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.pl-wd { text-align: center; font-size: 12px; color: var(--c-fg-dim); padding: 2px 0 4px; }
+.wd-0.pl-wd, .wd-0 .pl-num, .pl-date.wd-0 i { color: var(--c-warn); }
+.pl-day { position: relative; min-height: 58px; padding: 4px 3px 5px; border-radius: var(--radius-s); background: var(--c-surface);
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; }
+.pl-day.is-out { opacity: .35; }
+.pl-day.is-today { box-shadow: inset 0 0 0 2px var(--c-accent); }
+.pl-day.is-sel { background: var(--c-line); }
+.pl-num { font-family: var(--font-num); font-size: 14px; font-weight: 700; line-height: 1; padding-left: 2px; }
+.pl-marks { display: flex; gap: 1px; min-height: 14px; padding-left: 1px; flex-wrap: nowrap; overflow: hidden; }
+.pl-mk { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex: none; color: var(--c-accent); }
+.pl-mk .ic { width: 14px; height: 14px; }
+.pl-mk i { font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; }
+.pl-mk.mk-gomi { color: var(--c-fg); }
+.pl-mk.mk-sauna { color: var(--c-warn); }
+.pl-mk.is-more { width: auto; font-family: var(--font-num); font-size: 10px; color: var(--c-fg-dim); }
+.pl-mk.is-carried { opacity: .55; }
+.pl-dots { margin-top: auto; display: flex; gap: 3px; justify-content: center; }
+.pl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--dot); flex: none; }
+.pl-dot.is-done { background: var(--dot); }
+.pl-dot.is-quit { background: linear-gradient(90deg, var(--dot) 50%, transparent 50%); }
+.pl-dot.is-miss { box-shadow: none; background: var(--c-line); }
+.pl-day.is-sel .pl-dot.is-miss { background: var(--c-fg-dim); opacity: .4; }
+.pl-ev { position: absolute; bottom: 3px; right: 4px; font-family: var(--font-num); font-size: 10px; color: var(--c-fg-dim); }
+/* 押した日 */
+.pl-sel { margin-top: 12px; background: var(--c-surface); border-radius: var(--radius-s); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.pl-date { display: flex; align-items: baseline; gap: 8px; margin: 0; font-family: var(--font-num); font-size: 16px; }
+.pl-date b { font-size: 22px; }
+.pl-date i { font-style: normal; color: var(--c-fg-dim); font-size: 15px; }
+.pl-date .pl-tags { display: flex; gap: 6px; flex-wrap: wrap; font-family: var(--font); }
+.pl-tag { padding: 3px 10px; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 13px; font-weight: 700; }
+.pl-tag.is-carried { background: transparent; color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.pl-res { display: flex; flex-direction: column; }
+.pl-rf { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 10px; min-height: 40px; border-bottom: 1px solid var(--c-line); }
+.pl-rf.is-none { color: var(--c-fg-dim); }
+.pl-rname { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pl-rsec { font-family: var(--font-num); font-size: 17px; }
+.pl-rt { font-family: var(--font-num); color: var(--c-fg-dim); font-size: 14px; grid-column: 3; }
+.pl-runs { grid-column: 1 / -1; list-style: none; margin: 0 0 6px 18px; padding: 0; font-family: var(--font-num); font-size: 14px; color: var(--c-fg-dim); }
+.pl-runs li { display: flex; align-items: center; gap: 10px; }
+.pl-runs .ic { width: 14px; height: 14px; }
+.pl-gc h3 { margin: 0 0 4px; color: var(--c-fg-dim); }
+.pl-gc h3 .ic { width: 18px; height: 18px; }
+.pl-gc ul { list-style: none; margin: 0; padding: 0; }
+.pl-gev { display: flex; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid var(--c-line); }
+.pl-gev.is-mine .pl-gn { color: var(--c-accent); }
+.pl-gt { min-width: 3em; font-family: var(--font-num); color: var(--c-fg-dim); font-size: 14px; }
+.pl-gn { flex: 1; min-width: 0; }
+.pl-gadd { display: flex; gap: 6px; margin-top: 8px; }
+.pl-gadd input { height: 36px; min-width: 0; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-fg); font: inherit; padding: 0 8px; }
+.pl-gadd input[name="title"] { flex: 1; }
+.pl-gbtn { width: 40px; height: 36px; border-radius: var(--radius-s); background: var(--c-accent); color: var(--c-bg); display: flex; align-items: center; justify-content: center; flex: none; }
+.pl-gbtn .ic { width: 20px; height: 20px; }
+/* ずらし（今日から先） */
+.pl-panel { display: flex; flex-direction: column; gap: 10px; }
+.pl-tagbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.pl-tagbtn { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--c-line); font-weight: 700; }
+.pl-tagbtn[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); }
+.pl-tagbtn.is-carried[aria-pressed="true"] { background: transparent; color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.pl-flow h3 { margin: 4px 0; font-size: 14px; color: var(--c-fg-dim); }
+.pl-flow ol { list-style: none; margin: 0; padding: 0; }
+.pl-ln { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--c-line); }
+.pl-ln.d2 { padding-left: 18px; font-size: 14px; }
+.pl-ln.is-off .pl-lname { text-decoration: line-through; opacity: .5; }
+.pl-lname { flex: 1; min-width: 0; }
+.pl-ln select { height: 32px; max-width: 40%; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-fg); font: inherit; font-size: 14px; }
+.pl-off { width: 36px; height: 32px; border-radius: var(--radius-s); background: var(--c-line); display: flex; align-items: center; justify-content: center; flex: none; }
+.pl-off .ic { width: 18px; height: 18px; }
+.pl-off[aria-pressed="true"] { background: var(--c-warn); color: var(--c-bg); }

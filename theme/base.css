@@ -1,0 +1,75 @@
+/* 親：色の値を書くのはこのファイルだけ（SPEC §4-2）。子・孫は var(--…) で指すだけ。 */
+:root {
+  --c-bg: #15171c;
+  --c-surface: #20232b;
+  --c-line: #2e323c;
+  --c-fg: #eef0f4;
+  --c-fg-dim: #9aa1ae;
+  --c-accent: #e8b34a;
+  --c-warn: #e26d5a;
+  --c-good: #6cc59a;
+  --c-on-item: #ffffff;
+  --c-shade: #00000059;
+  --c-c1: #4a5568;
+  --c-c2: #3d7a6e;
+  --c-c3: #5b6fb0;
+  --c-c4: #8a5a9e;
+  --c-c5: #2f6f9f;
+  --c-c6: #3f8f8a;
+  --c-c7: #2a7d5a;
+  --c-c8: #9a6b2f;
+  --c-c9: #b0573f;
+  --c-c10: #2f7fb0;
+  --c-c11: #7a6a3a;
+  --c-c12: #a2486f;
+  --c-c13: #5a8a3a;
+  --c-c14: #407a9a;
+  --c-c15: #6a5ab0;
+  --c-c16: #a05a3a;
+  --c-c17: #45afd6; /* 水色：名前に「準備」が付く小分類だけ（2026-12-01 本人） */
+
+  /* 設定で選べる物（§4-2 の親）。設定は --c-accent・--c-bg 等をここの変数へ向け直すだけ */
+  --c-bg-1: #15171c; --c-surface-1: #20232b;
+  --c-bg-2: #0b0c0f; --c-surface-2: #17191e;
+  --c-bg-3: #1b1a22; --c-surface-3: #282634;
+  --c-bg-4: #14201d; --c-surface-4: #1e2d29;
+  --bg-1: linear-gradient(160deg, #2a2f3a00 0%, #2f6f9f33 100%);
+  --bg-2: radial-gradient(120% 80% at 50% 0%, #8a5a9e40 0%, #00000000 70%);
+  --bg-3: linear-gradient(180deg, #3f8f8a30 0%, #00000000 60%);
+  --font-a: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-b: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-c: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  --font: var(--font-a);
+  --font-num: ui-rounded, -apple-system, "SF Pro Rounded", "Segoe UI", sans-serif;
+  --radius: 14px;
+  --radius-s: 8px;
+  --gap: 12px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+/* 外枠（2026-12-01）：文書そのものは動かさない。動くのは #app の中だけ（iOS で固定の物の位置と押す所がずれるのを防ぐ）。
+   --page-bg は実行・入口の時に項目の色へ向け直す（画面の端の端まで同じ色にする）。
+   2026-12-01b：上の端（時刻・電池の所）は body の余白にして中身を潜らせない。高さは 100%（実機の窓の高さ）。
+   iOS のホーム画面アプリで窓が画面より短い時（下に --clip-gap の分だけ描かれない帯が出る）は main.js が --clip-gap を入れる */
+html { height: 100%; background: var(--page-bg, var(--c-bg)); color: var(--c-fg); font-family: var(--font); overflow: hidden; }
+body { margin: 0; position: fixed; top: 0; left: 0; right: 0; height: 100%; overflow: hidden;
+  padding-top: calc(env(safe-area-inset-top) + var(--top-extra, 0px));
+  display: flex; flex-direction: column; background: var(--bg-image, none), var(--page-bg, var(--c-bg));
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+/* 2026-12-01d 下のタブが出る画面：窓の外の帯（iOS が描く・ページからは塗れない）はページの上の端と同じ色で描かれる
+   （実機のこま 12-01c：ホームで上の端と下の帯がどちらも body の色・実行では両方とも項目の色）。
+   そこで body（上の端と下の帯）をタブの色にし、中身の背景は #app に持たせる。タブの帯が画面の一番下の端まで続いて見える */
+html:has(#app[data-tabs="1"]), body:has(#app[data-tabs="1"]) { background: var(--c-surface); }
+#app[data-tabs="1"] { background: var(--bg-image, none), var(--c-bg); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg.ic { width: 24px; height: 24px; display: block; }
+/* #app＝流れる所（右上の角 #corner と画面 #view を入れる。角も中身と一緒に流れて、一番上にだけある） */
+#app { flex: 1; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; }
+#view { zoom: var(--ui-zoom, 1); }
+#app[data-screen="run"], #app[data-screen="start"] { overflow: hidden; }
+#app[data-screen="run"] #view, #app[data-screen="start"] #view { zoom: 1; }
+/* 右上の角（音・お知らせ・説明）の幅。各画面の上の行はこの分だけ右を空ける。
+   --safe-b＝下の安全な余白（窓の外に出た分は引く）。--top-extra＝窓が短い時に上の端のぼかしの分だけ下げる（main.js） */
+:root { --corner-w: 148px; --top-pad: 8px;
+  --safe-b: max(0px, calc(env(safe-area-inset-bottom) - var(--clip-gap, 0px))); }

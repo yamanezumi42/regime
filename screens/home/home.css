@@ -1,0 +1,35 @@
+/* 子：ホーム。親の変数を指すだけ。 */
+.home { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 16px 24px; }
+.home-ver { display: flex; align-items: center; gap: 8px; color: var(--c-fg-dim); font-size: 13px; min-height: 40px; padding-right: var(--corner-w); }
+.home-beta { color: var(--c-accent); display: inline-flex; }
+.home-beta .ic { width: 18px; height: 18px; }
+.home-bad { color: var(--c-warn); display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
+.home-bad .ic { width: 18px; height: 18px; }
+.home-cards { display: flex; flex-direction: column; gap: var(--gap); margin-top: 10px; }
+.card { display: flex; align-items: stretch; background: var(--c-surface); border-radius: var(--radius); overflow: hidden; }
+.card-band { width: 8px; background: var(--card-band); flex: none; }
+.card-body { flex: 1; padding: 14px 14px 12px; min-width: 0; }
+.card-name { margin: 0; font-size: 20px; font-weight: 700; }
+.card-nums { display: flex; gap: 14px; align-items: center; margin-top: 6px; color: var(--c-fg-dim); font-family: var(--font-num); font-size: 16px; }
+.card-end { display: inline-flex; align-items: center; gap: 4px; }
+.card-end .ic { width: 16px; height: 16px; }
+.card-end b { color: var(--c-fg); font-weight: 600; }
+.card-start { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 92px; background: var(--card-band); color: var(--c-on-item); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.card-start .ic { width: 30px; height: 30px; }
+.card-start:active { filter: brightness(1.15); }
+.home-out { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--c-fg-dim); font-family: var(--font-num); }
+.home-out .ic { width: 18px; height: 18px; }
+.home-out.is-old { color: var(--c-warn); }
+.home-out[hidden] { display: none; }
+.home-bad + .home-out { margin-left: 8px; }
+.home-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.home-tag { padding: 4px 12px; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 14px; font-weight: 700; }
+.home-tag.is-carried { background: transparent; color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.card-head { display: flex; align-items: center; gap: 6px; }
+.card-head .card-name { flex: 1; min-width: 0; }
+.card-more { color: var(--c-fg-dim); display: flex; padding: 4px 6px; margin: -4px -6px -4px 0; }
+.card-more .ic { width: 22px; height: 22px; }
+.card-short { display: inline-flex; color: var(--c-warn); padding: 2px 6px; border-radius: var(--radius-s); }
+.card-short .ic { width: 20px; height: 20px; }
+.card-short[aria-pressed="true"] { background: var(--c-warn); color: var(--c-bg); }
