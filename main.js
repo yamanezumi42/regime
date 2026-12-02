@@ -4,10 +4,13 @@ import { makeBus } from './core/bus.js';
 import { systemClock } from './core/clock.js';
 import { NEXT_WORD } from './core/cues.js';
 import { makeOutbox } from './core/log.js';
+import { lastPicks } from './core/select.js';
+import { liveRuns } from './core/fix.js';
 import { openStore, storePrefix } from './ports/store.js';
 import { makeRemote } from './ports/remote_github.js';
 import { makeHistory } from './ports/history.js';
 import { makePush } from './ports/push.js';
+import { reloadApp } from './ports/reload.js';
 import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
 import { makeSession } from './screens/run/session.js';
@@ -83,7 +86,8 @@ async function startFlow(id, short = false) {
   if (!steps.length) return;
   await audio.prefetch(voiceUrls(steps));
   await audio.decodeAll();
-  app.session.begin(steps, id, runId(app.clock.now()), { short });
+  const picks = lastPicks(liveRuns(app.history.runs())); // 選ぶ行の数え下げが0の時は前回選んだ方
+  app.session.begin(steps, id, runId(app.clock.now()), { short, picks });
   go('run');
 }
 
@@ -130,6 +134,10 @@ async function boot() {
   wireTips();
   wireNav();
   wireRecords(store, clock);
+  app.reload = () => reloadApp({
+    sw: navigator.serviceWorker, flushed: () => store.flushed(), reload: () => location.reload(),
+    send: () => Promise.all([app.sendNow(), app.pubSync?.flush(), app.planSync?.flush()]),
+  });
   app.push = makePush({ store, beta, device: () => conf.device });
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
   await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms) });

@@ -5,7 +5,6 @@ import { flatten } from './flatten.js';
 
 export const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export const WD_JA = ['日', '月', '火', '水', '木', '金', '土'];
-const CARRY_MAX = 31; // 繰り越しをさかのぼる日数の上限
 
 const p2 = (n) => String(n).padStart(2, '0');
 
@@ -67,35 +66,45 @@ export function tagOn(t, key) {
   return false;
 }
 
-/**
- * その日の予定
- * 繰り越し（仮・§10-9）：carry の付いた印が前の日に入っていて、やり終えていなければ今日にも入れる。
- * 3日目以降も続けて繰り越す・週をまたいでもよい・ほかの印（サウナ等）と重なっても両方入る。
- * ずらしで外した（remove）日は「入っていない」扱い＝次の日へ繰り越さない。今日より後の日は「やる」とみなす。
- * @param {string} key 日付
- * 流れのどこにもその印の行が無い（runnable に無い）印は、やりようが無いので繰り越さない。
- * @param {{ schedule: any, shifts: Record<string, any>, today: string, runnable?: Set<string>,
- *   done: (key: string, tag: string) => boolean }} ctx
- */
-export function dayPlan(key, ctx, depth = 0) {
-  const wd = WD[weekday(key)];
+/** その日に「その日の分」として入る印＝曜日の決まり＋ずらしで足した物−ずらしで外した物（繰り越しは含めない） */
+function ownTags(key, ctx) {
   const tags = new Set();
-  const carried = new Set();
   const defs = ctx.schedule?.tags || {};
   for (const [name, t] of Object.entries(defs)) if (tagOn(t, key)) tags.add(name);
   const sh = ctx.shifts?.[key] || {};
   for (const n of sh.add || []) tags.add(n);
+  for (const n of sh.remove || []) tags.delete(n);
+  return tags;
+}
+
+/**
+ * その日の予定
+ * 繰り越し（§10-9・2026-12-02 本人決定＝次の日の1日だけ）：carry の付いた印が前の日に「その日の分」として入っていて、
+ * やり終えていなければ今日にも入れる。繰り越しで入った日にもやらなければ、そこで消える（次の次の日には出さない）。
+ * 例：月曜にやらなければ火曜に出る・火曜もやらなければ水曜には出ない。
+ * 前の日にずらしで足した（add）物は「その日の分」なので次の日へ繰り越す。ずらしで外した（remove）日は「入っていない」扱い。
+ * 週をまたいでもよい・ほかの印（サウナ等）と重なっても両方入る。今日より後の日は「やる」とみなす。
+ * 流れのどこにもその印の行が無い（runnable に無い）印は、やりようが無いので繰り越さない。
+ * @param {string} key 日付
+ * @param {{ schedule: any, shifts: Record<string, any>, today: string, runnable?: Set<string>,
+ *   done: (key: string, tag: string) => boolean }} ctx
+ */
+export function dayPlan(key, ctx) {
+  const wd = WD[weekday(key)];
+  const tags = ownTags(key, ctx);
+  const carried = new Set();
+  const defs = ctx.schedule?.tags || {};
+  const sh = ctx.shifts?.[key] || {};
   const removed = new Set(sh.remove || []);
   const prev = addDays(key, -1);
-  if (depth < CARRY_MAX && prev < ctx.today) {
-    const before = dayPlan(prev, ctx, depth + 1);
+  if (prev < ctx.today) {
+    const before = ownTags(prev, ctx);
     for (const [name, t] of Object.entries(defs)) {
       if (!t.carry || tags.has(name) || removed.has(name)) continue;
       if (ctx.runnable && !ctx.runnable.has(name)) continue;
-      if (before.tags.has(name) && !ctx.done(prev, name)) { tags.add(name); carried.add(name); }
+      if (before.has(name) && !ctx.done(prev, name)) { tags.add(name); carried.add(name); }
     }
   }
-  for (const n of removed) tags.delete(n);
   return {
     key, wd, tags, carried,
     off: new Set(sh.off || []),

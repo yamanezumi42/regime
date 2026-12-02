@@ -3,6 +3,7 @@
   "routines": [
     "check",
     "night",
+    "sauna",
     "bath",
     "dressing_in",
     "brush",
