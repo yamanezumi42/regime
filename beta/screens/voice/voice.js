@@ -1,10 +1,15 @@
 // @ts-check
-// 声の確かめ（2026-12-08・#/voice。タブには出さない）：聞き取り → 読み上げ → 効果音。
+// 声の確かめ（2026-12-08・#/voice。タブには出さない・設定の一番下から開き、左上の矢印で設定へ戻る）：聞き取り → 読み上げ → 効果音。
+// 聞き方の形（切り分け・2026-12-08）：1 そのまま／2 start 直前に audioSession=auto／3 play-and-record／4 先に getUserMedia で許可を取ってから start。
 // 外の音楽（YouTube Music）を鳴らしたまま試し、各操作の成否を画面と端末（store 'voicecheck'）に残す。
-import { micSupported, listen } from '../../ports/mic.js';
+import { micSupported, listen, permit } from '../../ports/mic.js';
+import { icon } from '../../icons/icons.js';
 import { esc } from '../fmt.js';
 
 const KEEP = 40;
+const MODES = 4;
+/** 形の番号 → start の直前にする audioSession の種類（無い＝変えない） */
+const SES = { 2: 'auto', 3: 'play-and-record' };
 let alive = false;
 /** @type {HTMLElement | null} */
 let root = null;
@@ -21,6 +26,7 @@ export function mount(el, app) {
   let on = false;
   let names = audio.voiceNames();
   let vi = 0;
+  let mode = 1;
   const st = { mic: micSupported() ? 'ok' : 'no-api', err: '', tts: '', ttsMs: '', sfx: '' };
 
   function put(k, v) {
@@ -39,7 +45,11 @@ export function mount(el, app) {
     const voice = names[vi] || '';
     el.innerHTML = `
     <div class="vc">
-      <button class="vc-hear ${on ? 'is-on' : ''}" data-a="hear">${on ? '止める' : '聞く'}</button>
+      <a class="vc-back" href="#/settings" aria-label="設定へ戻る">${icon('back')}</a>
+      <div class="vc-top">
+        <button class="vc-hear ${on ? 'is-on' : ''}" data-a="hear">${on ? '止める' : '聞く'}</button>
+        <button class="vc-btn vc-mode" data-a="mode">形 ${mode}/${MODES}</button>
+      </div>
       <p class="vc-text" data-v="text">${esc(text)}</p>
       <div class="vc-row">
         <button class="vc-btn" data-a="read">読む</button>
@@ -64,23 +74,49 @@ export function mount(el, app) {
     on = true;
     st.err = '';
     text = '';
-    const t0 = performance.now();
-    put('mic', 'tap');
+    const m = mode;
+    const tr = { m, gum: '', before: '', set: '', after: '', err: '', start: false, ctx: '' };
+    put('mic', `tap 形${m}`);
     draw();
+    if (m === 4) {
+      // 許可を取ってから start（await の後になる＝タップの処理の外で start する）
+      permit().then((p) => {
+        tr.gum = p.ok ? 'ok' : p.err;
+        put('gum', `${tr.gum} await後にstart`);
+        if (alive) go(tr);
+        else on = false;
+      });
+    } else go(tr);
+  }
+
+  /** 聞き取りを始める（形 1〜3 はタップの処理の中で同期的にここまで来る） */
+  function go(tr) {
+    const t0 = performance.now();
     hearing = listen({
-      start: () => { put('mic', 'start'); },
+      session: SES[tr.m],
+      begin: (x) => { tr.before = x.before; tr.set = x.set; tr.after = x.after; tr.ctx = audio.state().ctx; },
+      start: () => { tr.start = true; put('mic', 'start'); },
       text: (t, fin) => { text = t; if (fin) put('mic', `final ${[...t].length}`); paintText(); },
-      error: (name) => { st.err = name; put('mic', `error ${name}`); },
-      end: () => {
+      error: (name) => { st.err = name; tr.err = name; put('mic', `error ${name}`); },
+      end: (how) => {
         on = false;
         hearing = null;
         st.mic = micSupported() ? 'ok' : 'no-api';
-        const s = audio.state();
-        put('mic', `end ${Math.round(performance.now() - t0)}ms ses=${s.session}`);
-        audio.reAmbient(); // 聞き取りで種類が変わっていたら戻す（変わったかは上の ses= に残る）
+        const endSes = audio.state().session;
+        const ctxEnd = audio.state().ctx;
+        audio.reAmbient(); // 終わったら ambient に戻す
+        put('try', `形${tr.m}${tr.m === 4 ? ` gum=${tr.gum} await後` : ''} 前=${tr.before || '-'} 設定=${tr.set || '-'} start後=${tr.after || '-'} 終わり=${endSes} 戻し=${audio.state().session}`
+          + ` err=${tr.err || '-'} onstart=${tr.start ? 'y' : 'n'} onend=${how === 'onend' ? 'y' : `n(${how})`} ${Math.round(performance.now() - t0)}ms`
+          + ` ctx=${tr.ctx || '-'}→${ctxEnd}`);
         draw();
       },
     });
+  }
+
+  function cycle() {
+    if (on) return;
+    mode = (mode % MODES) + 1;
+    draw();
   }
 
   function paintText() {
@@ -125,6 +161,7 @@ export function mount(el, app) {
     else if (a === 'read') read();
     else if (a === 'sfx') sfx();
     else if (a === 'next') next();
+    else if (a === 'mode') cycle();
   };
   // 声の一覧は後から届く端末がある
   try {

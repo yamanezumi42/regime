@@ -196,11 +196,18 @@ export function state() {
   return { ctx: ctx ? ctx.state : 'none', session, tts: canTts() };
 }
 
-/** audioSession を ambient に戻す（聞き取りの後に種類が変わっていた時） */
-export function reAmbient() {
+/**
+ * audioSession の種類を変える（声の確かめの聞き方の切り分け・2026-12-08）。変えた後の種類を返す（無い端末は 'none'）
+ * @param {string} type 'ambient' | 'auto' | 'play-and-record' など
+ */
+export function setSession(type) {
   // @ts-ignore Safari 16.4〜
-  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* 無い端末 */ }
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* 無い端末・受け付けない種類 */ }
+  return state().session;
 }
+
+/** audioSession を ambient に戻す（聞き取りの後に種類が変わっていた時） */
+export function reAmbient() { setSession('ambient'); }
 
 /** 効果音を1つ（ポーン）。タップの中で呼ぶ */
 export function beep() {

@@ -62,6 +62,9 @@ export function mount(el, app) {
         <span class="set-st" data-v="est"></span>
       </div>
     </section>
+    <section class="set-group">
+      <a class="set-row set-link" href="#/voice"><span class="set-name">${icon('voice')}声の確かめ</span>${icon('arrow')}</a>
+    </section>
   </div>`;
   const q = (sel) => /** @type {HTMLElement} */ (el.querySelector(sel));
   const keyBox = q('.set');
