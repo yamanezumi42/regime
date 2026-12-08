@@ -17,3 +17,4 @@
 .vc-log { margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--c-fg-dim); font-family: var(--font-num); }
 .vc-log b { font-weight: 400; color: var(--c-fg); }
 .vc-log i { font-style: normal; opacity: .7; }
+.vc-credit { margin: 0; font-size: 11px; color: var(--c-fg-dim); text-align: center; }
