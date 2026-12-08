@@ -249,3 +249,30 @@ function jaVoices() {
 
 /** 日本語の声の名前の一覧（女性を前に） */
 export function voiceNames() { return jaVoices().map((v) => v.name); }
+
+/**
+ * 前もって作った声のファイル（data/himari）を効果音と同じ道（AudioBuffer → 音量 → 圧縮器）で1つ鳴らす。
+ * タップの中で呼ぶ（unlock もここでする）。読み込みが済んでいなければ読み込んでから鳴らす。確かめ用（2026-12-08 ひまり）
+ * @param {string} name @param {string} url
+ * @param {{ start?: (sec: number) => void, end?: () => void, error?: (why: string) => void }} on
+ */
+export function playFile(name, url, on = {}) {
+  unlock();
+  const c = ctx;
+  const g = gain;
+  if (!c || !g) { on.error?.('no-ctx'); return; }
+  const go = () => {
+    const buf = bufs.get(name);
+    if (!buf) { on.error?.('no-buf'); return; }
+    if (c.state !== 'running') c.resume().catch(() => {});
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(g);
+    src.onended = () => on.end?.();
+    src.start();
+    note(name);
+    on.start?.(buf.duration);
+  };
+  if (bufs.has(name)) go();
+  else prefetch({ [name]: url }).then(() => decodeAll()).then(go);
+}

@@ -27,7 +27,11 @@ export function mount(el, app) {
   let names = audio.voiceNames();
   let vi = 0;
   let mode = 1;
-  const st = { mic: micSupported() ? 'ok' : 'no-api', err: '', tts: '', ttsMs: '', sfx: '' };
+  const st = { mic: micSupported() ? 'ok' : 'no-api', err: '', tts: '', ttsMs: '', sfx: '', hm: '' };
+  /** ひまり（VOICEVOX の声を効果音と同じ道で鳴らす・2026-12-08）：data/himari/index.json の文を押すたびに1つずつ */
+  let hima = /** @type {string[]} */ ([]);
+  let himaFiles = /** @type {Record<string, string>} */ ({});
+  let hi = 0;
 
   function put(k, v) {
     const s = audio.state();
@@ -54,18 +58,21 @@ export function mount(el, app) {
       <div class="vc-row">
         <button class="vc-btn" data-a="read">読む</button>
         <button class="vc-btn" data-a="sfx">音</button>
+        <button class="vc-btn" data-a="himari">ひまり</button>
         <button class="vc-btn" data-a="next">声 ${names.length ? `${vi + 1}/${names.length}` : '0'}</button>
       </div>
       <dl class="vc-st">
         <dt>声</dt><dd data-v="voice">${esc(voice || '-')}</dd>
         <dt>聞</dt><dd data-v="mic">${esc(st.mic)}${st.err ? ` ${esc(st.err)}` : ''}</dd>
         <dt>読</dt><dd data-v="tts">${esc(s.tts ? st.tts || '-' : 'no-tts')}${st.ttsMs ? ` ${esc(st.ttsMs)}` : ''}</dd>
+        <dt>ひ</dt><dd data-v="himari">${esc(st.hm || '-')}</dd>
         <dt>音</dt><dd data-v="sfx">${esc(st.sfx || '-')}</dd>
         <dt>ctx</dt><dd data-v="ctx">${esc(s.ctx)}</dd>
         <dt>ses</dt><dd data-v="ses">${esc(s.session)}</dd>
         <dt>版</dt><dd>${esc(app.version?.label || '')}</dd>
       </dl>
       <ol class="vc-log">${log().slice(-12).reverse().map((x) => `<li><b>${hm(x.t)}</b> ${esc(x.k)} ${esc(x.v)} <i>${esc(x.ctx)}/${esc(x.ses)}</i></li>`).join('')}</ol>
+      <p class="vc-credit">VOICEVOX:冥鳴ひまり</p>
     </div>`;
   }
 
@@ -147,6 +154,22 @@ export function mount(el, app) {
     draw();
   }
 
+  function himari() {
+    if (!hima.length) { st.hm = 'no-data'; put('himari', 'no-data'); draw(); return; }
+    const n = hi % hima.length;
+    hi = n + 1;
+    const f = himaFiles[hima[n]];
+    const t0 = performance.now();
+    st.hm = `${n + 1} wait`;
+    put('himari', `${n + 1} tap`);
+    audio.playFile(`himari:${f}`, `data/himari/${f}`, {
+      start: (sec) => { st.hm = `${n + 1} start ${Math.round(performance.now() - t0)}ms ${sec.toFixed(2)}s`; put('himari', `${n + 1} start ${sec.toFixed(2)}s`); draw(); },
+      end: () => { st.hm = `${n + 1} end ${Math.round(performance.now() - t0)}ms`; put('himari', `${n + 1} end`); draw(); },
+      error: (why) => { st.hm = `${n + 1} error ${why}`; put('himari', `${n + 1} error ${why}`); draw(); },
+    });
+    draw();
+  }
+
   function next() {
     names = audio.voiceNames();
     vi = names.length ? (vi + 1) % names.length : 0;
@@ -160,6 +183,7 @@ export function mount(el, app) {
     if (a === 'hear') hear();
     else if (a === 'read') read();
     else if (a === 'sfx') sfx();
+    else if (a === 'himari') himari();
     else if (a === 'next') next();
     else if (a === 'mode') cycle();
   };
@@ -167,6 +191,13 @@ export function mount(el, app) {
   try {
     voicesLater(() => { if (!alive) return; names = audio.voiceNames(); draw(); });
   } catch { /* 無い端末 */ }
+  // ひまりの文の一覧を読み、音声の通信だけ先に済ませる（AudioBuffer にするのは押した時）
+  fetch('data/himari/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((x) => {
+    if (!x || !alive) return;
+    hima = x.texts || [];
+    himaFiles = x.files || {};
+    audio.prefetch(Object.fromEntries(hima.map((t) => [`himari:${himaFiles[t]}`, `data/himari/${himaFiles[t]}`])));
+  }).catch(() => {});
   put('open', `mic=${st.mic} voices=${names.length}`);
   draw();
 }
