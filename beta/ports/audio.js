@@ -185,3 +185,60 @@ function tone(freq, dur, attack, decay, freq2 = 0) {
   }
   return buf;
 }
+
+// ---- 声の確かめ（#/voice・2026-12-08）：既存の流れからは呼ばない ----
+
+/** 今の状態（AudioContext の state・audioSession の種類・読み上げの有無） */
+export function state() {
+  let session = 'none';
+  // @ts-ignore Safari 16.4〜
+  try { if (navigator.audioSession) session = String(navigator.audioSession.type); } catch { /* 無い端末 */ }
+  return { ctx: ctx ? ctx.state : 'none', session, tts: canTts() };
+}
+
+/** audioSession を ambient に戻す（聞き取りの後に種類が変わっていた時） */
+export function reAmbient() {
+  // @ts-ignore Safari 16.4〜
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* 無い端末 */ }
+}
+
+/** 効果音を1つ（ポーン）。タップの中で呼ぶ */
+export function beep() {
+  unlock();
+  play([{ names: ['sfx:pon'], drop: false }]);
+}
+
+/**
+ * その場で読み上げる（消音・読み上げ切の設定に関わらず。確かめ用）。タップの中で呼ぶ
+ * @param {string} text @param {{ start?: () => void, end?: () => void, error?: (name: string) => void }} on
+ */
+export function say(text, on = {}, name = '') {
+  if (!canTts()) { on.error?.('no-tts'); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP';
+    const list = jaVoices();
+    const v = list.find((x) => x.name === name) || list[0] || null;
+    if (v) u.voice = v;
+    u.volume = 1;
+    u.onstart = () => on.start?.();
+    u.onend = () => on.end?.();
+    u.onerror = (e) => on.error?.(String(/** @type {any} */ (e).error || 'error'));
+    speechSynthesis.speak(u);
+    note(`say ${text.length}`);
+  } catch (e) { on.error?.(String(/** @type {any} */ (e)?.name || 'fail')); }
+}
+
+const FEMALE = /kyoko|o-?ren|haruka|ayumi|nanami|mizuki|sayaka|female|女性/i;
+const MALE = /otoya|hattori|ichiro|keita|daichi|male|男性/i;
+/** 日本語の声の一覧（女性の声を前に。確かめ用。既存の読み上げの声は jaVoice のまま） */
+function jaVoices() {
+  let all = [];
+  try { all = speechSynthesis.getVoices().filter((v) => /^ja/i.test(v.lang)); } catch { return []; }
+  const rank = (v) => (FEMALE.test(v.name) ? 0 : MALE.test(v.name) ? 2 : 1);
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
+/** 日本語の声の名前の一覧（女性を前に） */
+export function voiceNames() { return jaVoices().map((v) => v.name); }

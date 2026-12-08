@@ -28,6 +28,7 @@ const LAZY = {
   history: () => import('./screens/history/history.js'),
   plan: () => import('./screens/plan/plan.js'),
   stats: () => import('./screens/stats/stats.js'),
+  voice: () => import('./screens/voice/voice.js'), // 声の確かめ（URL で開くだけ）
 };
 const SCREENS = { home, run, result, settings, start };
 const TABS = ['home', 'plan', 'stats', 'settings'];
