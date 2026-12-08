@@ -1,5 +1,10 @@
 /* 子：声の確かめ（#/voice）。色は親の変数を指すだけ */
-.vc { display: flex; flex-direction: column; gap: 14px; padding: calc(var(--top-pad) + 52px) 18px calc(var(--safe-b) + 24px); }
+.vc { position: relative; display: flex; flex-direction: column; gap: 14px; padding: calc(var(--top-pad) + 52px) 18px calc(var(--safe-b) + 24px); }
+.vc-back { position: absolute; top: var(--top-pad); left: 10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--c-fg); }
+.vc-back .ic { width: 26px; height: 26px; }
+.vc-top { display: flex; gap: 10px; }
+.vc-top .vc-hear { flex: 1; }
+.vc-mode { flex: none; width: 96px; height: 120px; }
 .vc-hear { height: 120px; border-radius: var(--radius); background: var(--c-surface); color: var(--c-fg); font-size: 30px; font-weight: 700; letter-spacing: .1em; border: 2px solid var(--c-line); }
 .vc-hear.is-on { background: var(--c-accent); color: var(--c-bg); }
 .vc-text { min-height: 72px; margin: 0; padding: 12px; border-radius: var(--radius-s); background: var(--c-surface); font-size: 20px; line-height: 1.5; white-space: pre-wrap; }
