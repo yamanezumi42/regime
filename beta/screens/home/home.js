@@ -40,7 +40,7 @@ export function mount(el, app) {
         <div class="card-body">
           <div class="card-head">
             <h2 class="card-name" data-ui="regime/home/name" data-ui-key="${esc(c.r.id)}">${esc(c.r.name)}</h2>
-            <a class="card-more" data-ui="regime/home/more" data-ui-key="${esc(c.r.id)}" href="#/edit/${esc(c.r.id)}" aria-label="編集" data-tip="この流れの中身を直す">${icon('dots')}</a>
+            ${app.flags?.edit === false ? '' : `<a class="card-more" data-ui="regime/home/more" data-ui-key="${esc(c.r.id)}" href="#/edit/${esc(c.r.id)}" aria-label="編集" data-tip="この流れの中身を直す">${icon('dots')}</a>`}
           </div>
           <div class="card-nums" data-ui="regime/home/nums" data-ui-key="${esc(c.r.id)}">
             <span class="card-total">${span(c.min, c.max, mmss)}</span>

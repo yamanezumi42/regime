@@ -7,3 +7,7 @@
   color: var(--c-fg-dim); font-size: 11px; border-radius: var(--radius-s); text-decoration: none; }
 .tab .ic { width: 26px; height: 26px; }
 .tab[aria-current="page"] { color: var(--c-accent); }
+
+/* 直す入口を切った時（app/flags.js の edit: false・2026-12-17）：本人の画面から隠すだけ。true に戻せば出る */
+#app[data-edit="0"] .stl-btn, #app[data-edit="0"] .pl-tagbar, #app[data-edit="0"] .pl-off,
+#app[data-edit="0"] select[data-move], #app[data-edit="0"] .pl-gadd, #app[data-edit="0"] .res-meas { display: none; }
