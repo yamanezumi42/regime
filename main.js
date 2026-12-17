@@ -22,6 +22,7 @@ import * as settings from './screens/settings/settings.js';
 import * as start from './screens/start/start.js';
 import { makeSound, mountCorner, closeAll } from './screens/corner/corner.js';
 import { wireTips } from './screens/corner/tip.js';
+import { FLAGS } from './flags.js';
 
 const LAZY = {
   edit: () => import('./screens/edit/edit.js'),
@@ -50,6 +51,7 @@ let showing = 0;
 async function show() {
   const my = ++showing;
   const name = (location.hash.match(/^#\/(\w+)/) || [])[1] || 'home';
+  if (!FLAGS.edit && (name === 'edit' || name === 'history')) { go('home'); return; } // 直す入口は切ってある（flags.js）
   let scr = SCREENS[name];
   if (!scr && LAZY[name]) { try { scr = await LAZY[name](); } catch (e) { console.error(e); } }
   if (my !== showing) return;
@@ -63,6 +65,7 @@ async function show() {
   current = scr;
   closeAll();
   el.dataset.screen = name;
+  el.dataset.edit = FLAGS.edit ? '1' : '0';
   el.dataset.tabs = TABS.includes(name) ? '1' : '0';
   document.querySelectorAll('.tab').forEach((t) => {
     if (t.getAttribute('href') === `#/${name}`) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
@@ -124,7 +127,7 @@ async function boot() {
   audio.setMute(conf.mute === true);
   audio.setTts(conf.tts !== false);
   Object.assign(app, {
-    beta, store, clock, bus: makeBus(), audio, voice, settings: conf, history: makeHistory(store),
+    beta, flags: FLAGS, store, clock, bus: makeBus(), audio, voice, settings: conf, history: makeHistory(store),
     version: { ...version, label: verLabel(version) }, go, startFlow, toShort, applyLook,
     saveSettings: () => store.set('settings', conf),
   });
