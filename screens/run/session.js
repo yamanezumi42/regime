@@ -107,7 +107,7 @@ export function makeSession(deps) {
       const real = (a) => a.filter((x) => !x.choice).length; // 選ぶ行は数えない
       return {
         step, nextStep: st.steps[st.idx + 1] || null,
-        measure: isMeasure(step), elapsed: R.elapsedMs(st, now), choice: step && step.choice ? step : null,
+        measure: isMeasure(step), watch: isMeasure(step) && !!step.watch, elapsed: R.elapsedMs(st, now), choice: step && step.choice ? step : null,
         left: R.remainingMs(st, now), end: R.endTime(st, now), delay: R.delaySec(st, now),
         paused: st.pausedAt != null, done: st.done, idx: Math.max(0, real(st.steps.slice(0, st.idx + 1)) - 1), count: real(st.steps), short: !!st.short,
       };

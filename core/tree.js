@@ -13,7 +13,7 @@ export const newId = () => `t${++seq}`;
 const selSecOf = (r) => (Number.isInteger(r?.selectSec) ? { selSec: r.selectSec } : {});
 
 /** 行の欄のうち、木が別に持つ物（残りは e に入れてそのまま書き戻す） */
-const OWN = new Set(['id', 'at', 'by', 'seq', 'del', 'name', 'sec', 'color', 'measure', 'routine', 'part', 'args']);
+const OWN = new Set(['id', 'at', 'by', 'seq', 'del', 'name', 'sec', 'color', 'measure', 'watch', 'routine', 'part', 'args']);
 const extras = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !OWN.has(k)).map(([k, v]) => [k, JSON.parse(JSON.stringify(v))]));
 
 /** 部品の行の秒（筋トレ＝args.min 分・ほか args.sec） */

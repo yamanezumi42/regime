@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "id": "tidy1217",
+  "name": "片づけ（12/17）",
+  "home": true,
+  "color": "c13",
+  "items": [
+    {
+      "id": "k01",
+      "name": "目の前のペットボトルを捨てる",
+      "sec": 60,
+      "color": "c5",
+      "say": "目の前のペットボトルを捨てる",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    },
+    {
+      "id": "k02",
+      "name": "プロテインの容器を台所へ持っていき水につける",
+      "sec": 120,
+      "color": "c9",
+      "say": "プロテインの容器を台所へ持っていき水につける",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    },
+    {
+      "id": "k03",
+      "name": "生ハム・チーズ・ピザの写真を撮って Claude に送る",
+      "sec": 180,
+      "color": "c12",
+      "say": "生ハム・チーズ・ピザの写真を撮って Claude に送る",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    },
+    {
+      "id": "k04",
+      "name": "玄関のゴミ袋を捨てに行く",
+      "sec": 300,
+      "color": "c7",
+      "say": "玄関のゴミ袋を捨てに行く",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    },
+    {
+      "id": "k05",
+      "name": "外の踊り場の箱4つと段ボール1つを中に入れる",
+      "sec": 300,
+      "color": "c8",
+      "say": "外の踊り場の箱4つと段ボール1つを中に入れる",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    },
+    {
+      "id": "k06",
+      "name": "入れた物を整理する",
+      "sec": 900,
+      "color": "c3",
+      "say": "入れた物を整理する",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    },
+    {
+      "id": "k07",
+      "name": "熱いお風呂に入る",
+      "sec": 1200,
+      "color": "c10",
+      "say": "熱いお風呂に入る",
+      "media": null,
+      "measure": true,
+      "watch": true,
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    }
+  ],
+  "updatedAt": "2026-12-17T18:55:00+09:00",
+  "updatedBy": "claude",
+  "stamp": {
+    "head": {
+      "at": "2026-12-17T18:53:51.542+09:00",
+      "by": "claude",
+      "seq": 1832091777311
+    }
+  }
+}

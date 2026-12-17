@@ -36,6 +36,7 @@ export function mount(el, app) {
       <div class="run-part"></div>
       <div class="run-choice" hidden></div>
       <div class="run-paused">${icon('pause')}</div>
+      <button class="run-done" data-a="done" data-gesture="1" aria-label="済み" hidden>${icon('check')}<span>済み</span></button>
     </div>
     <div class="run-next">${icon('arrow')}<span data-v="next"></span></div>
     <div class="run-ctl">
@@ -49,6 +50,7 @@ export function mount(el, app) {
   const img = /** @type {HTMLImageElement} */ (root.querySelector('.run-media'));
   const linkEl = /** @type {HTMLAnchorElement} */ (root.querySelector('.run-link'));
   const shortBtn = /** @type {HTMLElement} */ (root.querySelector('.run-short'));
+  const doneBtn = /** @type {HTMLElement} */ (root.querySelector('.run-done')); // ストップウォッチの行（watch）だけ出す
   const canShort = app.hasShort ? app.hasShort(ses.state.flow) : false;
   const media = (m) => `data/media/${encodeURIComponent(m)}`;
   const pre = new Image();
@@ -89,6 +91,7 @@ export function mount(el, app) {
     drawPart(w);
     root.classList.toggle('is-paused', w.paused);
     root.classList.toggle('is-up', w.measure);
+    if (doneBtn.hidden === w.watch) doneBtn.hidden = !w.watch;
     root.classList.toggle('is-late', w.delay > 0);
     raf = requestAnimationFrame(draw);
   }
@@ -129,6 +132,7 @@ export function mount(el, app) {
     app.audio.unlock();
     const t = /** @type {HTMLElement} */ (e.target).closest('button');
     if (t && t.dataset.a === 'short') app.toShort();
+    if (t && t.dataset.a === 'done' && ses.view()?.watch) ses.done();
     if (t && t.dataset.pick) ses.choose(t.dataset.pick);
   });
 
@@ -143,7 +147,7 @@ export function mount(el, app) {
       app.audio.unlock();
       const w = ses.view();
       if (!w || w.choice) return;
-      if (w.paused) ses.resume(); else if (w.measure) ses.done(); else ses.pause();
+      if (w.paused) ses.resume(); else if (w.measure && !w.watch) ses.done(); else ses.pause(); // ストップウォッチは押す＝止める（済みはボタン）
     },
     swipe: (dir) => { go.swiped(); if (dir === 'left') ses.done(); else ses.prev(); },
     dial: (sec) => { if (sec != null && (ses.view()?.measure || ses.view()?.choice)) return; dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
