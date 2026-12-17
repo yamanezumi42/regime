@@ -101,7 +101,7 @@ export function measuredRows(st) {
   for (const ev of st.events || []) {
     if (ev.k !== 'item_end' || !(ev.how === 'done' || ev.how === 'next')) continue;
     const s = (st.steps || []).find((x) => x.addr === ev.item);
-    if (!isMeasure(s)) continue;
+    if (!isMeasure(s) || s.watch) continue; // ストップウォッチ（watch）は秒をルーティンへ書かない＝毎回0から数え上げ
     by.set(ev.item, { addr: s.addr, routine: s.routine, id: s.id, name: s.name, sec: Math.max(1, Math.round(ev.sec - (ev.paused || 0))) }); // 止めていた間は除く
   }
   return [...by.values()];

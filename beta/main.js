@@ -10,6 +10,7 @@ import { openStore, storePrefix } from './ports/store.js';
 import { makeRemote } from './ports/remote_github.js';
 import { makeHistory } from './ports/history.js';
 import { makePush } from './ports/push.js';
+import { makeTasks } from './ports/tasks_sync.js';
 import { reloadApp } from './ports/reload.js';
 import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
@@ -29,10 +30,11 @@ const LAZY = {
   history: () => import('./screens/history/history.js'),
   plan: () => import('./screens/plan/plan.js'),
   stats: () => import('./screens/stats/stats.js'),
+  tasks: () => import('./screens/tasks/tasks.js'),
   voice: () => import('./screens/voice/voice.js'), // 声の確かめ（URL で開くだけ）
 };
 const SCREENS = { home, run, result, settings, start };
-const TABS = ['home', 'plan', 'stats', 'settings'];
+const TABS = ['home', 'tasks', 'plan', 'stats', 'settings'].filter((t) => FLAGS[t] !== false); // 切った画面はタブに出さない（flags.js）
 const RECORDS_REPO = 'yamanezumi42/regime-records'; // 記録・ずらしの置き場（非公開）
 const PUBLIC_REPO = 'yamanezumi42/regime'; // ルーティンの置き場（公開）
 const getJSON = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u))));
@@ -52,6 +54,7 @@ async function show() {
   const my = ++showing;
   const name = (location.hash.match(/^#\/(\w+)/) || [])[1] || 'home';
   if (!FLAGS.edit && (name === 'edit' || name === 'history')) { go('home'); return; } // 直す入口は切ってある（flags.js）
+  if (FLAGS[name] === false) { go('home'); return; } // 予定表・集計も切ってある（flags.js）
   let scr = SCREENS[name];
   if (!scr && LAZY[name]) { try { scr = await LAZY[name](); } catch (e) { console.error(e); } }
   if (my !== showing) return;
@@ -137,14 +140,16 @@ async function boot() {
   mountCorner(/** @type {HTMLElement} */ (document.getElementById('corner')), app);
   wireTips();
   wireNav();
+  document.querySelectorAll('.tab').forEach((t) => { if (!TABS.includes((t.getAttribute('href') || '').slice(2))) t.remove(); });
   wireRecords(store, clock);
   app.reload = () => reloadApp({
     sw: navigator.serviceWorker, flushed: () => store.flushed(), reload: () => location.reload(),
-    send: () => Promise.all([app.sendNow(), app.pubSync?.flush(), app.planSync?.flush()]),
+    send: () => Promise.all([app.sendNow(), app.pubSync?.flush(), app.planSync?.flush(), app.tasks?.flush()]),
   });
   app.push = makePush({ store, beta, device: () => conf.device });
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
   await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms) });
+  app.tasks = makeTasks({ store, remote: app.recRemote, stamp: () => app.stamp(), onChange: () => app.bus.emit('tasks') });
   const ok = app.routines;
   app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf });
   app.startParts();
@@ -156,6 +161,7 @@ async function boot() {
   app.pubSync.flush();
   app.planSync.flush();
   app.pullPlan();
+  app.tasks.pull().then(() => app.tasks.flush());
   if (app.session.restoreSaved()) go('run'); else show();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -209,7 +215,7 @@ function wireRecords(store, clock) {
     app.history.add(ev, st.run, st.flow);
     if (ev.k === 'run_end') app.sendNow();
   });
-  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); };
+  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); app.tasks?.flush(); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); });
   window.addEventListener('online', all);
 }

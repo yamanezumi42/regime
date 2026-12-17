@@ -54,7 +54,7 @@ export function flatten(routines, rootId, opt = {}) {
         const own = sh && Number.isInteger(sh.sec?.[e.id]) ? sh.sec[e.id] : e.sec;
         const sec = Number.isInteger(over[e.id]) ? over[e.id] : own;
         out.push({ addr, id: e.id, routine: r.id, name: e.name, sec, planSec: sec,
-          color: e.color || 'c1', say: e.say || e.name, kind: e.kind, ...(e.measure ? { measure: true } : {}), ...(isLink(e.link) ? { link: e.link } : {}),
+          color: e.color || 'c1', say: e.say || e.name, kind: e.kind, ...(e.measure ? { measure: true } : {}), ...(e.measure && e.watch ? { watch: true } : {}), ...(isLink(e.link) ? { link: e.link } : {}),
           ...(e.media ? { media: e.media } : {}), ...(t ? { tag: t } : {}), ...(sel.length ? { sel } : {}) });
       }
     }
