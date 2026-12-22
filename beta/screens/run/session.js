@@ -3,6 +3,7 @@
 import * as R from '../../core/runner.js';
 import { soundsFor } from '../../core/cues.js';
 import { isMeasure } from '../../core/select.js';
+import { extend, want, leave, groupLeft, allLeft } from '../../core/run_more.js';
 
 /**
  * @param {{ clock: {now:()=>number}, store: any, play: (reqs:any[])=>void, bus?: any,
@@ -79,6 +80,12 @@ export function makeSession(deps) {
     /** 残りを決めた秒に（数字をなぞって離した時） */
     setLeft: (sec) => { if (st) handle(R.setLeft(st, sec, clock.now())); },
     quit: op(R.quit),
+    /** 下から上へスライド＝今の行を5秒伸ばす（2026-12-22 本人） */
+    extend: op((s, now) => extend(s, now)),
+    /** 右上の＋＝「ここに何か足したい」印（実行は止めない） */
+    want: op(want),
+    /** 部品の行（prefix の下）を途中で終えて後ろへ（無ければ終わり） */
+    leave: op((s, prefix, now) => leave(s, now, prefix)),
     /** 短い版へ切り替える（§3-9）。steps＝短い版の列 */
     toShort: (steps) => { if (st && !st.short) handle(R.switchSteps(st, steps, clock.now())); },
     /** 部品の出来事（k: 'part'）を記録に足す。終わった後（中断の理由）でもよい */
@@ -108,7 +115,7 @@ export function makeSession(deps) {
       return {
         step, nextStep: st.steps[st.idx + 1] || null,
         measure: isMeasure(step), watch: isMeasure(step) && !!step.watch, elapsed: R.elapsedMs(st, now), choice: step && step.choice ? step : null,
-        left: R.remainingMs(st, now), end: R.endTime(st, now), delay: R.delaySec(st, now),
+        left: R.remainingMs(st, now), end: R.endTime(st, now), delay: R.delaySec(st, now), grp: groupLeft(st, now), all: allLeft(st, now),
         paused: st.pausedAt != null, done: st.done, idx: Math.max(0, real(st.steps.slice(0, st.idx + 1)) - 1), count: real(st.steps), short: !!st.short,
       };
     },

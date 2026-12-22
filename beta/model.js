@@ -111,6 +111,8 @@ export async function loadModel(app, io) {
     steps: () => app.session?.state?.steps || [],
     current: () => app.session?.view()?.step || null, next: () => app.session?.next(), beta: !!app.beta,
     state: () => app.session?.state || null, pause: () => app.session?.pause(), resume: () => app.session?.resume(),
+    /** 部品の行（住所 prefix の下の歩）を途中で終えて、その後ろへ（ポモドーロの「終わる」・2026-12-22） */
+    leave: (prefix) => app.session?.leave(prefix),
     push: app.push || null,
     flows: () => [...(app.routines || new Map()).values()].filter((r) => r.home).map((r) => ({ id: r.id, name: r.name })),
   });
@@ -198,6 +200,14 @@ export async function loadModel(app, io) {
       if (!r.changed && builtOn === today()) return; // 変わっていなければ画面を描き直さない
       rebuild();
       app.bus.emit('data');
+    },
+    /** その日だけのルーティンを左へスライドして削除（hidden: true・ファイルは消さない） */
+    hideDay(id) {
+      if (!io.days || !dayIds.has(id)) return;
+      const p = io.days.hide(id);
+      rebuild();
+      app.bus.emit('data');
+      return p;
     },
     /** 非公開の置き場からずらしを取る（今月と来月） */
     async pullPlan() {

@@ -1,0 +1,8 @@
+/* 左へスライドして削除（screens/swipe_del.js）。親の変数を指すだけ */
+.sw { position: relative; overflow: hidden; border-radius: var(--radius); touch-action: pan-y; }
+.sw-front { position: relative; z-index: 1; transition: transform .2s ease; touch-action: pan-y; }
+.sw-del { position: absolute; top: 0; right: 0; bottom: 0; width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--c-warn); color: var(--c-bg); font-size: 14px; font-weight: 700; }
+.sw-del .ic { width: 22px; height: 22px; }
+.sw:not(.is-open) .sw-del { visibility: hidden; }
+.sw.is-moving .sw-del, .sw.is-open .sw-del { visibility: visible; }

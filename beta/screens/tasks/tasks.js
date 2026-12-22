@@ -4,6 +4,7 @@
 import { listTasks } from '../../core/tasks.js';
 import { icon } from '../../icons/icons.js';
 import { esc } from '../fmt.js';
+import { swWrap, attachSwipeDelete } from '../swipe_del.js';
 
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -17,6 +18,8 @@ function dueLabel(t) {
 }
 
 let off = null;
+/** @type {any} */
+let offSw = () => {};
 
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
@@ -28,10 +31,10 @@ export function mount(el, app) {
     const rows = list.map((t) => {
       const head = t.group !== group ? `<h2 class="tk-h">${esc(t.group)}</h2>` : '';
       group = t.group;
-      return `${head}<button class="tk-row${t.done ? ' is-done' : ''}" data-id="${esc(t.id)}" aria-pressed="${t.done}" data-ui="regime/tasks/row">
+      return `${head}${swWrap(t.id, `<button class="tk-row${t.done ? ' is-done' : ''}" data-id="${esc(t.id)}" aria-pressed="${t.done}" data-ui="regime/tasks/row">
         <span class="tk-box">${t.done ? icon('check') : ''}</span>
         <span class="tk-main"><span class="tk-title">${esc(t.title)}</span>${dueLabel(t)}</span>
-      </button>`;
+      </button>`, 'tk-sw')}`;
     }).join('');
     const n = tk.pending();
     el.innerHTML = `
@@ -39,6 +42,7 @@ export function mount(el, app) {
       <h1 class="set-title">タスク${n ? `<button class="tk-send" data-a="send" aria-label="まだ送っていないチェック ${n}件" data-tip="まだ送っていないチェック。押すと送る">${icon('upload')}<b>${n}</b></button>` : ''}</h1>
       <section class="tk-list">${rows}</section>
     </div>`;
+    offSw.restore?.();
   };
   el.onclick = (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
@@ -47,6 +51,8 @@ export function mount(el, app) {
     if (!row) return;
     tk.mark(row.dataset.id, row.classList.contains('is-done') ? 'reopen' : 'done');
   };
+  // 左へスライドして削除＝やめる（drop・履歴は残す・2026-12-22 本人）
+  offSw = attachSwipeDelete(el, (id) => tk.mark(id, 'drop'));
   off = app.bus.on('tasks', draw);
   draw();
   tk.pull().then(() => tk.flush());
@@ -54,5 +60,7 @@ export function mount(el, app) {
 
 export function unmount() {
   if (typeof off === 'function') off();
+  offSw();
+  offSw = () => {};
   off = null;
 }

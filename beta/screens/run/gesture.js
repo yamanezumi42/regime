@@ -1,6 +1,6 @@
 // @ts-check
 // 実行の画面の指の動き（2026-12-01 本人）：押す＝止める・再開／左へはじく＝次（飛ばす）／右へはじく＝前／
-// 残りの数字を上下になぞる＝秒を増減（離したら確定）。取り違えないよう、最初に動いた向きで1つに決める。
+// 残りの数字を上下になぞる＝秒を増減（離したら確定）。数字の外を下から上へはじく＝5秒伸ばす（2026-12-22 本人）。取り違えないよう、最初に動いた向きで1つに決める。
 
 const SLOP = 10;        // これより動いたら「押す」ではない
 const TAP_MS = 600;     // これより長く置いたら「押す」ではない
@@ -13,7 +13,7 @@ const SKIP = 'button, a, input, select, textarea, label, .run-top, [data-nogestu
 /**
  * @param {HTMLElement} root 画面全体
  * @param {{ shown: () => number, tap: () => void, swipe: (dir: 'left'|'right') => void,
- *   dial: (sec: number|null) => void, commit: (sec: number) => void, drag: (dx: number|null, dir?: 'left'|'right') => void }} on
+ *   up?: () => void, dial: (sec: number|null) => void, commit: (sec: number) => void, drag: (dx: number|null, dir?: 'left'|'right') => void }} on
  */
 export function attachGestures(root, on) {
   /** @type {any} */
@@ -39,7 +39,7 @@ export function attachGestures(root, on) {
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.mode && Math.hypot(dx, dy) >= SLOP) {
       if (g.onNum && Math.abs(dy) > Math.abs(dx)) { g.mode = 'dial'; g.val = on.shown() - dy / STEP; g.y = e.clientY; g.t = e.timeStamp; }
-      else g.mode = Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'none';
+      else g.mode = Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'vert';
     }
     if (g.mode === 'dial') {
       const inc = g.y - e.clientY;
@@ -58,6 +58,11 @@ export function attachGestures(root, on) {
     const dx = e.clientX - s.x0, dy = e.clientY - s.y0, dt = Math.max(1, e.timeStamp - s.t0);
     if (!s.mode) { if (dt < TAP_MS && !s.pass) on.tap(); return; }
     if (s.mode === 'dial') { on.dial(null); on.commit(Math.round(s.val)); return; }
+    if (s.mode === 'vert') {
+      const ay = Math.abs(dy);
+      if (dy < 0 && ay > Math.abs(dx) * 1.3 && (ay >= FLICK || (ay >= FLICK_SHORT && ay / dt >= FLICK_V))) on.up?.();
+      return;
+    }
     if (s.mode !== 'swipe') return;
     const ax = Math.abs(dx);
     const flick = ax > Math.abs(dy) * 1.3 && (ax >= FLICK || (ax >= FLICK_SHORT && ax / dt >= FLICK_V));

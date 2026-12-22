@@ -45,6 +45,7 @@ export function wireGestures(app, sc, api) {
     const isRoot = li.classList.contains('is-root');
     g = { mode: 'wait', id, li, isRoot, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, timer: 0,
       base: api.swiped() === id ? -openW(li) : 0 };
+    app.dataset.touch = '1'; // 指を置いている間は、ほかからの作り直しを待たせる（edit.js の data・2026-12-22）
     if (!isRoot) g.timer = setTimeout(() => startDrag(), HOLD);
   });
 
@@ -53,7 +54,7 @@ export function wireGestures(app, sc, api) {
   function startDrag() {
     if (!g || g.mode !== 'wait') return;
     const hit = find(api.root(), g.id);
-    if (!hit) { g = null; return; }
+    if (!hit) { g = null; delete app.dataset.touch; return; }
     if (api.swiped()) api.setSwiped('');
     const list = /** @type {HTMLElement} */ (app.querySelector('#list'));
     finishAll(list);
@@ -147,7 +148,7 @@ export function wireGestures(app, sc, api) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
       clearTimeout(g.timer);
       const canSwipe = Math.abs(dx) > Math.abs(dy) && (dx < 0 || g.base < 0);
-      if (!canSwipe) { g = null; return; }
+      if (!canSwipe) { g = null; delete app.dataset.touch; return; }
       g.mode = 'swipe';
       g.line = g.li.querySelector('.et-line');
       g.max = openW(g.li);
@@ -168,6 +169,7 @@ export function wireGestures(app, sc, api) {
     if (!g || ev.pointerId !== g.pid) return;
     const cur = g;
     g = null;
+    delete app.dataset.touch;
     clearTimeout(cur.timer);
     if (cur.mode === 'swipe') {
       swallowClick();
@@ -186,6 +188,6 @@ export function wireGestures(app, sc, api) {
   };
   on(window, 'pointerup', (e) => end(e, false));
   on(window, 'pointercancel', (e) => end(e, !g || g.mode !== 'drag'));
-  return () => { if (g) { clearTimeout(g.timer); cancelAnimationFrame(g.raf); } g = null; offs.forEach((f) => f()); };
+  return () => { if (g) { clearTimeout(g.timer); cancelAnimationFrame(g.raf); } g = null; delete app.dataset.touch; offs.forEach((f) => f()); };
 }
 

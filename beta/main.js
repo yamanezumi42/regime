@@ -145,7 +145,7 @@ async function boot() {
   wireRecords(store, clock);
   app.reload = () => reloadApp({
     sw: navigator.serviceWorker, flushed: () => store.flushed(), reload: () => location.reload(),
-    send: () => Promise.all([app.sendNow(), app.pubSync?.flush(), app.planSync?.flush(), app.tasks?.flush()]),
+    send: () => Promise.all([app.sendNow(), app.pubSync?.flush(), app.planSync?.flush(), app.tasks?.flush(), app.days?.flush()]),
   });
   app.push = makePush({ store, beta, device: () => conf.device });
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
@@ -165,6 +165,7 @@ async function boot() {
   app.pullPlan();
   app.pullDays();
   app.tasks.pull().then(() => app.tasks.flush());
+  app.days.flush();
   if (app.session.restoreSaved()) go('run'); else show();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -218,7 +219,7 @@ function wireRecords(store, clock) {
     app.history.add(ev, st.run, st.flow);
     if (ev.k === 'run_end') app.sendNow();
   });
-  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); app.tasks?.flush(); };
+  const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); app.tasks?.flush(); app.days?.flush(); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); else app.pullDays?.(); });
   window.addEventListener('online', all);
 }

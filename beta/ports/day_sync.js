@@ -7,6 +7,8 @@ import { DAY_DIR } from '../core/day.js';
 /**
  * @param {{ store: any, remote: any }} o
  */
+const RETRY = 3;
+
 export function makeDays(o) {
   /** @returns {Record<string, { sha: string, doc: any }>} path → 版と中身 */
   const cache = () => o.store.get('days:docs') || {};
@@ -38,9 +40,57 @@ export function makeDays(o) {
     return busy;
   }
 
+  // 左へスライドして削除（2026-12-22 本人）：hidden: true を書く。書けない時は溜め（store 'days:hide'）に残して後で送る
+  const queue = () => /** @type {string[]} */ (o.store.get('days:hide') || []);
+  let sending = null;
+
+  /** 溜めた削除を送る：読む → hidden: true → 読んだ版（sha）を添えて書く。間に書かれた（409/422）時は読み直す */
+  function flush() {
+    if (sending) return sending;
+    sending = (async () => {
+      if (!queue().length) return { status: 0 };
+      if (!o.remote.ready()) return { status: -1 };
+      let status = 0;
+      for (const id of queue()) {
+        const path = `${DAY_DIR}/${id}.json`;
+        let done = false;
+        for (let i = 0; i < RETRY && !done; i++) {
+          let r;
+          try { r = await o.remote.read(path); } catch { r = { status: 0 }; }
+          status = r.status;
+          if (r.status === 404) { done = true; break; } // 無い＝消す物が無い
+          if (r.status !== 200 || !r.json) break;
+          const doc = { ...r.json, hidden: true };
+          let w;
+          try { w = await o.remote.write(path, doc, r.sha, `phone day hide ${id}`); } catch { w = { ok: false, status: 0 }; }
+          status = w.status;
+          if (w.ok) {
+            done = true;
+            const c = cache();
+            c[path] = { sha: w.sha || '', doc };
+            o.store.set('days:docs', c);
+          } else if (w.status !== 409 && w.status !== 422) break;
+        }
+        if (done) o.store.set('days:hide', queue().filter((x) => x !== id));
+        else break;
+      }
+      return { status };
+    })().finally(() => { sending = null; });
+    return sending;
+  }
+
   return {
-    pull,
-    /** 前に読んだ中身の全部 */
-    docs: () => Object.values(cache()).map((x) => x.doc),
+    pull, flush,
+    /** 前に読んだ中身の全部（まだ送っていない削除は hidden にして返す） */
+    docs: () => {
+      const hide = new Set(queue());
+      return Object.values(cache()).map((x) => (hide.has(x.doc?.id) ? { ...x.doc, hidden: true } : x.doc));
+    },
+    /** その日だけのルーティンを隠す（端末ではすぐ消え、置き場へは送れた時に） */
+    hide(id) {
+      if (!queue().includes(id)) o.store.set('days:hide', [...queue(), id]);
+      return flush();
+    },
+    pending: () => queue().length,
   };
 }

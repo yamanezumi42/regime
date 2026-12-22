@@ -6,8 +6,8 @@
 // DOM・fetch・Date.now は使わない。
 import { cmpStamp } from './merge.js';
 
-/** 端末から送る操作の種類：done＝済み・reopen＝済みを戻す */
-export const OPS = ['done', 'reopen'];
+/** 端末から送る操作の種類：done＝済み・reopen＝済みを戻す・drop＝やめる（左へスライドして削除・履歴は残す・2026-12-22 本人） */
+export const OPS = ['done', 'reopen', 'drop'];
 
 /** item の印（無い物は足した日時を印の代わりにする＝後から何か入れればそちらが勝つ） */
 export function itemStamp(it) {
@@ -25,10 +25,10 @@ export function applyOp(doc, op) {
   const st = { at: op.at, by: op.by, seq: op.seq };
   if (cmpStamp(st, itemStamp(doc.items[i])) <= 0) return doc;
   const it = { ...doc.items[i], stamp: st };
-  if (op.act === 'done') { it.status = 'done'; it.done_at = op.at; } else { it.status = 'open'; it.done_at = null; }
+  if (op.act === 'done') { it.status = 'done'; it.done_at = op.at; } else if (op.act === 'drop') { it.status = 'dropped'; it.done_at = op.at; } else { it.status = 'open'; it.done_at = null; }
   const items = doc.items.slice();
   items[i] = it;
-  const history = [...(doc.history || []), { at: op.at, id: op.id, action: op.act, detail: 'リジームでチェック', by: op.by }];
+  const history = [...(doc.history || []), { at: op.at, id: op.id, action: op.act, detail: op.act === 'drop' ? 'リジームで削除' : 'リジームでチェック', by: op.by }];
   const ms = (s) => Date.parse(String(s || '')) || 0;
   const updated_at = ms(op.at) > ms(doc.updated_at) ? op.at : doc.updated_at;
   return { ...doc, items, history, updated_at };

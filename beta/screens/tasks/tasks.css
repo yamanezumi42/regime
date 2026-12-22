@@ -19,3 +19,5 @@
 .tk-due.is-near b { color: var(--c-accent); }
 .tk-due.is-late b { color: var(--c-warn); }
 .tk-due b { font-weight: normal; }
+.tk-sw { margin-bottom: 6px; }
+.tk-sw .tk-row { margin-bottom: 0; }
