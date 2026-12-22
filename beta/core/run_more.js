@@ -50,7 +50,7 @@ export function want(st, now) {
   const s = st.steps[st.idx];
   if (!s) return [];
   let p = null, n = null;
-  for (let i = st.idx - 1; i >= 0 && !p; i--) if (!st.steps[i].choice) p = st.steps[i];
+  for (let i = st.idx - 1; i >= 0 && !p; i--) if (!st.steps[i].choice && !st.steps[i].prep) p = st.steps[i];
   for (let i = st.idx + 1; i < st.steps.length && !n; i++) if (!st.steps[i].choice) n = st.steps[i];
   const ev = { t: now, k: 'want', flow: st.flow, routine: s.routine || '', item: s.addr, name: s.name,
     prev: p ? p.addr : '', prevName: p ? p.name : '', next: n ? n.addr : '', nextName: n ? n.name : '' };

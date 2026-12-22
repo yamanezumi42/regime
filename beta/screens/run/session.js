@@ -7,7 +7,7 @@ import { extend, want, leave, groupLeft, allLeft } from '../../core/run_more.js'
 
 /**
  * @param {{ clock: {now:()=>number}, store: any, play: (reqs:any[])=>void, bus?: any,
- *   settings?: { sfx?: boolean, voice?: boolean }, cues?: any }} deps
+ *   settings?: { sfx?: boolean, voice?: boolean }, cues?: any, prep?: number }} deps prep＝始める前の猶予の秒（core/prep.js）
  */
 export function makeSession(deps) {
   const { clock, store, play } = deps;
@@ -46,7 +46,7 @@ export function makeSession(deps) {
   return {
     get state() { return st; },
     begin(steps, flow, run, extra = {}) {
-      const r = R.start(steps, flow, run, clock.now(), deps.cues || R.DEFAULT_CUES, extra);
+      const r = R.start(steps, flow, run, clock.now(), deps.cues || R.DEFAULT_CUES, { prep: deps.prep || 0, ...extra });
       st = r.st;
       handle(r.out);
     },
@@ -111,7 +111,7 @@ export function makeSession(deps) {
       if (!st) return null;
       const now = clock.now();
       const step = st.steps[st.idx];
-      const real = (a) => a.filter((x) => !x.choice).length; // 選ぶ行は数えない
+      const real = (a) => a.filter((x) => !x.choice && !x.prep).length; // 選ぶ行・猶予は数えない
       return {
         step, nextStep: st.steps[st.idx + 1] || null,
         measure: isMeasure(step), watch: isMeasure(step) && !!step.watch, elapsed: R.elapsedMs(st, now), choice: step && step.choice ? step : null,
