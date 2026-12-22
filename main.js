@@ -2,7 +2,7 @@
 // 本体：データの読み込み・係の組み立て・画面の切り替え（SPEC §6-9）。短く保つ。
 import { makeBus } from './core/bus.js';
 import { systemClock } from './core/clock.js';
-import { NEXT_WORD } from './core/cues.js';
+import { PREP_SEC, PREP_SAY } from './core/prep.js';
 import { makeOutbox } from './core/log.js';
 import { lastPicks } from './core/select.js';
 import { liveRuns } from './core/fix.js';
@@ -84,7 +84,7 @@ async function show() {
 function voiceUrls(steps) {
   const map = {};
   const add = (t) => { if (t && app.voice[t]) map[`say:${t}`] = `data/voice/${app.voice[t]}`; };
-  add(NEXT_WORD);
+  add(PREP_SAY);
   for (const s of steps) { add(s.say); (s.sayParts || []).forEach(add); }
   return map;
 }
@@ -97,7 +97,8 @@ async function startFlow(id, short = false) {
   await audio.prefetch(voiceUrls(steps));
   await audio.decodeAll();
   const picks = lastPicks(liveRuns(app.history.runs())); // 選ぶ行の数え下げが0の時は前回選んだ方
-  app.session.begin(steps, id, runId(app.clock.now()), { short, picks });
+  // 開いて確かめ（tests/smoke）だけ Prepare を外せる（window.__regimeNoPrep）。本人の端末では常に入る
+  app.session.begin(steps, id, runId(app.clock.now()), { short, picks, ...(/** @type {any} */ (window).__regimeNoPrep ? { prep: 0 } : {}) });
   go('run');
 }
 
@@ -156,7 +157,7 @@ async function boot() {
   app.records = makeRecords({ store, remote: app.recRemote, onChange: () => app.bus.emit('records') }); // 記録のタブ（summary/daily.json・読むだけ）
   app.tasks = makeTasks({ store, remote: app.recRemote, stamp: () => app.stamp(), onChange: () => app.bus.emit('tasks') });
   const ok = app.routines;
-  app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf });
+  app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf, prep: PREP_SEC });
   app.startParts();
   // ホームの流れの読み上げは先に取っておく（AudioContext はまだ作らない）
   const homeSteps = [...ok.values()].filter((r) => r.home).flatMap((r) => app.stepsOf(r.id));

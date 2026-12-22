@@ -4,6 +4,7 @@
 // 返す物：記録（k: run_start など。state.events にも足す）と合図（k: 'cue'。記録には残さない）。
 
 import { isWait, withChoices, dropOnPick, autoPick, cutPicked, unpick, liveEvents } from './select.js';
+import { prepStep } from './prep.js';
 
 export const DEFAULT_CUES = { beeps: [3, 2, 1], nextAt: 6 };
 
@@ -14,10 +15,11 @@ export const SKIP_RATIO = 1 / 3;
 export function start(steps, flow, run, now, cues = DEFAULT_CUES, extra = {}) {
   if (!steps.length) throw new Error('empty');
   steps = withChoices(steps);
-  const total = steps.reduce((a, s) => a + s.sec, 0);
+  if (extra.prep > 0) steps = [prepStep(steps[0], extra.prep), ...steps]; // 始める前の猶予（prep.js）。予定（plan）には入れない
+  const total = steps.reduce((a, s) => a + (s.prep ? 0 : s.sec), 0);
   const st = {
     run, flow, steps, cues, idx: 0, itemStartedAt: now, addSec: 0, pausedAt: null,
-    pausedSec: 0, lastBeat: now, startedAt: now, plannedEnd: now + total * 1000,
+    pausedSec: 0, lastBeat: now, startedAt: now, plannedEnd: now + (total + (extra.prep > 0 ? extra.prep : 0)) * 1000,
     fired: [], done: false, events: [], short: !!extra.short, picks: extra.picks || {}, // picks＝まとまりごとの前回選んだ方
   };
   const out = [];
@@ -38,7 +40,7 @@ export function beginItem(st, out, t) {
   const s = cur(st);
   st.fired = allMarks(st).filter((m) => m * 1000 >= s.sec * 1000);
   if (s.choice) return; // 選ぶ行は記録に残さない（選んだ物は k:'choice'）
-  rec(st, out, { t, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, ...(s.tag ? { tag: s.tag } : {}), ...(s.part ? { isPart: true } : {}) });
+  if (!s.prep) rec(st, out, { t, k: 'item_start', routine: s.routine, item: s.addr, planSec: s.planSec, ...(s.tag ? { tag: s.tag } : {}), ...(s.part ? { isPart: true } : {}) });
   out.push({ t, k: 'cue', c: 'name', say: s.say, ...(s.sayParts ? { parts: s.sayParts } : {}) });
 }
 
@@ -46,7 +48,7 @@ function allMarks(st) { return [st.cues.nextAt, ...st.cues.beeps]; }
 
 export function endItem(st, out, t, how) {
   const s = cur(st);
-  if (s.choice) return;
+  if (s.choice || s.prep) return; // 猶予の行も記録に残さない
   const paused = st.pausedAt != null ? t - st.pausedAt : 0;
   const sec = Math.round((t - st.itemStartedAt) / 1000 * 10) / 10;
   rec(st, out, { t, k: 'item_end', item: s.addr, how, sec, paused: Math.round((st.pausedSec + paused) / 100) / 10 });
@@ -259,14 +261,14 @@ export function summary(st) {
   const endEv = [...st.events].reverse().find((e) => e.k === 'run_end');
   // 途中で終えた時（how='quit'）：手を付けなかった項目と、手を付けた所までの予定（2026-12-01 本人「中断が結果に出ない」）
   const quit = endEv?.how === 'quit';
-  const real = st.steps.filter((x) => !x.choice); // 選ぶ行は数えない
-  const left = quit ? st.steps.slice(st.idx + 1).filter((x) => !x.choice).map((x) => ({ addr: x.addr, name: x.name, plan: x.planSec })) : [];
+  const real = st.steps.filter((x) => !x.choice && !x.prep); // 選ぶ行・猶予は数えない
+  const left = quit ? st.steps.slice(st.idx + 1).filter((x) => !x.choice && !x.prep).map((x) => ({ addr: x.addr, name: x.name, plan: x.planSec })) : [];
   const reached = new Set(rows.map((r) => r.addr));
   const planDone = st.steps.filter((x) => reached.has(x.addr)).reduce((a, x) => a + (x.planSec || 0), 0);
   const cut = evs.reduce((a, e) => a + (e.k === 'choice' ? e.cut || 0 : 0), 0);
   return { rows, plan: startEv ? startEv.plan - cut : 0,
     actual: startEv && endEv ? Math.round((endEv.t - startEv.t) / 1000) : null, how: endEv?.how,
-    left, planDone, at: quit ? st.steps.slice(0, st.idx + 1).filter((x) => !x.choice).length : real.length, count: real.length };
+    left, planDone, at: quit ? st.steps.slice(0, st.idx + 1).filter((x) => !x.choice && !x.prep).length : real.length, count: real.length };
 }
 
 /**
