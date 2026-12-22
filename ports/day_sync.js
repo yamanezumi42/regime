@@ -84,7 +84,8 @@ export function makeDays(o) {
     /** 前に読んだ中身の全部（まだ送っていない削除は hidden にして返す） */
     docs: () => {
       const hide = new Set(queue());
-      return Object.values(cache()).map((x) => (hide.has(x.doc?.id) ? { ...x.doc, hidden: true } : x.doc));
+      const c = cache(); // 置き場のファイル名の順（読んだ順に入れているので、そのままだと開くたびに並びが変わる）
+      return Object.keys(c).sort().map((p) => c[p]).map((x) => (hide.has(x.doc?.id) ? { ...x.doc, hidden: true } : x.doc));
     },
     /** その日だけのルーティンを隠す（端末ではすぐ消え、置き場へは送れた時に） */
     hide(id) {

@@ -38,13 +38,15 @@ export async function loadModel(app, io) {
     io.getJSON('data/media/index.json').catch(() => ({ files: [] })),
   ]);
   const index = pubSync.overlay(IDX, fIndex);
-  const raw = {};
-  await Promise.all(index.routines.map(async (id) => {
+  // 並行に読むが、入れる順は index.json の順（届いた順に入れるとホームの並びが開くたびに変わった・2026-12-22 本人「更新ボタンを押すたびに順番が変わる」）
+  const got = await Promise.all(index.routines.map(async (id) => {
     let f = null;
     try { f = await io.getJSON(`data/routines/${id}.json`); } catch { f = null; }
     const o = pubSync.overlay(`routines/${id}`, f);
-    raw[id] = o === undefined ? null : o;
+    return o === undefined ? null : o;
   }));
+  const raw = {};
+  index.routines.forEach((id, i) => { raw[id] = got[i]; });
 
   /** @type {Map<string, any>} */
   const parts = new Map();
