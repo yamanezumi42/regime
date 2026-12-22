@@ -11,6 +11,7 @@ import { makeRemote } from './ports/remote_github.js';
 import { makeHistory } from './ports/history.js';
 import { makePush } from './ports/push.js';
 import { makeTasks } from './ports/tasks_sync.js';
+import { makeDays } from './ports/day_sync.js';
 import { reloadApp } from './ports/reload.js';
 import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
@@ -148,7 +149,8 @@ async function boot() {
   });
   app.push = makePush({ store, beta, device: () => conf.device });
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
-  await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms) });
+  app.days = makeDays({ store, remote: app.recRemote }); // その日だけのルーティン（非公開の置き場・2026-12-22）
+  await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms), days: app.days });
   app.tasks = makeTasks({ store, remote: app.recRemote, stamp: () => app.stamp(), onChange: () => app.bus.emit('tasks') });
   const ok = app.routines;
   app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf });
@@ -161,6 +163,7 @@ async function boot() {
   app.pubSync.flush();
   app.planSync.flush();
   app.pullPlan();
+  app.pullDays();
   app.tasks.pull().then(() => app.tasks.flush());
   if (app.session.restoreSaved()) go('run'); else show();
   if ('serviceWorker' in navigator) {
@@ -216,7 +219,7 @@ function wireRecords(store, clock) {
     if (ev.k === 'run_end') app.sendNow();
   });
   const all = () => { app.sendNow(); app.pubSync?.flush(); app.planSync?.flush(); app.tasks?.flush(); };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') all(); else app.pullDays?.(); });
   window.addEventListener('online', all);
 }
 

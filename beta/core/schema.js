@@ -24,6 +24,7 @@ export function checkRoutine(r) {
     if (seen.has(e.id)) errs.push(`items[${i}].id dup ${e.id}`);
     seen.add(e.id);
     const k = entryKind(e);
+    if (e.skip != null && (!Array.isArray(e.skip) || e.skip.some((x) => typeof x !== 'string'))) errs.push(`items[${i}].skip`);
     if (k === 'item') {
       if (typeof e.name !== 'string') errs.push(`items[${i}].name`);
       if (!Number.isInteger(e.sec) || e.sec < 0) errs.push(`items[${i}].sec`);
