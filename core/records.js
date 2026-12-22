@@ -52,17 +52,25 @@ export function studyRun(days, today) {
   return n;
 }
 
-/** 筋トレの連続：日曜〜土曜の週に2回以上の週が続いた数（今の週は数えない） */
+/** 筋トレの連続：月曜〜日曜の週に2回以上の週が続いた数（今の週は数えない・2026-12-22 本人「筋トレの週の期を月から日にしてほしいね」） */
 export function trainRun(days, today) {
-  let sun = addDays(today, -weekday(today));
+  let mon = addDays(today, -((weekday(today) + 6) % 7));
   let n = 0;
   for (let w = 0; w < 520; w++) {
-    sun = addDays(sun, -7);
+    mon = addDays(mon, -7);
     let c = 0;
-    for (let i = 0; i < 7; i++) if (days[addDays(sun, i)]?.train) c++;
+    for (let i = 0; i < 7; i++) if (days[addDays(mon, i)]?.train) c++;
     if (c < 2) break;
     n++;
   }
+  return n;
+}
+
+/** Protein の連続：96g 以上の日が昨日から続いた日数（今日は途中なので数えない・記録の無い日で切れる） */
+export function proteinRun(days, today) {
+  let k = addDays(today, -1);
+  let n = 0;
+  while ((days[k]?.protein ?? 0) >= GOAL_P) { n++; k = addDays(k, -1); }
   return n;
 }
 
@@ -76,25 +84,29 @@ export function summary(days, today, span, ym) {
   const done = ks.filter((k) => k !== today).map((k) => days[k]);
   const ate = done.filter((r) => typeof r.kcal === 'number' && r.kcal > 0);
   const kAvg = ate.length ? Math.round(ate.reduce((a, r) => a + r.kcal, 0) / ate.length) : null;
+  const pr = done.filter((r) => typeof r.protein === 'number' && r.protein > 0);
+  const pAvg = pr.length ? Math.round(pr.reduce((a, r) => a + r.protein, 0) / pr.length) : null;
   return {
     studyRun: studyRun(days, today),
     studyMin: Math.round(ks.reduce((a, k) => a + (days[k].study || 0), 0)),
     trainRun: trainRun(days, today),
     trainN: ks.filter((k) => days[k].train).length,
-    proteinOk: done.filter((r) => typeof r.protein === 'number' && r.protein >= GOAL_P).length,
+    proteinRun: proteinRun(days, today),
+    proteinAvg: pAvg,
+    proteinShort: pAvg == null || pAvg >= GOAL_P ? null : GOAL_P - pAvg, // 平均が目標に何g足りないか（足りていれば null＝出さない）
     kcalAvg: kAvg,
     kcalDiff: kAvg == null ? null : kAvg - GOAL_K,
   };
 }
 
-/** 月のカレンダーのマス（日曜始まり）。null＝前の空き */
+/** 月のカレンダーのマス（月曜始まり・2026-12-22 本人「カレンダーは月曜始まりにしてほしいかな」）。null＝前の空き */
 export function monthCells(y, m, days, today, sel) {
-  const lead = weekday(dkey(y, m, 1));
+  const lead = (weekday(dkey(y, m, 1)) + 6) % 7;
   const out = Array.from({ length: lead }, () => null);
   for (let d = 1; d <= daysIn(y, m); d++) {
     const k = dkey(y, m, d);
     const r = days[k];
-    out.push({ key: k, d, future: k > today, level: k > today ? 0 : level(r?.study), today: k === today, sel: k === sel });
+    out.push({ key: k, d, future: k > today, level: k > today ? 0 : level(r?.study), train: k <= today && r?.train === true, today: k === today, sel: k === sel });
   }
   return out;
 }
@@ -110,10 +122,13 @@ export function monthBounds(days, today) {
 export const shiftMonth = ([y, m], n) => { const t = y * 12 + (m - 1) + n; return [Math.floor(t / 12), (t % 12) + 1]; };
 export const cmpYm = (a, b) => (a[0] - b[0]) * 12 + (a[1] - b[1]);
 
-/** 押した日の欄。今日のたんぱく質・kcal は途中なので色を付けない（up＝目標以上・down＝未満） */
+/** kcal の色（ok＝青・ng＝赤）：目標を超えたら赤（2026-12-22 本人「総キロカロリーは、超えてたら赤じゃないかな。ダメなんだから」） */
+export const kcalTone = (v) => (v == null ? '' : v > GOAL_K ? 'ng' : 'ok');
+
+/** 押した日の欄。今日のたんぱく質・kcal は途中なので色を付けない（たんぱく質＝目標以上で ok（青）・未満で ng（赤）／kcal＝kcalTone） */
 export function dayDetail(days, k, today) {
   const r = days[k] || { study: 0, protein: null, kcal: null, med: false, train: false };
   const now = k === today;
-  const tone = (v, goal) => (now || v == null ? '' : v >= goal ? 'up' : 'down');
-  return { ...r, study: Math.round(r.study || 0), pTone: tone(r.protein, GOAL_P), kTone: tone(r.kcal, GOAL_K) };
+  const pTone = now || r.protein == null ? '' : r.protein >= GOAL_P ? 'ok' : 'ng';
+  return { ...r, study: Math.round(r.study || 0), pTone, kTone: now ? '' : kcalTone(r.kcal) };
 }

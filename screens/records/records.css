@@ -1,5 +1,5 @@
 /* 子：記録のタブ（見本 見本/記録カレンダー.html）。親の変数を指すだけ（色の値は書かない） */
-.rc { font-family: var(--font-b); }
+/* 書体は書かない（親の html の var(--font)＝設定で選んだ書体を受け継ぐ・2026-12-22 前は --font-b（明朝）を直に書いていた） */
 .rc-app { min-height: 22px; padding-right: var(--corner-w); padding-top: 6px; font-size: 13px; color: var(--c-fg-dim); font-weight: 600; letter-spacing: .06em; }
 .rc-title { margin: 2px 0 12px; padding-right: var(--corner-w); font-size: 30px; font-weight: 600; letter-spacing: .06em; }
 .rc-seg { display: flex; background: var(--c-surface); border-radius: 999px; padding: 3px; margin-bottom: 10px; }
@@ -22,22 +22,24 @@
 .rc-li-k::before { background: var(--c-warn); }
 .rc-v { color: var(--c-fg-dim); font-variant-numeric: tabular-nums; }
 .rc-v b { color: var(--c-fg); font-weight: 600; }
-.rc .is-up { color: var(--c-up); }
-.rc .is-down { color: var(--c-down); }
+.rc .is-ok { color: var(--c-up); } /* 青＝良い（たんぱく質が目標以上・kcal が目標以下） */
+.rc .is-ng { color: var(--c-down); } /* 赤＝良くない（たんぱく質が足りない・kcal が超えた） */
 
-/* カレンダー（日曜始まり・マスは日付だけ・地＝勉強の分の6段） */
+/* カレンダー（月曜始まり・マスは日付だけ・地＝勉強の分の6段） */
 .rc-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .rc-wd { text-align: center; font-size: 13px; color: var(--c-fg-dim); padding-bottom: 6px; }
 .rc-wd.wd-0 { color: var(--c-down); }
 .rc-wd.wd-6 { color: var(--c-up); }
 .rc-day { aspect-ratio: 1 / .95; border-radius: 6px; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-b); font-size: 17px; font-weight: 600; color: var(--c-fg); background: var(--c-h0); }
+  font-size: 17px; font-weight: 600; color: var(--c-fg); background: var(--c-h0); }
 .rc-day.l0 { color: var(--c-fg-dim); }
 .rc-day.l1 { background: var(--c-h1); }
 .rc-day.l2 { background: var(--c-h2); }
 .rc-day.l3 { background: var(--c-h3); }
 .rc-day.l4 { background: var(--c-h4); }
 .rc-day.l5 { background: var(--c-h5); color: var(--c-bg); }
+.rc-day.is-train { color: var(--c-train-num); } /* 筋トレした日は数字の色だけ青 */
+.rc-day.l5.is-train { color: var(--c-train-num-on); }
 .rc-day.is-future { background: transparent; color: var(--c-off); box-shadow: inset 0 0 0 1px var(--c-line); }
 .rc-day.is-blank { background: transparent; }
 .rc-day.is-today { box-shadow: inset 0 0 0 1.5px var(--c-accent); }
@@ -55,7 +57,7 @@
 .rc-bar .h3 { background: var(--c-h3); }
 .rc-bar .h4 { background: var(--c-h4); }
 .rc-bar .h5 { background: var(--c-h5); }
-.rc-ticks { position: relative; height: 16px; margin-top: 4px; font-family: var(--font-num); font-size: 11px; color: var(--c-fg-dim); font-variant-numeric: tabular-nums; }
+.rc-ticks { position: relative; height: 16px; margin-top: 4px; font-size: 11px; color: var(--c-fg-dim); font-variant-numeric: tabular-nums; }
 .rc-ticks span { position: absolute; top: 0; transform: translateX(-50%); }
 .rc-ticks span:first-child { transform: none; }
 .rc-ticks span:last-child { transform: translateX(-100%); }
@@ -65,8 +67,8 @@
 .rc-date { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
 .rc-line { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--c-fg-dim); }
 .rc-line b { color: var(--c-fg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.rc-line b.is-up { color: var(--c-up); }
-.rc-line b.is-down { color: var(--c-down); }
+.rc-line b.is-ok { color: var(--c-up); }
+.rc-line b.is-ng { color: var(--c-down); }
 .rc-did { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding-left: 8px; font-size: 15px; color: var(--c-off); }
 .rc-did i { width: 1px; height: 14px; background: var(--c-line); }
 .rc-did .on-med { color: var(--c-good); font-weight: 600; }
