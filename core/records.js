@@ -2,6 +2,10 @@
 // 記録のタブの計算（2026-12-22 本人）。データ＝非公開 regime-records の summary/daily.json（PC の tools/daily_sum.py が書く）。
 // 形＝{ schema: 1, days: { "YYYY-MM-DD": { study: 分, protein: g, kcal, med: bool, train: bool } } }（足すだけ）。
 // 日付は朝4時で替わる日（アプリの today）。DOM・Date.now を使わない（Node でテストする）。
+// 朝の準備（2026-12-23 本人）：部品 am_wake の m04「薬を飲む」を済ませた日は、daily.json がまだ無くても端末の記録から薬の印を出す（withRoutine）。
+import { liveRuns } from './fix.js';
+import { liveEvents } from './select.js';
+import { logicalDay } from './plan.js';
 
 export const DAILY_PATH = 'summary/daily.json';
 export const STUDY_LINE = 25; // この分以上で「勉強した日」
@@ -38,7 +42,46 @@ export function cleanDays(doc) {
   for (const [k, r] of Object.entries(days)) {
     if (!/^\d{4}-\d\d-\d\d$/.test(k) || !r || typeof r !== 'object') continue;
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-    out[k] = { study: num(r.study) ?? 0, protein: num(r.protein), kcal: num(r.kcal), med: r.med === true, train: r.train === true };
+    out[k] = { study: num(r.study) ?? 0, protein: num(r.protein), kcal: num(r.kcal), med: r.med === true, train: r.train === true, ...(r.medHand === true ? { medHand: true } : {}) };
+  }
+  return out;
+}
+
+/** 部品と行 → 済ませたら数える物（tools/daily_sum.py の ROUTINE_DID と同じ） */
+export const ROUTINE_DID = { 'am_wake/m04': 'med', 'am_wake/m06': 'veg' };
+
+/**
+ * 端末の記録 → 日付（朝4時で替わる）ごとの { med, veg }。どのルーティンから流れても、部品の行を済み・次へで終えた日だけ。
+ * 削除した記録・選び直しで取り消した分は外す（daily_sum.py・when.py と同じ数え方）
+ * @param {any[]} runs @returns {Record<string, { med?: true, veg?: true }>}
+ */
+export function routineDid(runs) {
+  const out = {};
+  for (const r of liveRuns(runs || [])) {
+    const ev = liveEvents(r.events || []);
+    const rt = new Map(ev.filter((e) => e.k === 'item_start').map((e) => [e.item, e.routine]));
+    for (const e of ev) {
+      if (e.k !== 'item_end' || (e.how !== 'done' && e.how !== 'next')) continue;
+      const what = ROUTINE_DID[`${rt.get(e.item)}/${String(e.item || '').split('/').pop()}`];
+      const ms = typeof e.t === 'number' ? e.t : Date.parse(e.t);
+      if (!what || !Number.isFinite(ms)) continue;
+      (out[logicalDay(ms)] ||= {})[what] = true;
+    }
+  }
+  return out;
+}
+
+/**
+ * 置き場の中身に端末の記録の薬の印を重ねる（今日のように daily.json がまだ無い日のため）。true にするだけ・手の印（medHand）の日は変えない。
+ * 野菜ジュースのたんぱく質・kcal は足さない（今日は途中・食事の CSV と二重になる。PC の daily_sum.py が足す）
+ * @param {Record<string, any>} days @param {Record<string, { med?: true }>} did @param {string} today
+ */
+export function withRoutine(days, did, today) {
+  const out = { ...days };
+  for (const [k, x] of Object.entries(did || {})) {
+    if (!x.med || k > today) continue;
+    const r = out[k] || { study: 0, protein: null, kcal: null, med: false, train: false };
+    if (!r.med && !r.medHand) out[k] = { ...r, med: true };
   }
   return out;
 }
