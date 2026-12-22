@@ -1,22 +1,28 @@
 // @ts-check
-// 左へスライドして「削除」（2026-12-22 本人：ホームのその日だけのルーティン・タスク）。
-// 形：<div class="sw" data-id="…"><button class="sw-del">…</button><div class="sw-front">…</div></div>
-// 前の面を左へ動かすと後ろの削除のボタンが見える。押すと onDelete(id)。ほかを押す・右へ戻すと閉じる。
+// 左へスライドして「削除」（2026-12-22 本人：ホームの全部のカード＝隠す・削除の2つ／タスク＝削除）。
+// 形：<div class="sw" data-sw="…" data-n="ボタンの数"><div class="sw-acts"><button class="sw-del" data-swa="…">…</button>…</div><div class="sw-front">…</div></div>
+// 前の面を左へ動かすと後ろのボタンが見える。押すと onDelete(id, 押したボタンの種類)。ほかを押す・右へ戻すと閉じる。
 // スライドの後と、開いている時にほかを押した時の click は通さない（START・チェックを押さない）。
 import { icon } from '../icons/icons.js';
 
-const OPEN = 96;  // 開いた時に動かす幅（削除のボタンの幅）
+const BTN = 88;  // ボタン1つの幅（開いた時に動かす幅＝ボタンの数×これ）
 const SLOP = 10;
+/** 削除だけ（タスク） */
+export const DEL = [{ a: 'del', ic: 'trash', label: '削除' }];
+/** 隠す（今日だけ）・削除（ずっと）（ホーム） */
+export const HIDE_DEL = [{ a: 'hide', ic: 'eyeoff', label: '隠す' }, ...DEL];
 
-/** 削除のボタンつきの包み（中身の html を前の面にする） */
-export function swWrap(id, inner, cls = '') {
+/** ボタンつきの包み（中身の html を前の面にする）。acts＝並べるボタン（右端が最後） */
+export function swWrap(id, inner, cls = '', acts = DEL) {
   const e = String(id).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  return `<div class="sw ${cls}" data-sw="${e}"><button class="sw-del" data-swdel="${e}" aria-label="削除">${icon('trash')}<span>削除</span></button><div class="sw-front">${inner}</div></div>`;
+  const btns = acts.map((x) => `<button class="sw-del sw-${x.a}" data-swdel="${e}" data-swa="${x.a}" aria-label="${x.label}">${icon(x.ic)}<span>${x.label}</span></button>`).join('');
+  return `<div class="sw ${cls}" data-sw="${e}" data-n="${acts.length}"><div class="sw-acts">${btns}</div><div class="sw-front">${inner}</div></div>`;
 }
+const openW = (w) => BTN * (Number(w.dataset.n) || 1);
 
 /**
  * @param {HTMLElement} root 一覧の外側（描き直しても付け直さなくてよい）
- * @param {(id: string) => void} onDelete
+ * @param {(id: string, a: string) => void} onDelete a＝押したボタンの種類（'del'・'hide'）
  * @returns {(() => void) & { busy: () => boolean, restore: () => void }} 外す関数（busy＝指を置いている・restore＝描き直した後に開いていた行を開き直す）
  */
 export function attachSwipeDelete(root, onDelete) {
@@ -45,7 +51,7 @@ export function attachSwipeDelete(root, onDelete) {
     const w = /** @type {HTMLElement|null} */ (t.closest('.sw'));
     if (open && open !== w) { close(); eatClick(); return; }
     if (!w) return;
-    g = { w, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: w === open ? -OPEN : 0, mode: '', x: 0 };
+    g = { w, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: w === open ? -openW(w) : 0, mode: '', x: 0 };
   };
   const move = (e) => {
     if (!g || e.pointerId !== g.id) return;
@@ -57,7 +63,7 @@ export function attachSwipeDelete(root, onDelete) {
     if (g.mode !== 'x') return;
     e.preventDefault();
     g.w.classList.add('is-moving');
-    g.x = Math.max(-OPEN * 1.3, Math.min(0, g.base + dx));
+    g.x = Math.max(-openW(g.w) * 1.3, Math.min(0, g.base + dx));
     setX(g.w, g.x, false);
   };
   const up = (e) => {
@@ -66,7 +72,7 @@ export function attachSwipeDelete(root, onDelete) {
     s.w.classList.remove('is-moving');
     if (s.mode === 'x') {
       eatClick();
-      if (s.x < -OPEN / 2) { setX(s.w, -OPEN, true); s.w.classList.add('is-open'); open = s.w; } else { setX(s.w, 0, true); s.w.classList.remove('is-open'); if (open === s.w) open = null; }
+      if (s.x < -Math.min(openW(s.w), 140) / 2) { setX(s.w, -openW(s.w), true); s.w.classList.add('is-open'); open = s.w; } else { setX(s.w, 0, true); s.w.classList.remove('is-open'); if (open === s.w) open = null; }
       keep = openId();
       return;
     }
@@ -84,7 +90,7 @@ export function attachSwipeDelete(root, onDelete) {
     if (del) {
       e.preventDefault(); e.stopPropagation();
       open = null; keep = '';
-      onDelete(del.dataset.swdel || '');
+      onDelete(del.dataset.swdel || '', del.dataset.swa || 'del');
       return;
     }
     if (Date.now() - eat < 500) { e.preventDefault(); e.stopPropagation(); }
@@ -109,7 +115,7 @@ export function attachSwipeDelete(root, onDelete) {
       open = null;
       const w = id ? /** @type {HTMLElement|null} */ ([...root.querySelectorAll('.sw')].find((x) => /** @type {HTMLElement} */ (x).dataset.sw === id) || null) : null;
       if (!w) { keep = ''; return; }
-      setX(w, -OPEN, false);
+      setX(w, -openW(w), false);
       w.classList.add('is-open');
       open = w;
     },

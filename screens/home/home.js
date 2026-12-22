@@ -5,7 +5,7 @@ import { spanSec } from '../../core/select.js';
 import { crossesBedtime } from '../../core/plan.js';
 import { icon } from '../../icons/icons.js';
 import { mmss, hhmm, esc, tagName, span } from '../fmt.js';
-import { swWrap, attachSwipeDelete } from '../swipe_del.js';
+import { swWrap, attachSwipeDelete, HIDE_DEL } from '../swipe_del.js';
 
 let timer = 0;
 let offs = [];
@@ -19,7 +19,7 @@ export function mount(el, app) {
   const draw = () => {
     const now = app.clock.now();
     const day = app.planOf(app.today());
-    const flows = [...app.routines.values()].filter((r) => r.home);
+    const flows = [...app.routines.values()].filter((r) => r.home && !app.hiddenToday?.(r.id));
     const cards = flows.map((r) => {
       const isShort = short.has(r.id);
       const steps = app.stepsOf(r.id, { short: isShort });
@@ -90,8 +90,8 @@ export function mount(el, app) {
     out.classList.toggle('is-old', old != null && app.clock.now() - old > DAY);
   };
   draw();
-  // その日だけのルーティンは左へスライドして削除（2026-12-22 本人）。指を置いている間は描き直しを待たせる
-  sw = attachSwipeDelete(el, (id) => { app.hideDay?.(id); });
+  // 全部のカードを左へスライド＝隠す（今日だけ）・削除（ずっと・データは消さない）（2026-12-22 本人）。指を置いている間は描き直しを待たせる
+  sw = attachSwipeDelete(el, (id, a) => { if (a === 'hide') app.hideToday?.(id); else app.removeHome?.(id); });
   let later = 0;
   const redraw = () => { if (sw?.busy()) { clearTimeout(later); later = window.setTimeout(redraw, 250); return; } draw(); };
   offs.push(sw, () => clearTimeout(later));
@@ -99,7 +99,7 @@ export function mount(el, app) {
   offs = [...offs, app.bus.on('outbox', drawOut), app.bus.on('sync', drawOut), app.bus.on('data', redraw)];
 }
 
-/** その日だけのルーティンのカードだけ、左へスライドで削除の包みに入れる */
-const dayWrap = (app, id, html) => (app.isDay?.(id) ? swWrap(id, html, 'card-sw') : html);
+/** 全部のカードを、左へスライドで 隠す・削除 の包みに入れる */
+const dayWrap = (app, id, html) => swWrap(id, html, 'card-sw', HIDE_DEL);
 
 export function unmount() { clearInterval(timer); offs.forEach((f) => f()); offs = []; }
