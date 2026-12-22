@@ -16,10 +16,6 @@
       "routine": "shampoo"
     },
     {
-      "id": "b04",
-      "routine": "rinse"
-    },
-    {
       "id": "b05",
       "routine": "face"
     },
@@ -30,8 +26,23 @@
     {
       "id": "b07",
       "routine": "after_bath"
+    },
+    {
+      "id": "b04",
+      "routine": "rinse",
+      "del": true,
+      "at": "2026-12-22T21:00:32.684+09:00",
+      "by": "claude",
+      "seq": 1832091777321
     }
   ],
   "updatedAt": "2026-11-30T19:00:00+09:00",
-  "updatedBy": "claude"
+  "updatedBy": "claude",
+  "stamp": {
+    "order": {
+      "at": "2026-12-22T21:00:32.684+09:00",
+      "by": "claude",
+      "seq": 1832091777321
+    }
+  }
 }
