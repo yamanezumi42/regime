@@ -9,3 +9,7 @@
 .pomo-go span { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 64px; padding: 0 30px;
   border-radius: 32px; background: var(--c-on-item); color: var(--c-bg); }
 .pomo-go .ic { width: 28px; height: 28px; }
+/* 途中で終わる（2026-12-22 本人） */
+.pomo-end { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 18px auto 0; max-width: 160px; height: 48px;
+  border-radius: 24px; background: var(--c-shade); color: var(--c-on-item); font-size: 18px; }
+.pomo-end .ic { width: 22px; height: 22px; }

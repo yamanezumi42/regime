@@ -5,6 +5,7 @@ import { spanSec } from '../../core/select.js';
 import { crossesBedtime } from '../../core/plan.js';
 import { icon } from '../../icons/icons.js';
 import { mmss, hhmm, esc, tagName, span } from '../fmt.js';
+import { swWrap, attachSwipeDelete } from '../swipe_del.js';
 
 let timer = 0;
 let offs = [];
@@ -13,6 +14,8 @@ const DAY = 24 * 3600 * 1000;
 /** @param {HTMLElement} el @param {any} app */
 export function mount(el, app) {
   const short = new Set();
+  /** @type {any} */
+  let sw = null;
   const draw = () => {
     const now = app.clock.now();
     const day = app.planOf(app.today());
@@ -34,7 +37,7 @@ export function mount(el, app) {
     </header>
     ${tags ? `<div class="home-tags" data-ui="regime/home/tags">${tags}</div>` : ''}
     <main class="home-cards" data-ui="regime/home/cards">
-      ${cards.map((c) => `
+      ${cards.map((c) => dayWrap(app, c.r.id, `
       <section class="card ${c.isShort ? 'is-short' : ''}" style="--card-band: var(--c-${esc(c.r.color || 'c1')})" data-ui="regime/home/card" data-ui-key="${esc(c.r.id)}">
         <div class="card-band"></div>
         <div class="card-body">
@@ -49,7 +52,7 @@ export function mount(el, app) {
           </div>
         </div>
         <button class="card-start" data-ui="regime/home/start" data-ui-key="${esc(c.r.id)}" data-flow="${esc(c.r.id)}" aria-label="START" data-tip="この流れを始める">${icon('play')}<span>START</span></button>
-      </section>`).join('')}
+      </section>`)).join('')}
     </main>
   </div>`;
     el.querySelector('.home-reload')?.addEventListener('click', (e) => {
@@ -69,6 +72,7 @@ export function mount(el, app) {
       draw();
     }));
     drawOut();
+    sw?.restore();
   };
   const refresh = () => el.querySelectorAll('[data-end]').forEach((n) => {
     const d = /** @type {HTMLElement} */ (n).dataset, now = app.clock.now();
@@ -78,15 +82,23 @@ export function mount(el, app) {
   const drawOut = () => {
     const out = /** @type {HTMLElement | null} */ (el.querySelector('.home-out'));
     if (!out) return;
-    const n = app.outbox.count() + app.pubSync.dirtyCount() + app.planSync.dirtyCount();
+    const n = app.outbox.count() + app.pubSync.dirtyCount() + app.planSync.dirtyCount() + (app.days?.pending?.() || 0);
     const old = app.outbox.oldest();
     out.hidden = n === 0;
     /** @type {HTMLElement} */ (out.querySelector('b')).textContent = String(n);
     out.classList.toggle('is-old', old != null && app.clock.now() - old > DAY);
   };
   draw();
+  // その日だけのルーティンは左へスライドして削除（2026-12-22 本人）。指を置いている間は描き直しを待たせる
+  sw = attachSwipeDelete(el, (id) => { app.hideDay?.(id); });
+  let later = 0;
+  const redraw = () => { if (sw?.busy()) { clearTimeout(later); later = window.setTimeout(redraw, 250); return; } draw(); };
+  offs.push(sw, () => clearTimeout(later));
   timer = window.setInterval(refresh, 15000);
-  offs = [app.bus.on('outbox', drawOut), app.bus.on('sync', drawOut), app.bus.on('data', draw)];
+  offs = [...offs, app.bus.on('outbox', drawOut), app.bus.on('sync', drawOut), app.bus.on('data', redraw)];
 }
+
+/** その日だけのルーティンのカードだけ、左へスライドで削除の包みに入れる */
+const dayWrap = (app, id, html) => (app.isDay?.(id) ? swWrap(id, html, 'card-sw') : html);
 
 export function unmount() { clearInterval(timer); offs.forEach((f) => f()); offs = []; }

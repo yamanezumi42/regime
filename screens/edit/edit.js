@@ -271,10 +271,10 @@ export function mount(el, app) {
     if (k === 'z' || k === 'y') { ev.preventDefault(); undoRedo(k === 'y' || ev.shiftKey); }
   });
   // ほかの所（置き場から取った物・ほかの画面）で直った時：直している最中でなければ作り直す
-  offs.push(app.bus.on('data', () => {
-    if (mine || st.edit || el.dataset.drag || timer) return;
-    rebuild(); draw();
-  }));
+  // 指を置いている間（長押しの待ち）に作り直すと、掴んだ行が消えて並べ替えが始まらない（2026-12-22 v11 の NG 3件）＝離すまで待つ
+  const onData = () => { if (el.dataset.touch) { clearTimeout(later); later = window.setTimeout(onData, 250); return; } if (mine || st.edit || el.dataset.drag || timer) return; rebuild(); draw(); };
+  let later = 0;
+  offs.push(app.bus.on('data', onData), () => clearTimeout(later));
   offs.push(wireGestures(el, sc, {
     root: () => st.root,
     rows: () => st.rows,

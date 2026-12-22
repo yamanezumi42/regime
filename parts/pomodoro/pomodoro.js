@@ -61,6 +61,14 @@ export function resultRows(events) {
 let off = () => {};
 /** @type {any} */
 let waiter = null;
+/** @type {any} */
+let cx = null;
+
+/** 勉強した実時間（秒）＝集中の歩の（かかった秒 − 止めていた秒）の合計。休憩・一時停止は数えない（2026-12-22 本人） */
+export function studySec(events) {
+  return Math.round((events || []).filter((e) => e.k === 'part' && e.part === 'pomodoro' && e.phase === 'work')
+    .reduce((a, e) => a + Math.max(0, (Number(e.sec) || 0) - (Number(e.paused) || 0)), 0));
+}
 let offVis = () => {};
 
 export default {
@@ -71,6 +79,7 @@ export default {
     off();
     offVis();
     waiter = ctx.state ? makeWaiter(ctx) : null;
+    cx = ctx;
     off = ctx.bus.on('run.event', (ev) => {
       if (!ev) return;
       if (ev.k === 'item_start' && waiter) {
@@ -80,12 +89,21 @@ export default {
         return;
       }
       if (ev.k === 'resume' && waiter) { waiter.byHand('resume'); return; }
-      if (ev.k === 'run_end' && waiter) { Promise.resolve().then(() => waiter.refresh()); return; }
+      if (ev.k === 'run_end') {
+        // 勉強した実時間をまとめて1つ残す（途中で終えた時・長押しで終えた時も、そこまでの分）
+        const st = ctx.state?.();
+        const sec = st ? studySec(st.events) : 0;
+        if (st && st.events.some((e) => e.k === 'part' && e.part === 'pomodoro' && e.phase)) {
+          Promise.resolve().then(() => ctx.record({ t: ev.t, part: 'pomodoro', ev: 'study', sec }));
+        }
+        if (waiter) Promise.resolve().then(() => waiter.refresh());
+        return;
+      }
       if (ev.k !== 'item_end') return;
       const s = ctx.steps().find((x) => x.addr === ev.item);
       if (!s || !s.pomo) return;
       ctx.record({ t: ev.t, part: 'pomodoro', phase: s.pomo.phase, n: s.pomo.n, of: s.pomo.of,
-        item: ev.item, plan: s.planSec, sec: ev.sec, how: ev.how });
+        item: ev.item, plan: s.planSec, sec: ev.sec, paused: ev.paused || 0, how: ev.how });
     });
     if (typeof document !== 'undefined' && waiter) {
       const onVis = () => { if (document.visibilityState === 'visible' && waiter.pending()) waiter.poll(); };
@@ -100,7 +118,11 @@ export default {
     if (slot === 'result.row') return;
     el.classList.add('pomo');
     el.innerHTML = Array.from({ length: step.pomo.of }, (_, i) => `<i data-n="${i + 1}"></i>`).join('')
+      + `<button class="pomo-end" data-a="pomo-end" aria-label="終わる">${icon('stop')}<span>終わる</span></button>`
       + (step.wait ? `<button class="pomo-go" data-a="pomo-go" aria-label="start"><span>${icon('tablet')}${icon('play')}</span></button>` : '');
+    // 途中で終わる：ポモドーロの残りの歩を外して後ろへ（無ければ流れの終わり）
+    const prefix = String(step.addr).slice(0, String(step.addr).lastIndexOf('/'));
+    el.querySelector('[data-a="pomo-end"]')?.addEventListener('click', (e) => { e.stopPropagation(); cx?.leave?.(prefix); });
     el.querySelector('[data-a="pomo-go"]')?.addEventListener('click', (e) => { e.stopPropagation(); waiter?.byHand('hand'); });
     if (step.wait) waiter?.ensure();
     this.draw(slot, el, { step });

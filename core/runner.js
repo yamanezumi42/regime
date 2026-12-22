@@ -32,7 +32,7 @@ function cur(st) { return st.steps[st.idx]; }
 
 function durMs(st) { return (cur(st).sec + st.addSec) * 1000; }
 
-function beginItem(st, out, t) {
+export function beginItem(st, out, t) {
   st.itemStartedAt = t; st.addSec = 0; st.pausedSec = 0;
   if (st.pausedAt != null) st.pausedAt = t;
   const s = cur(st);
@@ -44,7 +44,7 @@ function beginItem(st, out, t) {
 
 function allMarks(st) { return [st.cues.nextAt, ...st.cues.beeps]; }
 
-function endItem(st, out, t, how) {
+export function endItem(st, out, t, how) {
   const s = cur(st);
   if (s.choice) return;
   const paused = st.pausedAt != null ? t - st.pausedAt : 0;

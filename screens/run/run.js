@@ -26,6 +26,11 @@ export function mount(el, app) {
       <span class="run-delay" data-v="delay"></span>
       <button class="run-short" data-a="short" aria-label="短い版へ" data-tip="寝る時刻を越えそうな時に出る。押すと残りを短い版にする" hidden>${icon('moon')}</button>
       <span class="run-count" data-v="count"></span>
+      <button class="run-want" data-a="want" aria-label="ここに足したい" data-tip="ここに何か足したい時に押す。今の行と前の行を記録に残す（止まらない）">${icon('plus')}</button>
+    </div>
+    <div class="run-sub">
+      <span class="run-grp"><span data-v="grp"></span><b data-v="gleft"></b></span>
+      <span class="run-all">${icon('watch')}<b data-v="all"></b></span>
     </div>
     <i class="run-pad"></i>
     <div class="run-main">
@@ -73,6 +78,9 @@ export function mount(el, app) {
     set('name', w.step.name);
     set('next', w.nextStep ? w.nextStep.name : '');
     set('end', hhmm(w.end));
+    set('grp', w.grp ? w.grp.name : '');
+    set('gleft', w.grp ? leftText(w.grp.ms) : '');
+    set('all', leftText(w.all));
     set('delay', w.delay === 0 ? '' : signed(w.delay));
     set('count', `${w.idx + 1}/${w.count}`);
     // 項目の絵（項目に来たら出す・次の項目の分だけ先に読む）
@@ -134,6 +142,7 @@ export function mount(el, app) {
     if (t && t.dataset.a === 'short') app.toShort();
     if (t && t.dataset.a === 'done' && ses.view()?.watch) ses.done();
     if (t && t.dataset.pick) ses.choose(t.dataset.pick);
+    if (t && t.dataset.a === 'want') { ses.want(); flash(t, 'is-on', 700); }
   });
 
   // 指の動き：なぞっている間は数字だけ先に見せ、離したら確定。はじきは中身を少し横へ動かして返す
@@ -149,6 +158,7 @@ export function mount(el, app) {
       if (!w || w.choice) return;
       if (w.paused) ses.resume(); else if (w.measure && !w.watch) ses.done(); else ses.pause(); // ストップウォッチは押す＝止める（済みはボタン）
     },
+    up: () => { const w = ses.view(); if (!w || w.measure || w.choice) return; ses.extend(); last.left = ''; flash(leftEl, 'is-bump', 260); },
     swipe: (dir) => { go.swiped(); if (dir === 'left') ses.done(); else ses.prev(); },
     dial: (sec) => { if (sec != null && (ses.view()?.measure || ses.view()?.choice)) return; dialSec = sec; leftEl.classList.toggle('is-dial', sec != null); },
     commit: (sec) => { ses.setLeft(sec); last.left = ''; },
@@ -183,6 +193,9 @@ export function mount(el, app) {
   root.style.setProperty('--hold-ms', `${HOLD_MS}ms`);
   draw();
 }
+
+/** 押した事が分かる程度に、少しだけ見た目を変える */
+function flash(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
 
 export function unmount() { cancelAnimationFrame(raf); offVis(); offPart(); offGest(); offGo(); page.removeProperty('--page-bg'); }
 

@@ -2,6 +2,7 @@
 // その日だけのルーティン（2026-12-22 本人「その日だけのを10秒で届けたい・秒は部品だけで直したい」）。
 // 置き場＝非公開 regime-records の routines/<id>.json。Claude は tools/day.py で書く。
 // 形＝{ schema: 1, id, name, date: "YYYY-MM-DD", home: true, color, items: [{ id, routine, skip? }] }。
+// hidden: true＝本人が左へスライドして削除した（ファイルは消さない・ホームに出さない・day.py で同じ id を書き直すと外れる・2026-12-22）。
 // items は部品の参照だけ（秒・名前を持たない＝秒の正本は部品）。ホームに出すのは date が今日の物だけ。
 export const DAY_DIR = 'routines';
 
@@ -16,6 +17,7 @@ export function checkDay(d) {
   if (typeof d.id !== 'string' || !ID.test(d.id)) errs.push('id');
   if (typeof d.name !== 'string' || !d.name) errs.push('name');
   if (typeof d.date !== 'string' || !DATE.test(d.date)) errs.push('date');
+  if (d.hidden != null && typeof d.hidden !== 'boolean') errs.push('hidden');
   if (!Array.isArray(d.items) || !d.items.length) return [...errs, 'items'];
   const seen = new Set();
   d.items.forEach((e, i) => {
@@ -32,7 +34,7 @@ export function checkDay(d) {
 export function dayRoutine(d, today) {
   return {
     schema: 1, id: d.id, name: d.name, date: d.date, day: true,
-    home: d.home !== false && d.date === today,
+    home: d.home !== false && d.hidden !== true && d.date === today,
     ...(typeof d.color === 'string' ? { color: d.color } : {}),
     items: d.items.map((e) => ({ id: e.id, routine: e.routine, ...(Array.isArray(e.skip) && e.skip.length ? { skip: [...e.skip] } : {}) })),
   };
