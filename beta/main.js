@@ -158,7 +158,7 @@ async function boot() {
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
   app.days = makeDays({ store, remote: app.recRemote }); // その日だけのルーティン（非公開の置き場・2026-12-22）
   await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms), days: app.days });
-  app.records = makeRecords({ store, remote: app.recRemote, onChange: () => app.bus.emit('records') }); // 記録のタブ（summary/daily.json・読むだけ）
+  app.records = makeRecords({ store, remote: app.recRemote, onChange: () => app.bus.emit('records'), local: () => app.history.runs(), today: () => app.today() }); // 記録のタブ（summary/daily.json・読むだけ＋端末の記録の薬）
   app.tasks = makeTasks({ store, remote: app.recRemote, stamp: () => app.stamp(), onChange: () => app.bus.emit('tasks') });
   const ok = app.routines;
   app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf, prep: PREP_SEC });
