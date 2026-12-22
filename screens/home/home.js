@@ -32,6 +32,7 @@ export function mount(el, app) {
   <div class="home">
     <header class="home-ver" data-ui="regime/home/head">
       <button class="home-reload ${app.beta ? 'home-beta' : ''}" data-ui="regime/home/reload" aria-label="${app.beta ? '試し版・取り直す' : '取り直す'}" data-tip="${app.beta ? '今開いているのは試し版（本番とは別）。' : ''}押すと新しい版とルーティンを取り直して開き直す">${icon(app.beta ? 'flask' : 'reload')}</button>
+      <img class="home-logo" src="icons/logo.svg" alt="リジーム" data-ui="regime/home/logo">
       ${app.bad.size ? `<span class="home-bad" data-ui="regime/home/bad" aria-label="読めなかったルーティン" data-tip="中身が壊れていて読めなかったルーティンの数">${icon('alert')}<b>${app.bad.size}</b></span>` : ''}
       <span class="home-out" data-ui="regime/home/out" aria-label="未送信の記録" data-tip="まだ置き場へ送っていない記録と直しの数" hidden>${icon('upload')}<b></b></span>
     </header>

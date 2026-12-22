@@ -6,6 +6,7 @@
 .home-reload.home-beta { color: var(--c-accent); }
 .home-reload .ic { width: 18px; height: 18px; }
 .home-reload:active { background: var(--c-surface); }
+.home-logo { height: 30px; width: auto; display: block; margin-left: -4px; } /* ロゴ（2026-12-22 決定の logo.svg・地の四角は外した） */
 .home-reload.is-busy .ic { animation: home-spin .9s linear infinite; }
 .home-reload.is-busy { pointer-events: none; }
 @keyframes home-spin { to { transform: rotate(360deg); } }
