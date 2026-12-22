@@ -35,6 +35,25 @@
       ],
       "name": "土曜",
       "cal": false
+    },
+    "chg_shave": {
+      "weekdays": [
+        "mon",
+        "wed",
+        "fri",
+        "sun"
+      ],
+      "name": "ひげ剃りの充電",
+      "cal": false
+    },
+    "chg_brush": {
+      "weekdays": [
+        "tue",
+        "thu",
+        "sat"
+      ],
+      "name": "歯ブラシの充電",
+      "cal": false
     }
   },
   "updatedAt": "2026-12-01T18:48:44.310+09:00",
