@@ -211,6 +211,21 @@ export async function loadModel(app, io) {
       app.bus.emit('data');
       return p;
     },
+    /** ホームのカードを左へスライドして「隠す」＝今日だけ出さない（明日また出る・この端末だけ・2026-12-22 本人） */
+    hideToday(id) {
+      const h = app.store.get('home:hide');
+      const ids = h && h.day === today() ? h.ids : [];
+      if (!ids.includes(id)) app.store.set('home:hide', { day: today(), ids: [...ids, id] });
+      app.bus.emit('data');
+    },
+    hiddenToday(id) { const h = app.store.get('home:hide'); return !!h && h.day === today() && h.ids.includes(id); },
+    /** ホームのカードを左へスライドして「削除」＝ずっとホームから外す。データは消さない（ふだんの流れ＝home を外す・直す入口の「ホームに出す」で戻せる／その日だけ＝hidden: true） */
+    removeHome(id) {
+      if (dayIds.has(id)) return app.hideDay(id);
+      const r = raw[id];
+      if (!r || !r.home) return;
+      app.saveRoutine({ ...r, home: false, stamp: { ...(r.stamp || {}), head: stamp() } });
+    },
     /** 非公開の置き場からずらしを取る（今月と来月） */
     async pullPlan() {
       if (!io.rec.ready()) return;
