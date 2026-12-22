@@ -7,6 +7,7 @@ import { mergeRoutine, mergeIndex, mergeDays } from './core/merge.js';
 import { dayPlan, stepsFor, logicalDay, tagDone, tagsInFlows, monthOf, addDays } from './core/plan.js';
 import { totalSec } from './core/flatten.js';
 import { ifMatch } from './core/cond.js';
+import { dayRoutines } from './core/day.js';
 import { iso } from './core/log.js';
 import { makeDocSync } from './ports/doc_sync.js';
 import { makeGcal } from './ports/gcal.js';
@@ -15,7 +16,7 @@ const IDX = 'routines/index';
 
 /**
  * @param {any} app
- * @param {{ getJSON: (u: string) => Promise<any>, pub: any, rec: any, timer: any }} io
+ * @param {{ getJSON: (u: string) => Promise<any>, pub: any, rec: any, timer: any, days?: any }} io
  */
 export async function loadModel(app, io) {
   const pre = app.beta ? 'beta/' : '';
@@ -65,8 +66,14 @@ export async function loadModel(app, io) {
 
   let remotePlan = app.store.get('plan:remote') || {};
 
+  /** その日だけのルーティン（非公開の置き場・core/day.js）。公開と同じ id は公開が勝つ。今日でない物はホームに出さない */
+  let dayIds = new Set();
+  let builtOn = '';
   function rebuild() {
-    const { ok, bad } = validateAll(raw);
+    builtOn = today();
+    const extra = io.days ? dayRoutines(io.days.docs(), today(), new Set(Object.keys(raw))) : {};
+    dayIds = new Set(Object.keys(extra));
+    const { ok, bad } = validateAll({ ...raw, ...extra });
     app.routines = ok;
     app.bad = bad;
     app.runnable = tagsInFlows(ok);
@@ -164,6 +171,7 @@ export async function loadModel(app, io) {
     },
     /** ルーティン1つを直して保存（端末ですぐ効く・置き場へ送る） */
     saveRoutine(r) {
+      if (dayIds.has(r.id)) return; // その日だけのルーティンは読むだけ（直すのは Claude の tools/day.py）
       raw[r.id] = r;
       if (!index.routines.includes(r.id)) {
         index.routines.push(r.id);
@@ -179,6 +187,16 @@ export async function loadModel(app, io) {
       const doc = { ...(planSync.get(m) || remotePlan[m] || {}) };
       doc[key] = { ...patch, ...stamp() };
       planSync.put(m, doc);
+      app.bus.emit('data');
+    },
+    /** その日だけのルーティンか（読むだけ） */
+    isDay: (id) => dayIds.has(id),
+    /** 非公開の置き場からその日だけのルーティンを読み直す（起動時・ホームに戻った時）。日付が変わった時のためにいつも組み直す */
+    async pullDays() {
+      let r = { changed: false };
+      if (io.days) { try { r = await io.days.pull(); } catch { /* 前の物のまま */ } }
+      if (!r.changed && builtOn === today()) return; // 変わっていなければ画面を描き直さない
+      rebuild();
       app.bus.emit('data');
     },
     /** 非公開の置き場からずらしを取る（今月と来月） */

@@ -20,16 +20,17 @@ export function flatten(routines, rootId, opt = {}) {
   const out = [];
   const root = routines.get(rootId);
   if (!root) throw new Error(`no routine ${rootId}`);
-  walk(root, rootId, {}, 0, '', []);
+  walk(root, rootId, {}, 0, '', [], new Set());
   return out;
 
   // sel＝入っている選択のまとまり（外側から）。選択の実行は core/select.js
-  function walk(r, prefix, over, depth, tag, sel) {
+  // skip＝この段で飛ばす行の id（部品を置いた所の "skip"・2026-12-22 その日だけ部品の行を抜く）。"x/y" は下の段へ渡す
+  function walk(r, prefix, over, depth, tag, sel, skip) {
     if (depth > 64) throw new Error('too deep');
     const sh = opt.short && r.short && Array.isArray(r.short.items) ? r.short : null;
     const keep = sh ? new Set(sh.items) : null;
     for (const e of r.items) {
-      if (e.del) continue;
+      if (e.del || skip.has(e.id)) continue;
       if (keep && !keep.has(e.id)) continue;
       const addr = `${prefix}/${e.id}`;
       if (off.has(addr)) continue;
@@ -45,7 +46,7 @@ export function flatten(routines, rootId, opt = {}) {
           inner = [...sel.slice(0, -1), { ...sel[sel.length - 1], o: addr, on: child.name }];
         }
         if (child.select === 'skip' || child.select === 'one') inner = [...inner, { g: addr, k: child.select, n: child.name, ...(Number.isInteger(child.selectSec) ? { s: child.selectSec } : {}) }];
-        walk(child, addr, childOver(over, e), depth + 1, t, inner);
+        walk(child, addr, childOver(over, e), depth + 1, t, inner, childSkip(skip, e));
       } else if (k === 'part') {
         const sec = Number.isInteger(e.args?.sec) ? e.args.sec : 0;
         out.push({ addr, id: e.id, routine: r.id, name: e.part, sec, planSec: sec,
@@ -72,6 +73,14 @@ function childOver(over, e) {
   for (const [k, v] of Object.entries(over)) {
     if (k.startsWith(pre)) next[k.slice(pre.length)] = v;
   }
+  return next;
+}
+
+/** 子へ降りる時の飛ばす行：置いた所の skip ＋外側から来た "<この行>/..." */
+function childSkip(skip, e) {
+  const next = new Set(Array.isArray(e.skip) ? e.skip.filter((x) => typeof x === 'string') : []);
+  const pre = `${e.id}/`;
+  for (const k of skip) if (k.startsWith(pre)) next.add(k.slice(pre.length));
   return next;
 }
 

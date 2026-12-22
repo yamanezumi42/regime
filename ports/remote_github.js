@@ -83,7 +83,7 @@ export function makeRemote(o) {
       const r = await f(url(dir), { headers: headers(), cache: 'no-store' });
       if (!r.ok) return [];
       const j = await r.json();
-      return Array.isArray(j) ? j.map((x) => ({ name: x.name, path: x.path, type: x.type })) : [];
+      return Array.isArray(j) ? j.map((x) => ({ name: x.name, path: x.path, type: x.type, ...(x.sha ? { sha: x.sha } : {}) })) : [];
     },
   };
 }
