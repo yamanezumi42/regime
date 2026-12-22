@@ -12,6 +12,7 @@ import { makeHistory } from './ports/history.js';
 import { makePush } from './ports/push.js';
 import { makeTasks } from './ports/tasks_sync.js';
 import { makeDays } from './ports/day_sync.js';
+import { makeRecords } from './ports/records_sync.js';
 import { reloadApp } from './ports/reload.js';
 import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
@@ -32,10 +33,11 @@ const LAZY = {
   plan: () => import('./screens/plan/plan.js'),
   stats: () => import('./screens/stats/stats.js'),
   tasks: () => import('./screens/tasks/tasks.js'),
+  records: () => import('./screens/records/records.js'), // 記録のタブ（2026-12-22）
   voice: () => import('./screens/voice/voice.js'), // 声の確かめ（URL で開くだけ）
 };
 const SCREENS = { home, run, result, settings, start };
-const TABS = ['home', 'tasks', 'plan', 'stats', 'settings'].filter((t) => FLAGS[t] !== false); // 切った画面はタブに出さない（flags.js）
+const TABS = ['home', 'tasks', 'records', 'plan', 'stats', 'settings'].filter((t) => FLAGS[t] !== false); // 切った画面はタブに出さない（flags.js）
 const RECORDS_REPO = 'yamanezumi42/regime-records'; // 記録・ずらしの置き場（非公開）
 const PUBLIC_REPO = 'yamanezumi42/regime'; // ルーティンの置き場（公開）
 const getJSON = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u))));
@@ -151,6 +153,7 @@ async function boot() {
   app.pubRemote = makeRemote({ repo: PUBLIC_REPO, token: () => store.get('key') });
   app.days = makeDays({ store, remote: app.recRemote }); // その日だけのルーティン（非公開の置き場・2026-12-22）
   await loadModel(app, { getJSON, pub: app.pubRemote, rec: app.recRemote, timer: (fn, ms) => setTimeout(fn, ms), days: app.days });
+  app.records = makeRecords({ store, remote: app.recRemote, onChange: () => app.bus.emit('records') }); // 記録のタブ（summary/daily.json・読むだけ）
   app.tasks = makeTasks({ store, remote: app.recRemote, stamp: () => app.stamp(), onChange: () => app.bus.emit('tasks') });
   const ok = app.routines;
   app.session = makeSession({ clock, store, play: audio.play, bus: app.bus, settings: conf });
@@ -165,6 +168,7 @@ async function boot() {
   app.pullPlan();
   app.pullDays();
   app.tasks.pull().then(() => app.tasks.flush());
+  app.records.pull();
   app.days.flush();
   if (app.session.restoreSaved()) go('run'); else show();
   if ('serviceWorker' in navigator) {
