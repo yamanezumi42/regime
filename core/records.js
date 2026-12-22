@@ -10,7 +10,7 @@ import { logicalDay } from './plan.js';
 export const DAILY_PATH = 'summary/daily.json';
 export const STUDY_LINE = 25; // この分以上で「勉強した日」
 export const GOAL_P = 96; // たんぱく質の目標（g）
-export const GOAL_K = 2050; // kcal の基準
+export const GOAL_K = 1900; // kcal の基準
 /** 勉強の分の段の境目（0・1〜24・25〜59・60〜119・120〜179・180+） */
 export const LEVELS = [1, 25, 60, 120, 180];
 
