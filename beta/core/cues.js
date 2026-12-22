@@ -24,7 +24,7 @@ export function soundsFor(signals, now, opt = {}) {
     if (s.k === 'cue' && s.c === 'beep') {
       if (sfx) out.push({ names: ['sfx:pi'], drop: false });
     } else if (s.k === 'cue' && s.c === 'next') {
-      if (voice && s.say) out.push({ names: [`say:${NEXT_WORD}`, ...sayNames(s)], drop: true });
+      // 終わり6秒前の「次は〇〇」は鳴らさない（2026-12-22 本人「次を読むはいらないかな。うるさい」）
     } else if (s.k === 'cue' && s.c === 'name') {
       if (voice && s.say) out.push({ names: sayNames(s), drop: true });
     } else if (s.k === 'item_start' || s.k === 'run_end') {
