@@ -1,0 +1,25 @@
+/* 子：共通のヘッダー（全部の画面で同じ・2026-12-22）。左上＝ロゴ（押すと取り直す）・右上＝お知らせ・音（一番右）。
+   中身（#app）の外・body の一番上に置くので、流しても動かない。高さは親の --hd-h。親の変数を指すだけ。 */
+.hd { flex: none; position: relative; z-index: 30; display: flex; align-items: center; gap: 8px; height: var(--hd-h);
+  padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  background: var(--c-surface); border-bottom: 1px solid var(--c-line); color: var(--c-fg-dim); font-size: 13px; }
+.hd-logo { flex: none; display: flex; align-items: center; height: 44px; padding: 0 4px; border-radius: var(--radius-s); touch-action: manipulation; }
+.hd-logo img { display: block; height: 44px; width: auto; } /* ロゴ全体（マークと文字）：30px → 44px（2026-12-22 本人「ちっちゃい」） */
+.hd-logo:active { background: var(--c-shade); }
+.hd-logo.is-busy { pointer-events: none; }
+.hd-logo.is-busy img { animation: hd-pulse .7s ease-in-out infinite alternate; }
+@keyframes hd-pulse { to { opacity: .35; } }
+.hd-beta { display: inline-flex; color: var(--c-accent); }
+.hd-beta .ic, .hd-bad .ic, .hd-out .ic { width: 18px; height: 18px; }
+.hd-bad, .hd-out { display: inline-flex; align-items: center; gap: 3px; }
+.hd-bad { color: var(--c-warn); }
+.hd-out b { font-weight: 600; }
+.hd-out.is-old { color: var(--c-warn); }
+.hd-bad[hidden], .hd-out[hidden] { display: none; }
+.hd-btns { margin-left: auto; display: flex; gap: 8px; }
+
+/* 実行・入口の画面（header.js の NO_HEAD）：ヘッダーは出さず、音のボタンだけ右上に重ねて残す */
+body[data-head="0"] .hd { position: absolute; top: calc(env(safe-area-inset-top) + var(--top-extra, 0px) + var(--top-pad)); right: 8px;
+  height: auto; padding: 0 2px; border: 0; border-radius: var(--radius-s); background: var(--c-shade); color: var(--c-on-item); }
+body[data-head="0"] .hd > :not(.hd-btns), body[data-head="0"] .hd .cn-news { display: none; }
+body[data-head="0"] .hd .cn-spk.is-off { color: var(--c-on-item); opacity: .7; }

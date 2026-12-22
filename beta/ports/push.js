@@ -3,6 +3,8 @@
 // 合言葉は IndexedDB の 'key.push' にだけ置く（GitHub の鍵と同じ扱い）。画面・記録・localStorage・ログ・返り値に出さない。
 // subscribe は必ず本人のタップの中で呼ぶ（最初に Notification.requestPermission を呼ぶため）。
 
+import { copySecret } from './clip.js';
+
 export const PUSH_URL = 'https://regime-push.mj-room.workers.dev';
 export const KEY = 'key.push';
 export const BASES = { prod: 'https://yamanezumi42.github.io/regime/', beta: 'https://yamanezumi42.github.io/regime/beta/' };
@@ -68,6 +70,8 @@ export function makePush(o) {
     hasKey: () => !!key(),
     setKey: (v) => o.store.set(KEY, String(v)),
     clearKey: () => o.store.del(KEY),
+    /** 合言葉をクリップボードへ（本人の求め・2026-12-22）。返すのは写せたかだけ */
+    copyKey: (clip) => copySecret(key, clip),
     /** 購読：許可 → /vapid → pushManager.subscribe → /subscribe */
     async subscribe() {
       if (!key()) return { ok: false, status: NO_KEY };

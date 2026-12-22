@@ -2,7 +2,7 @@
 .run { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: var(--run-bg, var(--c-c1)); color: var(--c-on-item);
   display: flex; flex-direction: column; transition: background .35s ease;
   padding: var(--top-pad) 18px calc(var(--safe-b) + 14px); }
-.run-top { display: flex; align-items: center; gap: 14px; min-height: 40px; padding-right: calc(var(--corner-w) - 44px); font-family: var(--font-num); font-size: 17px; opacity: .92; }
+.run-top { display: flex; align-items: center; gap: 14px; min-height: 40px; padding-right: var(--hd-mini-w); font-family: var(--font-num); font-size: 17px; opacity: .92; }
 .run-end { display: inline-flex; align-items: center; gap: 5px; }
 .run-end .ic { width: 17px; height: 17px; }
 .run-delay { font-weight: 700; }

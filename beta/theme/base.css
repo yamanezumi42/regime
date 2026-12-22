@@ -62,18 +62,19 @@ body { margin: 0; position: fixed; top: 0; left: 0; right: 0; height: 100%; over
   overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
 /* 2026-12-01d 下のタブが出る画面：窓の外の帯（iOS が描く・ページからは塗れない）はページの上の端と同じ色で描かれる
    （実機のこま 12-01c：ホームで上の端と下の帯がどちらも body の色・実行では両方とも項目の色）。
-   そこで body（上の端と下の帯）をタブの色にし、中身の背景は #app に持たせる。タブの帯が画面の一番下の端まで続いて見える */
-html:has(#app[data-tabs="1"]), body:has(#app[data-tabs="1"]) { background: var(--c-surface); }
-#app[data-tabs="1"] { background: var(--bg-image, none), var(--c-bg); }
+   そこで body（上の端と下の帯）をタブの色にし、中身の背景は #app に持たせる。タブの帯が画面の一番下の端まで続いて見える。
+   2026-12-22：共通のヘッダー（ヘッダーの地もタブの色）を出す画面は全部この形（body の data-head＝main.js）。 */
+html:has(body[data-head="1"]), body[data-head="1"] { background: var(--c-surface); }
+body[data-head="1"] #app { background: var(--bg-image, none), var(--c-bg); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 svg.ic { width: 24px; height: 24px; display: block; }
-/* #app＝流れる所（右上の角 #corner と画面 #view を入れる。角も中身と一緒に流れて、一番上にだけある） */
+/* #app＝流れる所（画面 #view を入れる）。共通のヘッダー #hd は #app の外・上にあり、流しても動かない（2026-12-22） */
 #app { flex: 1; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; }
 #view { zoom: var(--ui-zoom, 1); }
 #app[data-screen="run"], #app[data-screen="start"] { overflow: hidden; }
 #app[data-screen="run"] #view, #app[data-screen="start"] #view { zoom: 1; }
-/* 右上の角（音・お知らせ・説明）の幅。各画面の上の行はこの分だけ右を空ける。
+/* --hd-h＝共通のヘッダーの高さ（screens/header/）。--hd-mini-w＝実行・入口で右上に残す音のボタンの幅（上の行はこの分だけ右を空ける）。
    --safe-b＝下の安全な余白（窓の外に出た分は引く）。--top-extra＝窓が短い時に上の端のぼかしの分だけ下げる（main.js） */
-:root { --corner-w: 148px; --top-pad: 8px;
+:root { --hd-h: 56px; --hd-mini-w: 56px; --top-pad: 8px;
   --safe-b: max(0px, calc(env(safe-area-inset-bottom) - var(--clip-gap, 0px))); }

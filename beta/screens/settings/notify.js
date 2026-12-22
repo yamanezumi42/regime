@@ -1,6 +1,6 @@
 // @ts-check
 // 設定の通知の欄（SPEC §3-17・§3-18・連動_通知.md）：通知の入切・合言葉・試しに送る・部品の差し込み口 settings.row（時刻のきっかけ）。
-// 合言葉は入れた後は伏せ字だけ出す。値そのものは画面に戻さない。説明文は出さない。
+// 合言葉は入れた後は伏せ字だけ出す。値そのものは画面に戻さない（コピーのボタンはクリップボードへ写すだけ・2026-12-22 本人）。説明文は出さない。
 import { icon } from '../../icons/icons.js';
 import { scheduleOf } from '../../ports/push.js';
 
@@ -9,6 +9,15 @@ function mark(el, r) {
   if (!r) { el.innerHTML = ''; el.className = 'set-st'; return; }
   el.innerHTML = r.ok ? icon('check') : `${icon('alert')}${r.status > 0 ? `<b>${r.status}</b>` : ''}`;
   el.className = `set-st ${r.ok ? '' : 'is-bad'}`;
+}
+
+/** コピーのボタン：写せたら少しの間チェック・だめなら警告の印（値は扱わない） @param {HTMLElement} b @param {Promise<boolean>} job */
+export function copied(b, job) {
+  job.then((ok) => {
+    b.innerHTML = icon(ok ? 'check' : 'alert');
+    b.classList.toggle('is-bad', !ok);
+    setTimeout(() => { b.innerHTML = icon('copy'); b.classList.remove('is-bad'); }, 1500);
+  });
 }
 
 /**
@@ -35,6 +44,7 @@ export function mountNotify(box, app) {
       </div>
       <div class="set-row set-pkey-set">
         <span class="set-mask">••••••••••••</span>
+        <button class="set-btn" data-a="pcopy" data-ui="regime/settings/push-copy" aria-label="コピー" data-tip="しまった合言葉をクリップボードへ写す">${icon('copy')}</button>
         <button class="set-btn" data-a="pclear" aria-label="削除" data-tip="しまった合言葉をこの端末から消す">${icon('trash')}</button>
       </div>
       <div class="set-row" data-tipname="試しに送る" data-tip="通知が届くか、今すぐ1通送って確かめる">
@@ -71,6 +81,7 @@ export function mountNotify(box, app) {
     push.setKey(v);
     drawKey();
   });
+  q('[data-a="pcopy"]').addEventListener('click', (e) => copied(/** @type {HTMLElement} */ (e.currentTarget), push.copyKey()));
   q('[data-a="pclear"]').addEventListener('click', () => { push.clearKey(); drawKey(); });
   q('[data-a="ptest"]').addEventListener('click', () => {
     push.test({ title: 'リジーム' }).then((r) => mark(q('[data-v="tst"]'), r && r.ok && r.json && r.json.sent === 0 ? { ok: false, status: 0 } : r));
