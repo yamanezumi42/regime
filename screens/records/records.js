@@ -70,7 +70,6 @@ export function mount(el, app) {
     const [y, m] = ym;
     el.innerHTML = `
     <div class="set rc">
-      <div class="rc-app">リジーム</div>
       <h1 class="rc-title">記録</h1>
       <div class="rc-seg">
         <button data-span="month" aria-pressed="${st.span === 'month'}">この月</button>

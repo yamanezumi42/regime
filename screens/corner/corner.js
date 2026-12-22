@@ -1,16 +1,13 @@
 // @ts-check
-// 右上の角（2026-12-01 本人）：どの画面にも出す。音のボタン（押す＝消音の入切・長押し＝効果音・読み上げ・音量）・お知らせ（版と新しくなった所）・「？」（今の画面の短い説明）・直す（直しモード）。
-// 2026-12-01b：角は #app の中の一番上に置き、中身と一緒に流れる（ずっと残らない）。
+// 右上のボタン（2026-12-01 本人）：お知らせ（版と新しくなった所）・音のボタン（押す＝消音の入切・長押し＝効果音・読み上げ・音量）。
+// 2026-12-22：共通のヘッダー（screens/header/）の右に並べる。音が一番右・お知らせはその左。「？」（画面ごとの説明）は外した（本人「ハテナはいらない」）。
 // 形と動きは蟲かご迷宮の音のボタンにならう（読んだだけ）。設定の画面と同じ値（settings の mute・sfx・voice・volume）を使う。
 import { icon } from '../../icons/icons.js';
-import { helpHtml } from './help.js';
 import { loadNews, historyHtml, watchPop } from './news.js';
 
 const LONG_MS = 450;
 const SPK_ON = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h3.5L12 4.8v14.4L7.5 15H4z"/><path d="M15 8.3a5 5 0 0 1 0 7.4l-1.2-1.3a3.3 3.3 0 0 0 0-4.8zM17.6 5.5a9 9 0 0 1 0 13l-1.2-1.3a7.2 7.2 0 0 0 0-10.4z"/></svg>';
 const SPK_OFF = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h3.5L12 4.8v14.4L7.5 15H4z"/><path d="m15.2 9.1 1.3-1.3 2.2 2.2 2.2-2.2 1.3 1.3-2.2 2.2 2.2 2.2-1.3 1.3-2.2-2.2-2.2 2.2-1.3-1.3 2.2-2.2z"/></svg>';
-const NEWS = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 9h4L16 4.5v15L6.5 15H6l1.2 4.5H5.1L3.9 15H2.5z"/><path d="M18 11h3.5v2H18zM17.4 7l2.9-1.7 1 1.7-2.9 1.7zM17.4 17l1-1.7 2.9 1.7-1 1.7z"/></svg>';
-const HELP = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm0 1.9a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2z" fill-rule="evenodd"/><path d="M12 6.4c-2 0-3.5 1.3-3.6 3.2h1.9c.1-.9.8-1.5 1.7-1.5s1.6.6 1.6 1.4c0 .7-.4 1.1-1.2 1.6-1 .6-1.4 1.3-1.4 2.4v.4h1.9v-.3c0-.7.3-1 1.1-1.5 1-.6 1.6-1.4 1.6-2.6 0-1.8-1.5-3.1-3.6-3.1z"/><circle cx="12" cy="17" r="1.2"/></svg>';
 
 /** 音の値の窓口。設定の画面もこれを使う（値は app.settings に1つだけ） */
 export function makeSound(app) {
@@ -26,12 +23,11 @@ export function makeSound(app) {
   };
 }
 
-/** @param {HTMLElement} el 右上の角 @param {any} app */
+/** @param {HTMLElement} el 右上のボタンを入れる所（ヘッダーの右） @param {any} app */
 export function mountCorner(el, app) {
   el.innerHTML = `
-    <button class="cn-btn cn-spk" data-ui="regime/corner/sound" data-notip="1" aria-label="音"></button>
-    <button class="cn-btn cn-news" data-ui="regime/corner/news" aria-label="お知らせ" data-tip="版ごとの日時と、新しくなった所">${NEWS}</button>
-    <button class="cn-btn cn-help" data-ui="regime/corner/help" aria-label="説明" data-tip="今の画面の使い方">${HELP}</button>`;
+    <button class="cn-btn cn-news" data-ui="regime/corner/news" aria-label="お知らせ" data-tip="版ごとの日時と、新しくなった所">${icon('news')}</button>
+    <button class="cn-btn cn-spk" data-ui="regime/corner/sound" data-notip="1" aria-label="音"></button>`;
   const news = /** @type {HTMLElement} */ (el.querySelector('.cn-news'));
   const ver = app.version || {};
   const drawNews = () => news.classList.toggle('is-new', !!ver.ver && (ver.news || []).length > 0 && app.settings.newsSeen !== ver.ver);
@@ -61,7 +57,6 @@ export function mountCorner(el, app) {
     app.audio.unlock();
     app.sound.set('mute', !app.sound.get().mute);
   });
-  /** @type {HTMLElement} */ (el.querySelector('.cn-help')).addEventListener('click', (e) => { e.stopPropagation(); openHelp(); });
 
   function sheet(cls, html) {
     closeAll();
@@ -102,13 +97,6 @@ export function mountCorner(el, app) {
       /** @type {HTMLElement} */ (ov.querySelector('.set-num')).textContent = vol.value;
       app.sound.set('volume', Number(vol.value) / 100);
     });
-  }
-
-  function openHelp() {
-    const h = helpHtml(document.getElementById('app')?.dataset.screen || 'home');
-    sheet('cn-help-sheet', `
-      <div class="cn-head"><b>${h.title}</b><button class="cn-x" data-close="1" aria-label="閉じる">${icon('close')}</button></div>
-      <div class="cn-text">${h.html}</div>`);
   }
 
   /** お知らせ：一番上に今の版の日時、その下に今までの更新の履歴（2026-12-01 10:34 本人） */

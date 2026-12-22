@@ -1,10 +1,10 @@
 // @ts-check
 // 設定（SPEC §4-1 の7）：記録の置き場の鍵・送信・通知・見た目・部品。説明文は出さない（欄の長押しで1行の説明＝data-tip）。
 // 2026-12-01b：音の欄は右上の音の窓が正（ここから外した）・版と新しくなった所は右上のお知らせへ移した。
-// 鍵は入れた後は伏せ字だけ出す。値そのものは画面に戻さない。
+// 鍵は入れた後は伏せ字だけ出す。値そのものは画面に戻さない（コピーのボタンはクリップボードへ写すだけ・2026-12-22 本人）。
 import { icon } from '../../icons/icons.js';
 import { esc, partName, partTip } from '../fmt.js';
-import { mountNotify } from './notify.js';
+import { mountNotify, copied } from './notify.js';
 
 let off = () => {};
 
@@ -28,6 +28,7 @@ export function mount(el, app) {
       </div>
       <div class="set-row set-key-set">
         <span class="set-mask">••••••••••••</span>
+        <button class="set-btn" data-a="copy" data-ui="regime/settings/key-copy" aria-label="コピー" data-tip="しまった鍵をクリップボードへ写す">${icon('copy')}</button>
         <button class="set-btn" data-a="clear" aria-label="削除" data-tip="しまった鍵をこの端末から消す">${icon('trash')}</button>
       </div>
       <div class="set-row" data-tip="まだ置き場へ送っていない記録の数。右のボタンで今すぐ送る">
@@ -117,6 +118,7 @@ export function mount(el, app) {
     app.planSync.flush();
     app.pullPlan();
   });
+  q('[data-a="copy"]').addEventListener('click', (e) => copied(/** @type {HTMLElement} */ (e.currentTarget), app.secret.copy()));
   q('[data-a="clear"]').addEventListener('click', () => { app.secret.clear(); drawKey(); });
   q('[data-a="send"]').addEventListener('click', () => { app.sendNow(); app.pubSync.flush(); app.planSync.flush(); });
 

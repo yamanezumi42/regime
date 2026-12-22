@@ -104,7 +104,6 @@
 .et-in:focus { outline: none; border-color: var(--c-accent); }
 
 /* 左上の帯は右上の角（音・お知らせ）の分だけ右を空ける */
-.et-bar { padding-right: var(--corner-w); }
 a.et-ur { color: var(--c-fg); }
 /* 種類の印：計測＝ストップウォッチ・選択＝分かれ道／やる・やらない */
 .et-kind { flex: none; display: flex; align-items: center; color: var(--c-fg-dim); margin-left: 6px; }

@@ -14,6 +14,7 @@ import { makeTasks } from './ports/tasks_sync.js';
 import { makeDays } from './ports/day_sync.js';
 import { makeRecords } from './ports/records_sync.js';
 import { reloadApp } from './ports/reload.js';
+import { copySecret } from './ports/clip.js';
 import { loadModel } from './model.js';
 import * as audio from './ports/audio.js';
 import { makeSession } from './screens/run/session.js';
@@ -23,7 +24,8 @@ import * as run from './screens/run/run.js';
 import * as result from './screens/result/result.js';
 import * as settings from './screens/settings/settings.js';
 import * as start from './screens/start/start.js';
-import { makeSound, mountCorner, closeAll } from './screens/corner/corner.js';
+import { makeSound, closeAll } from './screens/corner/corner.js';
+import { mountHeader, refreshHead, headOn } from './screens/header/header.js';
 import { wireTips } from './screens/corner/tip.js';
 import { FLAGS } from './flags.js';
 
@@ -73,10 +75,12 @@ async function show() {
   el.dataset.screen = name;
   el.dataset.edit = FLAGS.edit ? '1' : '0';
   el.dataset.tabs = TABS.includes(name) ? '1' : '0';
+  document.body.dataset.head = headOn(name) ? '1' : '0'; // 共通のヘッダー（実行・入口だけ出さない）
   document.querySelectorAll('.tab').forEach((t) => {
     if (t.getAttribute('href') === `#/${name}`) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
   scr.mount(view, app);
+  refreshHead();
   paintEdge();
   if (scr === home) swSkipWaiting();
 }
@@ -141,7 +145,7 @@ async function boot() {
   applyLook(conf);
   fitScreen();
   app.sound = makeSound(app);
-  mountCorner(/** @type {HTMLElement} */ (document.getElementById('corner')), app);
+  mountHeader(/** @type {HTMLElement} */ (document.getElementById('hd')), app);
   wireTips();
   wireNav();
   document.querySelectorAll('.tab').forEach((t) => { if (!TABS.includes((t.getAttribute('href') || '').slice(2))) t.remove(); });
@@ -209,6 +213,7 @@ function wireRecords(store, clock) {
     has: () => !!store.get('key'),
     set: (v) => store.set('key', String(v)),
     clear: () => store.del('key'),
+    copy: () => copySecret(() => store.get('key')), // 本人の求めでコピーだけ（2026-12-22）。値は返さない
   };
   const remote = makeRemote({ repo: RECORDS_REPO, token: () => store.get('key') });
   app.recRemote = remote;

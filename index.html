@@ -26,11 +26,13 @@
 <link rel="stylesheet" href="screens/swipe.css">
 <link rel="stylesheet" href="screens/tabs.css">
 <link rel="stylesheet" href="screens/corner/corner.css">
+<link rel="stylesheet" href="screens/header/header.css">
 <link rel="stylesheet" href="screens/voice/voice.css">
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<div id="app"><div class="corner" id="corner"></div><div id="view"></div></div>
+<header class="hd" id="hd" data-ui="regime/header"></header>
+<div id="app"><div id="view"></div></div>
 <nav class="tabs" data-ui="regime/tabs/bar">
 <a class="tab" data-ui="regime/tabs/home" href="#/home" aria-label="ホーム" data-tip="流れの一覧。START で始める"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.8 11h2.7v9h5v-5.5h3V20h5v-9h2.7z"/></svg><span>ホーム</span></a>
 <a class="tab" data-ui="regime/tabs/tasks" href="#/tasks" aria-label="タスク" data-tip="1回で終わる物の一覧。チェックで済み"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.5 5.2 5 6.6l2.6-2.8 1.3 1.2L5 9.1 2.2 6.4zM11 5h10v2H11zM3.5 12.2 5 13.6l2.6-2.8 1.3 1.2L5 16.1l-2.8-2.7zM11 12h10v2H11zM4 18h3v3H4zm7 1h10v2H11z"/></svg><span>タスク</span></a>
