@@ -4,12 +4,14 @@
 // 溜め（outbox）だけは localStorage にも書く（2か所。片方だけ消えた時に残す）。
 // 鍵（key）は IndexedDB にだけ置く。localStorage・記録・画面には出さない。
 
+import { kindOf, PREFIX } from '../core/kind.js';
+
 const TWO_PLACES = ['outbox'];
 const OLD_KEYS = ['run', 'last', 'settings'];
 
-/** 住所に /beta/ があれば試し版 */
+/** 本番・試し版・初めての人用で、保存の名前を分ける */
 export function storePrefix(pathname) {
-  return /\/beta\//.test(pathname) ? 'regime_beta_' : 'regime_';
+  return PREFIX[kindOf(pathname)];
 }
 
 function idbOpen(name) {

@@ -1,6 +1,7 @@
 // @ts-check
 // 本体：データの読み込み・係の組み立て・画面の切り替え（SPEC §6-9）。短く保つ。
 import { makeBus } from './core/bus.js';
+import { kindOf } from './core/kind.js';
 import { systemClock } from './core/clock.js';
 import { PREP_SEC, PREP_SAY } from './core/prep.js';
 import { REST_NAME } from './core/rest.js';
@@ -153,7 +154,9 @@ function swSkipWaiting() {
 }
 
 async function boot() {
-  const beta = /\/beta\//.test(location.pathname);
+  const kind = kindOf(location.pathname);
+  if (kind === 'hajime') return; // 初めての人用の入口は first/first.js。本人の置き場へつなぐこの本体は動かさない
+  const beta = kind === 'beta';
   const store = await openStore(storePrefix(location.pathname));
   const clock = systemClock(() => Date.now());
   navigator.storage?.persist?.().catch(() => {});
