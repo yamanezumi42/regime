@@ -1,0 +1,12 @@
+/* 左へスライドして隠す・削除（screens/swipe_del.js）。丸いボタンが後ろに並ぶ。親の変数を指すだけ */
+.sw { position: relative; touch-action: pan-y; }
+.sw-front { position: relative; z-index: 1; transition: transform .2s cubic-bezier(.34,1.45,.5,1); touch-action: pan-y; }
+.sw-acts { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
+.sw-del { width: 60px; display: grid; place-items: center; touch-action: manipulation; }
+.sw-del > i { display: block; width: 46px; height: 46px; padding: 12px; border-radius: 50%; background: var(--c-warn); color: var(--c-bg); }
+.sw-del > i:has(img) { padding: 8px; }
+.sw-hide > i { background: var(--c-line); color: var(--c-fg); } /* 隠す＝今日だけ（削除より弱い色） */
+.sw-del:active > i { scale: .92; }
+.sw:not(.is-open) .sw-acts { visibility: hidden; }
+.sw.is-moving .sw-acts, .sw.is-open .sw-acts { visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .sw-front { transition: none; } }

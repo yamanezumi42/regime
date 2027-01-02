@@ -1,0 +1,22 @@
+/* 子：下のタブ（ホーム・部屋・記録。タスクは flags.js の tasks: true で出る）。中身と動きは ui/tabs.js。その画面の時だけ出す。親の変数を指すだけ。
+   2026-12-01：固定の位置ではなく外枠の一番下に置く（どの画面でも同じ高さ）。指の届く下の端へ寄せる */
+.tabs { flex: none; display: none; position: relative; z-index: 5; padding: 0 14px max(6px, calc(var(--safe-b) - 10px)); background: var(--c-bg); }
+.tabs::before { content: ''; position: absolute; left: 22px; right: 22px; top: -2px; border-top: 4px dotted var(--c-nui); }
+#app[data-tabs="1"] ~ .tabs { display: block; }
+#app[data-tabs="1"] { touch-action: pan-y; }
+.tabs > .tabs-dot { position: absolute; left: 14px; top: 6px; width: calc((100% - 28px) / var(--tabs-n, 4)); display: grid; place-items: center; }
+.tabs-dot::before { content: ''; width: 58px; height: 40px; border-radius: 20px; background: var(--c-accent); }
+.tabs > div { position: relative; display: flex; }
+.tab { flex: 1; min-width: 0; height: 64px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 8px; color: var(--c-fg); font-size: 12px; font-weight: 600; line-height: 1;
+  text-decoration: none; touch-action: manipulation; }
+.tab img { width: 35px; height: 35px; object-fit: contain; transition: scale .25s cubic-bezier(.34,1.45,.5,1); }
+.tab[aria-current="page"] img { scale: 1.13; }
+/* 移る時に横へ置く、前の画面の写し */
+.tabs-ghost { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: var(--c-bg); pointer-events: none; z-index: 1; }
+.tabs-ghost > div { zoom: var(--ui-zoom, 1); }
+.tabs-blank { display: grid; place-items: center; height: 100%; }
+.tabs-blank img { width: 96px; height: 96px; }
+
+/* 直す入口を切った時（app/flags.js の edit: false・2026-12-17）：本人の画面から隠すだけ。true に戻せば出る */
+#app[data-edit="0"] .stl-btn, #app[data-edit="0"] .pl-tagbar, #app[data-edit="0"] .pl-off,
+#app[data-edit="0"] select[data-move], #app[data-edit="0"] .pl-gadd, #app[data-edit="0"] .res-meas { display: none; }

@@ -1,0 +1,10 @@
+[
+  { "id": "tomorrow", "slots": ["flow.step:tomorrow"], "ver": 2, "default": true },
+  { "id": "pomodoro", "slots": ["run.item:pomodoro", "result.row"], "ver": 3, "default": true, "css": true },
+  { "id": "weather", "slots": ["flow.step:weather", "run.item:weather"], "ver": 3, "default": true, "css": true },
+  { "id": "reason", "slots": ["run.quit"], "ver": 3, "default": false, "css": true },
+  { "id": "train", "slots": ["run.item:train", "result.row"], "ver": 3, "default": true, "css": true },
+  { "id": "health", "slots": ["stats.card"], "ver": 3, "default": false, "css": true },
+  { "id": "alarm", "slots": ["settings.row"], "ver": 3, "default": false, "css": true },
+  { "id": "gcal", "slots": ["plan.day"], "ver": 3, "default": true }
+]

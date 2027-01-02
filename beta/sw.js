@@ -1,0 +1,130 @@
+// Service Worker（SPEC §6-8）。殻は「まず写し」、version.json と data/ の JSON は「まず通信、だめなら写し」。
+// 絵と字（KEEP）は中身の印（hash）つきで版をまたいで残す＝変わった物だけ取り直す（2027-01-01）。
+// 下の3行は tools/stamp.py が書く。
+const VER = '2027-01-02.13';
+const FILES = ["./", "again.js", "core/add_row.js", "core/ask.js", "core/bus.js", "core/cal.js", "core/care.js", "core/clock.js", "core/cond.js", "core/cues.js", "core/day.js", "core/denken.js", "core/drop_row.js", "core/edit.js", "core/fix.js", "core/flatten.js", "core/friend.js", "core/health.js", "core/icon_of.js", "core/learn.js", "core/letter.js", "core/link.js", "core/live.js", "core/log.js", "core/loot.js", "core/merge.js", "core/news.js", "core/phrase.js", "core/pick.js", "core/plan.js", "core/prep.js", "core/quest.js", "core/records.js", "core/redo.js", "core/reopen.js", "core/rest.js", "core/room.js", "core/run_more.js", "core/runner.js", "core/ryuz.js", "core/schema.js", "core/select.js", "core/short.js", "core/stats.js", "core/stops.js", "core/summary.js", "core/tasks.js", "core/tree.js", "core/tree_write.js", "data/friends.json", "data/himari/3024d34122d1.m4a", "data/himari/38815ef37174.m4a", "data/himari/46065bf11ff7.m4a", "data/himari/d6b4b914330d.m4a", "data/himari/index.json", "data/letters.json", "data/media/index.json", "data/memories.json", "data/room.json", "data/ryuz.json", "data/voice/0195586aa4cd.m4a", "data/voice/0286dd552c9b.m4a", "data/voice/0716d9708d32.m4a", "data/voice/0a57cb53ba59.m4a", "data/voice/0ade7c2cf97f.m4a", "data/voice/12c6fc06c99a.m4a", "data/voice/1574bddb75c7.m4a", "data/voice/17ba0791499d.m4a", "data/voice/1b6453892473.m4a", "data/voice/22d200f8670d.m4a", "data/voice/244fb23d87ae.m4a", "data/voice/2d0c8af807ef.m4a", "data/voice/304fce687a69.m4a", "data/voice/310b86e0b62b.m4a", "data/voice/356a192b7913.m4a", "data/voice/35de9e2857d0.m4a", "data/voice/472b07b9fcf2.m4a", "data/voice/4bc6a7246c6b.m4a", "data/voice/4d134bc07221.m4a", "data/voice/50cf8fc76f62.m4a", "data/voice/5b384ce32d8c.m4a", "data/voice/632667547e7c.m4a", "data/voice/761f22b2c159.m4a", "data/voice/76c5d9145145.m4a", "data/voice/7719a1c782a1.m4a", "data/voice/77de68daecd8.m4a", "data/voice/7b52009b64fd.m4a", "data/voice/7d4ffdcd5231.m4a", "data/voice/83e205e17433.m4a", "data/voice/887309d048be.m4a", "data/voice/88f6893cdadc.m4a", "data/voice/902ba3cda188.m4a", "data/voice/91032ad7bbcb.m4a", "data/voice/92362882c4f3.m4a", "data/voice/92cfceb39d57.m4a", "data/voice/972a67c48192.m4a", "data/voice/98fbc42faedc.m4a", "data/voice/9e6a55b6b456.m4a", "data/voice/a216050dd0db.m4a", "data/voice/a37c5685a038.m4a", "data/voice/a786644a793d.m4a", "data/voice/a7e40f39653f.m4a", "data/voice/ac3478d69a3c.m4a", "data/voice/af3e133428b9.m4a", "data/voice/b1d5781111d8.m4a", "data/voice/b30e0c469dab.m4a", "data/voice/b3f0c7f6bb76.m4a", "data/voice/b6589fc6ab0d.m4a", "data/voice/b6692ea5df92.m4a", "data/voice/b7103ca278a7.m4a", "data/voice/b888b29826bb.m4a", "data/voice/bc33ea4e26e5.m4a", "data/voice/bd307a3ec329.m4a", "data/voice/c1dfd96eea8c.m4a", "data/voice/ca3512f4dfa9.m4a", "data/voice/cb4e5208b4cd.m4a", "data/voice/cb7a1d775e80.m4a", "data/voice/d059a9b03374.m4a", "data/voice/d435a6cdd786.m4a", "data/voice/da4b9237bacc.m4a", "data/voice/e1822db470e6.m4a", "data/voice/e6c3dd630428.m4a", "data/voice/f1abd670358e.m4a", "data/voice/f1f836cb4ea6.m4a", "data/voice/f6e1126cedeb.m4a", "data/voice/fa35e192121e.m4a", "data/voice/fb4b49b89226.m4a", "data/voice/fb644351560d.m4a", "data/voice/fc074d501302.m4a", "data/voice/fd0779de2923.m4a", "data/voice/fe5dbbcea5ce.m4a", "data/voice/index.json", "edge.js", "flags.js", "fresh.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "icons/icons.js", "icons/logo.svg", "icons/marks.js", "index.html", "learn.js", "live.js", "look.js", "main.js", "manifest.webmanifest", "model.js", "osewa.js", "parts/alarm/alarm.css", "parts/alarm/alarm.js", "parts/gcal/gcal.js", "parts/health/health.css", "parts/health/health.js", "parts/pomodoro/denken.js", "parts/pomodoro/pomodoro.css", "parts/pomodoro/pomodoro.js", "parts/reason/reason.css", "parts/reason/reason.js", "parts/registry.json", "parts/tomorrow/tomorrow.js", "parts/train/overlay.js", "parts/train/train.css", "parts/train/train.js", "parts/weather/weather.css", "parts/weather/weather.js", "ports/audio.js", "ports/clip.js", "ports/day_sync.js", "ports/doc_sync.js", "ports/edits_sync.js", "ports/gcal.js", "ports/history.js", "ports/home_data.js", "ports/mic.js", "ports/push.js", "ports/records_sync.js", "ports/reload.js", "ports/remote_github.js", "ports/room_sync.js", "ports/store.js", "ports/tasks_sync.js", "privacy.html", "rest.js", "room.js", "screens/corner/corner.css", "screens/corner/corner.js", "screens/corner/news.js", "screens/corner/safe.js", "screens/edit/dom.js", "screens/edit/drag.js", "screens/edit/edit.css", "screens/edit/edit.js", "screens/edit/flip.js", "screens/edit/hist.js", "screens/edit/more.js", "screens/edit/slide.js", "screens/edit/tree.css", "screens/edit/view.js", "screens/edit/wheel.js", "screens/fmt.js", "screens/header/header.css", "screens/header/header.js", "screens/history/history.js", "screens/home/daily.js", "screens/home/flows.js", "screens/home/home.css", "screens/home/home.js", "screens/home/one.js", "screens/home/quest.js", "screens/plan/plan.css", "screens/plan/plan.js", "screens/plan/plan_day.js", "screens/records/records.css", "screens/records/records.js", "screens/result/enter.js", "screens/result/got.js", "screens/result/learn.css", "screens/result/learn.js", "screens/result/meas.js", "screens/result/result.css", "screens/result/result.js", "screens/result/stops.js", "screens/room/board.js", "screens/room/care.js", "screens/room/drag.js", "screens/room/live.js", "screens/room/mats.js", "screens/room/nap.js", "screens/room/rest_bar.js", "screens/room/room.css", "screens/room/room.js", "screens/room/room_board.css", "screens/room/scene.js", "screens/room/sheet.js", "screens/run/add_sheet.css", "screens/run/add_sheet.js", "screens/run/change.js", "screens/run/drop.css", "screens/run/drop_btn.js", "screens/run/flow_bar.js", "screens/run/gesture.js", "screens/run/golink.js", "screens/run/run.css", "screens/run/run.js", "screens/run/session.js", "screens/run/shell.js", "screens/ryuz/actor.js", "screens/ryuz/fx.js", "screens/ryuz/moves.js", "screens/ryuz/pal.js", "screens/ryuz/perch.js", "screens/ryuz/pics.js", "screens/ryuz/ryuz.css", "screens/ryuz/ryuz.js", "screens/settings/link.js", "screens/settings/notify.js", "screens/settings/settings.css", "screens/settings/settings.js", "screens/start/bar.js", "screens/start/start.css", "screens/start/start.js", "screens/stats/list.js", "screens/stats/stats.css", "screens/stats/stats.js", "screens/swipe.css", "screens/swipe_del.js", "screens/tabs.css", "screens/tasks/tasks.css", "screens/tasks/tasks.js", "screens/voice/voice.css", "screens/voice/voice.js", "theme/base.css", "theme/parts.css", "ui/kit.js", "ui/move.js", "ui/sheet.js", "ui/slide.js", "ui/stamp.js", "ui/tabs.js", "version.json"];
+const KEEP = {"img/face/fumi.webp": "680f44d5", "img/face/ryuz.webp": "1d64d547", "img/friend/fumi/clean_a.webp": "e89a4dab", "img/friend/fumi/clean_b.webp": "bb62e392", "img/friend/fumi/clean_ng.webp": "08b4c88b", "img/friend/fumi/clean_ok.webp": "9f649f93", "img/friend/fumi/common_a.webp": "2cb083ca", "img/friend/fumi/common_b.webp": "40f6ec26", "img/friend/fumi/common_ng.webp": "bb85485f", "img/friend/fumi/common_ok.webp": "6cfa6e83", "img/friend/fumi/dishes_a.webp": "4ec4c7bf", "img/friend/fumi/dishes_b.webp": "faa2efa1", "img/friend/fumi/dishes_ng.webp": "92bb3b4f", "img/friend/fumi/dishes_ok.webp": "c4b43a2b", "img/friend/fumi/laundry_a.webp": "9f17bff1", "img/friend/fumi/laundry_b.webp": "165d8b9b", "img/friend/fumi/laundry_ng.webp": "d05b2e47", "img/friend/fumi/laundry_ok.webp": "398e2aec", "img/friend/fumi/move_a.webp": "c7ac6c47", "img/friend/fumi/move_b.webp": "0644c7f5", "img/friend/fumi/move_ng.webp": "b24ad24e", "img/friend/fumi/move_ok.webp": "00e28887", "img/friend/fumi/ocha_a.webp": "669cf923", "img/friend/fumi/ocha_b.webp": "5dfd578c", "img/friend/fumi/osu_miru.webp": "343670f4", "img/friend/fumi/osu_ok.webp": "00e06b92", "img/friend/fumi/study_a.webp": "81a49e2f", "img/friend/fumi/study_b.webp": "8546dcda", "img/friend/fumi/study_ng.webp": "371ea197", "img/friend/fumi/study_ok.webp": "08cf877a", "img/friend/fumi/te_down.webp": "3ae86b8e", "img/friend/fumi/te_up.webp": "7d8f2a16", "img/friend/fumi/teeth_a.webp": "dce21464", "img/friend/fumi/teeth_b.webp": "98581633", "img/friend/fumi/teeth_ng.webp": "131f5c2d", "img/friend/fumi/teeth_ok.webp": "66dff393", "img/friend/fumi/tegami_a.webp": "474761e6", "img/friend/fumi/tegami_b.webp": "b911c9bf", "img/friend/fumi/train_a.webp": "5c34fa66", "img/friend/fumi/train_b.webp": "2fce8ffe", "img/friend/fumi/train_ng.webp": "4ed1d279", "img/friend/fumi/train_ok.webp": "e20eca0f", "img/friend/fumi/yorokobu_a.webp": "02fbe2f9", "img/friend/fumi/yorokobu_b.webp": "bcbcc57e", "img/icon/album.webp": "4f7a90bb", "img/icon/asa.webp": "68e65ad1", "img/icon/ashi.webp": "2d947da5", "img/icon/ashita.webp": "78703bd9", "img/icon/ashiyubi.webp": "fca39de0", "img/icon/asu_tegami.webp": "e53f17b2", "img/icon/atama_arau.webp": "e28b842f", "img/icon/atama_taoru.webp": "052c2ac1", "img/icon/awa.webp": "fbed6f6c", "img/icon/baketsu.webp": "8c75d99b", "img/icon/benkyo.webp": "2f473ba6", "img/icon/binsen.webp": "4dceb4a6", "img/icon/boiler.webp": "232a6ef2", "img/icon/daishi.webp": "75eca6d9", "img/icon/denken.webp": "e5457042", "img/icon/deodorant.webp": "98e020c3", "img/icon/douga.webp": "8762e1e1", "img/icon/dryer.webp": "f5d8e6c2", "img/icon/fukuro.webp": "ea886ba7", "img/icon/futari.webp": "2578a970", "img/icon/gaishutsu.webp": "2f12ab5c", "img/icon/gomibako.webp": "96aa5b66", "img/icon/gomibukuro.webp": "160d8980", "img/icon/haburashi_tate.webp": "1efa93c4", "img/icon/hachimitsu.webp": "771c1554", "img/icon/hajimeru.webp": "01c1f138", "img/icon/hakobu.webp": "3e5c4a09", "img/icon/hamigaki.webp": "90fa9a38", "img/icon/hanko.webp": "c97e843c", "img/icon/hanko_dougu.webp": "7ed9fa51", "img/icon/hanko_flower.webp": "01672c05", "img/icon/hanko_gear.webp": "3dee3ae5", "img/icon/hanko_letter.webp": "351f766e", "img/icon/hanko_moon.webp": "d4a1c253", "img/icon/hanko_paw.webp": "c97e843c", "img/icon/hankodai.webp": "46e533c4", "img/icon/hanyou.webp": "454f14e9", "img/icon/heya.webp": "8552fb3a", "img/icon/hige.webp": "1dc78d7f", "img/icon/hiyake.webp": "6ae1ce71", "img/icon/hon.webp": "4a8d0cb0", "img/icon/hosu.webp": "8ad63984", "img/icon/idou.webp": "53a974d6", "img/icon/ik_daidokoro.webp": "2f9d3b3c", "img/icon/ik_datsuijo.webp": "64e3c51a", "img/icon/ik_furo.webp": "2d6240f7", "img/icon/ik_genkan.webp": "fe10ffde", "img/icon/ik_ie.webp": "710c108a", "img/icon/ik_jishitsu.webp": "a9523824", "img/icon/ik_living.webp": "6cd8f760", "img/icon/ik_senmen.webp": "b569be69", "img/icon/iyahon.webp": "cb28ffd4", "img/icon/jikan.webp": "a7a69469", "img/icon/jou.webp": "a67dbf71", "img/icon/juice.webp": "6f2e0a97", "img/icon/junbi.webp": "4ea6ca9a", "img/icon/juuden.webp": "7bb5619c", "img/icon/juunanzai.webp": "826a3337", "img/icon/juusou.webp": "10d90a36", "img/icon/kaban.webp": "729e626a", "img/icon/kagi.webp": "272cf940", "img/icon/kaimono.webp": "0a04e484", "img/icon/kaji.webp": "419dfadc", "img/icon/kami.webp": "9ce13ee4", "img/icon/kao_fuku.webp": "12c89dde", "img/icon/kara.webp": "9d5a9c79", "img/icon/karada.webp": "cf1dc6e2", "img/icon/katazuke.webp": "b4f7d485", "img/icon/kensui.webp": "01d317cc", "img/icon/kiken.webp": "52dfb6de", "img/icon/kintore.webp": "dc6880b5", "img/icon/kiroku_kara.webp": "fd9522df", "img/icon/kona.webp": "cb7c91f1", "img/icon/koukan.webp": "cf1a441f", "img/icon/kubi.webp": "4f63ab8d", "img/icon/kusuri.webp": "d9ed020b", "img/icon/kutsushita.webp": "461b10bc", "img/icon/kyukei.webp": "634f8ccc", "img/icon/mejaa.webp": "ac0496e2", "img/icon/memo.webp": "9b7f9c44", "img/icon/mezamashi.webp": "dea40804", "img/icon/mimi.webp": "1e6442cb", "img/icon/mitame.webp": "46202d53", "img/icon/mizu.webp": "0cc21f7d", "img/icon/mizu_ireru.webp": "e75449f9", "img/icon/mizukiri.webp": "85168861", "img/icon/mochimono.webp": "47534de2", "img/icon/moushikomi.webp": "b9fe60c0", "img/icon/moyougae.webp": "17a95711", "img/icon/nakayoshi.webp": "0cc0572b", "img/icon/neru.webp": "536ad07d", "img/icon/nugu.webp": "a7e772b1", "img/icon/ofuro.webp": "0fa446e1", "img/icon/ofuro_deru.webp": "6c3cbef6", "img/icon/okane.webp": "2ad5ca6d", "img/icon/okiru.webp": "595c3e23", "img/icon/okurimono.webp": "c1b16003", "img/icon/onaka.webp": "1d198dee", "img/icon/ongaku.webp": "4f594c98", "img/icon/oshirase.webp": "f0c825bc", "img/icon/oto.webp": "09162784", "img/icon/otsukai.webp": "fbf419ab", "img/icon/oyatsu.webp": "93bc14ea", "img/icon/oyu.webp": "b2fd68a4", "img/icon/protein.webp": "4536c456", "img/icon/rainpants.webp": "4fc2f55d", "img/icon/renraku.webp": "7053b386", "img/icon/renzoku.webp": "28b67fc5", "img/icon/ribon.webp": "1e581cf4", "img/icon/rinse.webp": "b001a346", "img/icon/saifu.webp": "a45795be", "img/icon/saisho.webp": "2d87b975", "img/icon/sara.webp": "0323a424", "img/icon/sauna.webp": "29d7a381", "img/icon/senaka.webp": "08164c4f", "img/icon/sengan.webp": "24520bd9", "img/icon/senganryou.webp": "0ba9dcc3", "img/icon/senmendai.webp": "5283fa98", "img/icon/sentaku.webp": "351c6fd0", "img/icon/sentakuki.webp": "d494d5d5", "img/icon/senzai.webp": "de22de35", "img/icon/settei.webp": "eda91488", "img/icon/shashin.webp": "20a9202a", "img/icon/shiken.webp": "1248d737", "img/icon/shokuji.webp": "0b6eb253", "img/icon/shower.webp": "7b1465f1", "img/icon/sonohi.webp": "0c589fd1", "img/icon/souji.webp": "81715c46", "img/icon/sukuu.webp": "f93e50f5", "img/icon/sumaho.webp": "3a126983", "img/icon/sunda_e.webp": "c6f56e56", "img/icon/suponji.webp": "162d91ce", "img/icon/tab_heya.webp": "26adcab9", "img/icon/tab_home.webp": "9e358a92", "img/icon/tab_kiroku.webp": "2bf54a2d", "img/icon/tab_task.webp": "e95fb876", "img/icon/tabemono.webp": "80a1ae03", "img/icon/tablet.webp": "7947df18", "img/icon/taijukei.webp": "8b4de4a4", "img/icon/takara_ake.webp": "f40bdb6d", "img/icon/takara_tozi.webp": "b19a4d74", "img/icon/taoru.webp": "40642436", "img/icon/taoru_kakeru.webp": "ed81b1c2", "img/icon/te_arau.webp": "7df29136", "img/icon/te_fuku.webp": "50e2e2ac", "img/icon/techou.webp": "f6541a6d", "img/icon/tegami.webp": "7a013f18", "img/icon/tenki.webp": "91c9dcc8", "img/icon/touhi.webp": "ef378ad3", "img/icon/tshirt.webp": "b34fc781", "img/icon/tsuika.webp": "5d889373", "img/icon/tsukue.webp": "0fe2aaec", "img/icon/tsukuru.webp": "a675196e", "img/icon/tsunagu.webp": "327ce8a1", "img/icon/tsutsumigami.webp": "6587c3b4", "img/icon/tsuuchi.webp": "7b1985ce", "img/icon/tsuushin_e.webp": "b30c61f3", "img/icon/tsuushin_nashi.webp": "9b44bad1", "img/icon/tsuzuki.webp": "a688146b", "img/icon/ude.webp": "6c7a04dd", "img/icon/udedokei.webp": "a7f58f8e", "img/icon/udetate.webp": "ca3aa2dd", "img/icon/uwagi.webp": "fb300c50", "img/icon/waki.webp": "a2674867", "img/icon/waserin.webp": "32fb0daf", "img/icon/yomiage.webp": "db1f1449", "img/icon/yoru.webp": "47061080", "img/icon/yuka.webp": "59d60588", "img/icon/zenbu_mimawaru.webp": "2791ce04", "img/icon/zenbu_sunda.webp": "79ff25a2", "img/icon/zoukin.webp": "78277e32", "img/icon/zubon.webp": "6a31bf3f", "img/mark/ato.webp": "4efaac4a", "img/mark/chuui.webp": "7747e9ee", "img/mark/copy.webp": "bb1696f1", "img/mark/haguruma.webp": "d060b9ac", "img/mark/kaeru.webp": "3819a2a7", "img/mark/mae.webp": "f4aed00e", "img/mark/masu.webp": "48faefc7", "img/mark/me.webp": "13a77542", "img/mark/mic.webp": "51eb64fd", "img/mark/ok.webp": "32ee983c", "img/mark/okuru.webp": "2d38602c", "img/mark/oto.webp": "6ec05c52", "img/mark/owari.webp": "da17f68b", "img/mark/pen.webp": "08919a97", "img/mark/play.webp": "53fbb487", "img/mark/sute.webp": "6da835a1", "img/mark/tasu.webp": "06d3117a", "img/mark/tome.webp": "c0f09afb", "img/mark/tori.webp": "d546f10c", "img/mark/tuki.webp": "aa231138", "img/mark/ugoku.webp": "6599793a", "img/mark/x.webp": "de492205", "img/memory/bath14.webp": "28f97c01", "img/memory/bath3.webp": "aef33c48", "img/memory/bath30.webp": "ca0b3036", "img/memory/errand.webp": "250934f5", "img/memory/first_desk.webp": "7ba23827", "img/memory/first_seal.webp": "a929557c", "img/memory/food7.webp": "db928c98", "img/memory/full1.webp": "db6e5572", "img/memory/gift1.webp": "f5e91904", "img/memory/gift5.webp": "79bd2677", "img/memory/letter10.webp": "748dc1f5", "img/memory/made1.webp": "42b49a2d", "img/memory/made4.webp": "c349ff23", "img/memory/made8.webp": "a67441bd", "img/memory/med7.webp": "cfd5b16d", "img/memory/night_letter.webp": "7eb0dc58", "img/memory/protein7.webp": "5ae8a1ff", "img/memory/room7.webp": "bda94a65", "img/memory/runs10.webp": "bd751427", "img/memory/runs100.webp": "847956fc", "img/memory/runs30.webp": "85aecc4b", "img/memory/runs60.webp": "e8ee5ea8", "img/memory/s/bath14.webp": "76bf27a0", "img/memory/s/bath3.webp": "ee67296f", "img/memory/s/bath30.webp": "49ebb98e", "img/memory/s/errand.webp": "00b26910", "img/memory/s/first_desk.webp": "086f9f57", "img/memory/s/first_seal.webp": "a863ce22", "img/memory/s/food7.webp": "bbbe0811", "img/memory/s/full1.webp": "bd284efc", "img/memory/s/gift1.webp": "f2143dcf", "img/memory/s/gift5.webp": "d9dfa120", "img/memory/s/letter10.webp": "1937f8ba", "img/memory/s/made1.webp": "e44ff1a1", "img/memory/s/made4.webp": "ef289502", "img/memory/s/made8.webp": "1b165e9b", "img/memory/s/med7.webp": "ae2c91f4", "img/memory/s/night_letter.webp": "ac2cb4bd", "img/memory/s/protein7.webp": "afb0d367", "img/memory/s/room7.webp": "d27dd535", "img/memory/s/runs10.webp": "4fd333a9", "img/memory/s/runs100.webp": "708f6eb8", "img/memory/s/runs30.webp": "1acfbf4a", "img/memory/s/runs60.webp": "296ff3d0", "img/memory/s/study14.webp": "7a910c07", "img/memory/s/study3.webp": "21100c70", "img/memory/s/study30.webp": "4489da40", "img/memory/s/teeth14.webp": "96817f78", "img/memory/s/teeth3.webp": "c657050b", "img/memory/s/teeth30.webp": "f2f7cb8a", "img/memory/s/tomorrow.webp": "0dfbae01", "img/memory/s/wash7.webp": "528a8e52", "img/memory/study14.webp": "e609d198", "img/memory/study3.webp": "ad213c1b", "img/memory/study30.webp": "25a37e95", "img/memory/teeth14.webp": "fa404a0e", "img/memory/teeth3.webp": "6a86fe70", "img/memory/teeth30.webp": "d6f728a5", "img/memory/tomorrow.webp": "3faa7edb", "img/memory/wash7.webp": "d121a58f", "img/room/mat/brass.webp": "08d4d8d0", "img/room/mat/cloth.webp": "af0a7bf5", "img/room/mat/gear.webp": "6d77048f", "img/room/mat/glass.webp": "334773eb", "img/room/mat/wood.webp": "e3b83171", "img/room/study/bed.webp": "2aa944d0", "img/room/study/bed_sleep_a.webp": "35bee0f8", "img/room/study/bed_sleep_b.webp": "b24f783d", "img/room/study/bg.webp": "516379f7", "img/room/study/desk.webp": "1ac28cb0", "img/room/study/lamp.webp": "5d8e34df", "img/room/study/rug.webp": "59a95816", "img/room/study/shelf.webp": "f2d1268c", "img/room/study/sofa.webp": "24299e37", "img/room/study/sofa_sit_a.webp": "cf78c032", "img/room/study/sofa_sit_b.webp": "cbf3fff2", "img/room/study/tallclock.webp": "e7794ab8", "img/room/study/wallclock.webp": "1052c35b", "img/ryuz/clean_a.webp": "85e0baa6", "img/ryuz/clean_b.webp": "756d1f6e", "img/ryuz/clean_ng.webp": "99fc1428", "img/ryuz/clean_ok.webp": "3cf04354", "img/ryuz/common_a.webp": "f260b25f", "img/ryuz/common_b.webp": "c499a9d9", "img/ryuz/common_ng.webp": "09528520", "img/ryuz/common_ok.webp": "94f00559", "img/ryuz/dishes_a.webp": "670d5cd2", "img/ryuz/dishes_b.webp": "58163c0b", "img/ryuz/dishes_ng.webp": "0443fd65", "img/ryuz/dishes_ok.webp": "1525b6fa", "img/ryuz/furo_a.webp": "68eb439c", "img/ryuz/furo_b.webp": "00979430", "img/ryuz/furo_ng.webp": "b63750c9", "img/ryuz/furo_ok.webp": "8f9d57a2", "img/ryuz/kao_a.webp": "1dc8a60f", "img/ryuz/kao_b.webp": "5a34502d", "img/ryuz/kao_ng.webp": "075a7927", "img/ryuz/kao_ok.webp": "498b7469", "img/ryuz/kigae_a.webp": "34012d27", "img/ryuz/kigae_b.webp": "3a7de16b", "img/ryuz/kigae_ng.webp": "99bc4039", "img/ryuz/kigae_ok.webp": "f7720bb1", "img/ryuz/kusuri_a.webp": "7ae6249a", "img/ryuz/kusuri_b.webp": "9fc93ac6", "img/ryuz/kusuri_ng.webp": "2914c873", "img/ryuz/kusuri_ok.webp": "df450629", "img/ryuz/laundry_a.webp": "7020e8ac", "img/ryuz/laundry_b.webp": "d2a7972d", "img/ryuz/laundry_ng.webp": "db327304", "img/ryuz/laundry_ok.webp": "760fd991", "img/ryuz/move_a.webp": "ef29ba63", "img/ryuz/move_b.webp": "dc0cce9e", "img/ryuz/move_ng.webp": "796437cf", "img/ryuz/move_ok.webp": "f326fda1", "img/ryuz/study_a.webp": "7faaa153", "img/ryuz/study_b.webp": "5bde9f06", "img/ryuz/study_ng.webp": "b0b89f4e", "img/ryuz/study_ok.webp": "0dd48c61", "img/ryuz/taberu_a.webp": "21571ac7", "img/ryuz/taberu_b.webp": "8d701c24", "img/ryuz/taberu_ng.webp": "0b41b221", "img/ryuz/taberu_ok.webp": "b60c99a0", "img/ryuz/teeth_a.webp": "f6aea327", "img/ryuz/teeth_b.webp": "602aab81", "img/ryuz/teeth_ng.webp": "efa261e4", "img/ryuz/teeth_ok.webp": "21119f84", "img/ryuz/train_a.webp": "0a80aa25", "img/ryuz/train_b.webp": "76bd804d", "img/ryuz/train_ng.webp": "40d5efc5", "img/ryuz/train_ok.webp": "b48d31b0", "fonts/Murecho.woff2": "5e970124"};
+
+// 本番（/regime/）と試し版（/regime/beta/）は同じ元なので写しの置き場を共有する。名前で分け、相手の写しは消さない。
+const TAG = /\/beta\/$/.test(new URL(self.registration.scope).pathname) ? 'beta' : 'prod';
+const CACHE = `regime-${TAG}-${VER}`;
+const STORE = `regime-${TAG}-keep`;
+const mine = (k) => k !== STORE && k.startsWith(`regime-${TAG}-`) || /^regime-\d/.test(k); // 後ろは前の名前の付け方の写し
+
+// no-cache＝置き場に変わったか聞いてから取る。続けて配信した時に、ブラウザの手元の古い物が新しい控えに混ざらない（2027-01-01）
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })))).then(fill));
+});
+
+const LATER = 'img/memory/'; // 思い出の絵（約7MB）：初めには取らず、見た時に取って残す（keepFirst）
+const keyOf = (path) => new URL(`${path}?v=${KEEP[path]}`, self.registration.scope).href;
+/** まだ無い絵と字だけ取る。取れない物があっても入れ替えは止めない（使う時に取る） */
+async function fill() {
+  const c = await caches.open(STORE);
+  const have = new Set((await c.keys()).map((r) => r.url));
+  const list = Object.keys(KEEP).filter((p) => !p.startsWith(LATER) && !have.has(keyOf(p)));
+  const one = async () => {
+    for (let p = list.shift(); p; p = list.shift()) {
+      try {
+        const res = await fetch(p, { cache: 'no-cache' });
+        if (res.ok) await c.put(keyOf(p), res);
+      } catch { /* 使う時に取る */ }
+    }
+  };
+  await Promise.all([one(), one(), one(), one(), one(), one()]);
+}
+/** 今の版で使わない絵と字を外す */
+async function prune() {
+  const c = await caches.open(STORE);
+  const use = new Set(Object.keys(KEEP).map(keyOf));
+  await Promise.all((await c.keys()).filter((r) => !use.has(r.url)).map((r) => c.delete(r)));
+}
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => mine(k) && k !== CACHE).map((k) => caches.delete(k)));
+    await prune().catch(() => {});
+    await self.clients.claim();
+  })());
+});
+
+// 入れ替えは実行中にはしない：ホームを開いた時に本体から 'skip' が届く
+self.addEventListener('message', (e) => { if (e.data === 'skip') self.skipWaiting(); });
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  const netFirst = /\/version\.json$/.test(url.pathname) || (/\/data\//.test(url.pathname) && /\.json$/.test(url.pathname));
+  const path = decodeURI(url.pathname).slice(new URL(self.registration.scope).pathname.length);
+  if (Object.hasOwn(KEEP, path)) { e.respondWith(keepFirst(e.request, path)); return; }
+  e.respondWith(netFirst ? networkFirst(e.request) : cacheFirst(e.request));
+});
+
+async function networkFirst(req) {
+  const c = await caches.open(CACHE);
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res.ok) c.put(req, res.clone());
+    return res;
+  } catch {
+    const hit = await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    throw new Error('offline');
+  }
+}
+
+async function cacheFirst(req) {
+  const c = await caches.open(CACHE);
+  const hit = await c.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) c.put(req, res.clone());
+  return res;
+}
+
+async function keepFirst(req, path) {
+  const c = await caches.open(STORE);
+  const hit = await c.match(keyOf(path));
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) c.put(keyOf(path), res.clone());
+  return res;
+}
+
+// 通知（SPEC §3-17・連動_通知.md）。push は必ず通知を出す（出さないと購読を切られる）。
+const SCOPE = self.registration.scope;
+/** 押した時に開く住所。この場所（同じ源）の物だけ。ほかはホーム */
+function openUrl(u) {
+  if (typeof u !== 'string' || !u) return `${SCOPE}#/home`;
+  try {
+    const x = new URL(u, SCOPE);
+    if (x.origin === self.location.origin) return x.href;
+  } catch { /* 読めない */ }
+  return `${SCOPE}#/home`;
+}
+
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = (e.data && e.data.json()) || {}; } catch { d = {}; }
+  const title = typeof d.title === 'string' && d.title ? d.title : 'リジーム';
+  const opt = { body: typeof d.body === 'string' ? d.body : '', tag: typeof d.tag === 'string' && d.tag ? d.tag : 'regime', data: { url: openUrl(d.url) } };
+  e.waitUntil(self.registration.showNotification(title, opt));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = openUrl(e.notification.data && e.notification.data.url);
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const c = list.find((x) => x.url.startsWith(SCOPE)) || null;
+    if (!c) return self.clients.openWindow(url);
+    try { await c.focus(); } catch { /* 前に出せない */ }
+    try {
+      const r = await c.navigate(url);
+      if (r) return r;
+    } catch { /* 動かせない窓 */ }
+    c.postMessage({ type: 'open', url }); // 本体が住所の # を切り替える
+    return c;
+  })());
+});

@@ -1,0 +1,96 @@
+/* 子：ホーム（2027-01-01・並びは 2027-01-02 本人）。一番上の真ん中＝今やる1つ・その下＝部屋の絵・下＝クリームの板。共通の部品は theme/parts.css。親の変数を指すだけ。 */
+.home { max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+/* 部屋の絵の上の端は、上のクリーム色へなじませる */
+.home-world::before { content: ''; position: absolute; z-index: 390; left: 0; right: 0; top: 0; height: 40px; background: linear-gradient(var(--c-bg), transparent); pointer-events: none; }
+/* 板は中身の高さだけ。残りの高さは、今やる1つと部屋の絵で分ける。部屋の中の大きさは部屋の絵の幅と高さ（--w・--h）から。home.js の fit が入れる
+   （cqw・cqh は、字を大きくした時（zoom）に Safari だけ倍率が2重に掛かるので使わない） */
+.home .k-board { flex: none; padding-top: 18px; padding-bottom: 12px; }
+.home .k-sew { inset: 10px 10px 0; border-radius: 35px 35px 0 0; }
+.home-world { flex: 2 0 190px; --w: 390px; --h: 248px; --rz-fig: clamp(96px, var(--h) - 98px, min(176px, var(--w) * .46)); }
+.home-world .k-room { left: 50%; right: auto; width: max(100%, var(--h) * .89); transform: translateX(-50%); } /* .89＝部屋の絵の 幅÷高さ。いつも上まで届く */
+/* 下に続きがある時だけ、下の端がうすく消える（home.js の lift） */
+.home::after { content: ''; position: sticky; z-index: 3; bottom: 0; flex: none; height: 30px; margin-top: -30px; background: linear-gradient(transparent, var(--c-bg) 90%); pointer-events: none; opacity: 0; transition: opacity .15s; }
+.home.is-more::after { opacity: 1; }
+.home-world .one-rz { position: absolute; z-index: 400; left: 0; right: 0; bottom: 36px; height: var(--rz-fig); }
+.home-world .rz { height: var(--rz-fig); }
+/* 吹き出し：リュズの真上（--say-c）。長い言葉は左右の端（14px）の間に収め、しっぽだけリュズを指す */
+.home-world .one-rz { --say-c: calc(var(--w) * .5); --say-r: calc(var(--w) - 14px); --say-x: max(14px - var(--say-c), min(-50%, var(--say-r) - var(--say-c) - 100%)); }
+.home-world .rz-say { left: var(--say-c); bottom: calc(var(--rz-fig) + 2px); font-size: 15px; padding: 7px 14px 8px; max-width: min(250px, var(--say-r) - 14px); word-break: keep-all; overflow-wrap: anywhere; transform: translate(var(--say-x), 6px); }
+.home-world .rz-say.is-on { transform: translate(var(--say-x), 0); }
+.home-world .rz-say::after { left: min(var(--say-c) - 14px, max(50%, 100% + var(--say-c) - var(--say-r))); }
+/* 今やる1つ：絵・名前・長さ・ボタンを真ん中に大きく */
+.home-one { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px 22px 18px; }
+.home-one:empty { display: none; }
+.one-row { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; margin-bottom: 14px; text-align: center; }
+.one-step { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; margin: 0; color: var(--c-fg-dim); font-size: 20px; font-weight: 600; line-height: 1.2; }
+.one-name { margin: 0; font-size: 40px; font-weight: 700; line-height: 1.15; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
+.one-name.is-long { font-size: 30px; }
+.one-sec { flex: none; font-weight: inherit; }
+.one-go { max-width: 360px; height: 76px; }
+.home-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.home-cards:empty { display: none; }
+.card.k-push:has(button:active) { scale: none; translate: none; }
+.card { min-height: 56px; }
+.card .k-name { padding: 5px 0; }
+.card .k-name b { font-size: 18px; overflow-wrap: anywhere; }
+.card .k-name small { font-size: 14px; }
+.card .k-mb { width: 44px; height: 44px; }
+.card-start.is-low, .card-short { background: var(--c-line); color: var(--c-fg); }
+.card-short[aria-pressed="true"] { background: var(--c-accent); }
+/* デイリーの入口（宝箱・進み・数）と流れの一覧 */
+.home-row { display: flex; gap: 10px; }
+.home-quest { flex: 1; min-width: 0; }
+.home-quest:empty { display: none; }
+.dq-go { display: flex; align-items: center; gap: 9px; width: 100%; height: 54px; padding: 0 18px 0 7px; border-radius: 27px; background: var(--c-surface); text-align: left; }
+.dq-go > i { position: relative; flex: none; width: 40px; height: 40px; }
+.dq-go .k-seal { right: 0; top: -5px; }
+.dq-go > i > img { width: 100%; height: 100%; object-fit: contain; }
+.dq-go > span { flex: 1; min-width: 0; }
+.dq-go b { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.dq-go small { font-size: 15px; }
+.dq-go u { display: block; height: 8px; margin-top: 4px; border-radius: 4px; background: linear-gradient(var(--c-mi), var(--c-mi)) 0 0 / calc(var(--n) * 100%) 100% no-repeat var(--c-line); }
+.home-more { display: flex; align-items: center; gap: 8px; flex: none; height: 54px; margin: 0 auto; padding: 0 20px 0 16px; border-radius: 27px; background: var(--c-surface); font-size: 16px; font-weight: 600; white-space: nowrap; }
+.home-more .mk { width: 22px; height: 22px; }
+.home-more .mk-p { width: 28px; height: 28px; }
+.flows .k-tile { font-size: 16px; }
+/* フミ（app.osewa がある時だけ）：右の、紙のふちの向こうに立ったまま。リュズは少し左へ寄る */
+.home-fumi { position: absolute; z-index: 401; right: 2%; bottom: 36px; width: calc(var(--rz-fig) * .8); transform-origin: 50% 100%; }
+.home-fumi:empty { display: none; }
+.home-fumi img { display: block; width: 100%; }
+.has-quest .home-world .one-rz { right: 30%; --say-c: calc(var(--w) * .35); }
+.has-quest .home-world .rz-say { padding-left: 13px; padding-right: 13px; font-size: 15px; }
+/* 幅のせまい端末・字を大きくした時：言葉が2行に収まる字にする。is-narrow＝幅325まで・is-tiny＝270まで（どちらも字の大きさで割った幅） */
+.home-world.is-narrow .rz-say, .has-quest .home-world.is-narrow .rz-say { padding-left: 10px; padding-right: 10px; font-size: 14.5px; }
+.home-world.is-tiny .rz-say, .has-quest .home-world.is-tiny .rz-say { font-size: 13px; padding-left: 9px; padding-right: 9px; }
+/* デイリーのポップアップ（daily.js）：輪が埋まり、済むと色とはんこ */
+.dq { display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; gap: 14px 4px; }
+.dq-i { position: relative; width: clamp(54px, 17vw, 76px); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--c-mi) calc(var(--n) * 360deg), var(--c-line) 0); touch-action: manipulation; }
+.dq-i > span { position: absolute; inset: 4.5px; border-radius: 50%; background: var(--c-surface); display: grid; place-items: center; }
+.dq-i > span > img { width: 80%; height: 80%; object-fit: contain; opacity: .62; }
+.dq-i.is-full > span { background: var(--b); }
+.dq-i.is-full > span > img { opacity: 1; }
+.dq-i > i { position: absolute; right: -9px; bottom: -7px; width: 38px; height: 38px; padding: 7px; border-radius: 50%; background: var(--c-new); color: var(--c-bg); box-shadow: 0 0 0 3px var(--c-bg); rotate: -12deg; opacity: 0; }
+.dq-i > i.is-ok { background: var(--c-good); rotate: none; }
+.dq-i.is-done > i { opacity: 1; }
+.dq-box { position: relative; height: 50px; margin: 18px 24px 0 2px; }
+.dq-line { position: absolute; left: 0; right: 0; top: 21px; height: 12px; border-radius: 6px; background: var(--c-line); overflow: hidden; }
+.dq-line > i { position: absolute; inset: 0; border-radius: 6px; background: var(--c-mi); transform-origin: 0 50%; transform: scaleX(var(--n)); }
+.dq-box > button { position: absolute; top: 2px; left: calc(var(--at) * 100%); width: 48px; height: 48px; margin-left: -24px; padding: 6px; border-radius: 50%; background: var(--c-surface); box-shadow: 0 0 0 3px var(--c-bg); }
+.dq-box > button > img { width: 100%; height: 100%; object-fit: contain; }
+.dq-box > .is-ready { background: var(--c-accent); }
+.dq-box > .is-open { background: var(--c-r2); }
+/* 左下のフミと吹き出し（しっぽは左のフミを指す） */
+.dq-sheet .k-sheet-in { padding-bottom: calc(var(--safe-b) + 8px); }
+.dq-pal { display: flex; align-items: center; gap: 16px; margin: 12px 0 0 -6px; }
+.dq-fig { position: relative; flex: none; width: clamp(96px, 31vw, 132px); transform-origin: 50% 100%; }
+.dq-fig > img { display: block; width: 100%; }
+.dq-fig > img + img { position: absolute; left: 0; bottom: 0; opacity: .01; }
+.dq-fig.is-ok > img { opacity: 0; }
+.dq-fig.is-ok > img + img { opacity: 1; }
+.dq-say { padding: 10px 17px 11px; word-break: keep-all; overflow-wrap: anywhere; background: var(--c-surface); transform-origin: 0 50%; }
+.dq-say:empty { display: none; }
+.dq-say::after { left: -16px; top: 50%; margin: -7px 0 0; rotate: 90deg; background: var(--c-surface); }
+@media (max-height: 700px) { .home-one { padding-top: 6px; padding-bottom: 12px; } .one-row { gap: 4px; margin-bottom: 10px; } .one-row > .k-disc { --z: 72px !important; } .one-name { font-size: 34px; } .one-name.is-long { font-size: 27px; } .one-step { font-size: 18px; } .one-go { height: 66px; } }
+/* 低い画面：上の始めるボタンに掛からない高さに収める */
+@media (max-height: 640px) { .dq-sheet .k-sheet-in { padding-top: 24px; } .dq { row-gap: 10px; } .dq-box { margin-top: 12px; } .dq-pal { margin-top: 6px; } .dq-fig { width: 66px; } }
+@media (max-width: 340px) { .one-name { font-size: 32px; } .one-name.is-long { font-size: 25px; } .card .k-name b { font-size: 17px; } .home-row { gap: 7px; } .dq-go { gap: 6px; padding-right: 13px; } .dq-go b { font-size: 14px; } .dq-go small { font-size: 13px; } .dq-go > i { width: 32px; height: 32px; } }

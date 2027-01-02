@@ -1,0 +1,31 @@
+/* 子：タスクのタブ（2027-01-01・見本の .kh .ts .maru .ato）。親の変数を指すだけ（色の値は書かない） */
+#app[data-screen="tasks"] #view { min-height: 100%; display: flex; flex-direction: column; }
+.tk { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; padding: 18px 22px 0; }
+.tk-h { margin: 24px 0 6px; color: var(--c-fg); }
+.tk-h:first-child { margin-top: 2px; }
+.tk-sw { border-radius: 0; }
+.tk-sw + .tk-sw { margin-top: 3px; }
+.tk-sw + .tk-sw::before { content: ''; position: absolute; z-index: 2; left: 60px; right: 4px; top: 0; border-top: 3px dotted var(--c-nui); pointer-events: none; }
+.tk-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 0; background: var(--c-bg); text-align: left; color: var(--c-fg); }
+.tk-box { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--c-line); color: var(--c-new); }
+.tk-box > svg { width: 31px; height: 31px; rotate: -14deg; opacity: 0; }
+.tk-row:active .tk-box { background: var(--c-accent); }
+.tk-row.is-done .tk-box { box-shadow: none; background: var(--c-stamp); }
+.tk-row.is-done .tk-box > svg { opacity: 1; }
+/* 名前は見本（17px）より一段大きく（2027-01-01 20:42 本人「タスクの名前はもっと大きく」） */
+/* 名前が幅を全部使い、期限は最後の行の右に付く。入らない時だけ下の段へ */
+.tk-name { flex: 1; min-width: 0; display: flow-root; line-height: 29px; }
+.tk-title { font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.tk-row.is-done .tk-title { opacity: .5; }
+.tk-due { float: right; height: 29px; margin-left: 14px; white-space: nowrap; display: flex; align-items: center; gap: 5px; font-size: 17px; color: var(--c-fg-dim); }
+.tk-due > img { width: 25px; height: 25px; }
+.tk-due > b { font-weight: 600; }
+.tk-due.is-late { color: var(--c-warn); }
+/* 下の空きに小さいフミ。空きが絵より低い時は、縦に入らず右の列へ折れて見えなくなる（一覧が長い日は高さ0） */
+.tk-low { flex: 1 1 0; min-height: 24px; overflow: hidden; display: flex; flex-flow: column wrap; align-content: flex-start; }
+.tk-low > i { width: 100%; flex: 1 0 12px; }
+.tk-low > img { flex: none; width: 100%; height: 120px; object-fit: contain; object-position: right bottom; }
+/* 1つも無い時 */
+.tk-none { display: grid; place-items: center; min-height: 56vh; }
+.tk-none > img { width: min(46vw, 210px); }
+@media (max-width: 340px) { .tk { padding-left: 16px; padding-right: 16px; } .tk-row { gap: 11px; } .tk-name { line-height: 26px; } .tk-title { font-size: 20px; } .tk-due { height: 26px; font-size: 15px; } }

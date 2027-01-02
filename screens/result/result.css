@@ -1,0 +1,72 @@
+/* 子：結果（2027-01-01 新しい見た目）。上＝流れの色の面・下＝板。共通の部品は theme/parts.css。親の変数を指すだけ。 */
+.res { --fig: clamp(150px, 29vh, 260px); max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+.res-world { flex: none; height: calc(var(--fig) + 52px); border-radius: 44px 44px 0 0; background: var(--b); }
+.res-world > .k-sew { inset: 10px 10px 0; border-radius: 35px 35px 0 0; border-bottom: 0; border-color: var(--c-sh2); }
+.res-rz { position: absolute; left: 50%; bottom: 36px; width: var(--fig); height: var(--fig); margin-left: calc(var(--fig) / -2); display: grid; place-items: center; }
+.res-rz > img { width: 100%; height: 100%; object-fit: contain; }
+/* はんこ：台も地も無い、少し傾いたインクの跡。かすれ＝所々の抜け（mask） */
+.res-stamp { position: absolute; right: 7%; top: 34%; width: 96px; height: 96px; rotate: -16deg; pointer-events: none; }
+.res-stamp > svg { width: 100%; height: 100%; padding: 19px; border: 4px solid currentColor; outline: 2px solid currentColor; outline-offset: -10px; border-radius: 50%; color: var(--c-new); mix-blend-mode: multiply;
+  --i: var(--c-fg);
+  mask: radial-gradient(circle at 12% 74%, transparent 5%, var(--i) 17%), radial-gradient(circle at 84% 20%, transparent 4%, var(--i) 15%), radial-gradient(circle at 62% 96%, transparent 3%, var(--i) 13%), radial-gradient(circle at 38% 40%, transparent 1%, var(--i) 7%), radial-gradient(circle at 66% 62%, transparent 1%, var(--i) 6%), radial-gradient(circle at 30% 4%, transparent 2%, var(--i) 9%);
+  mask-composite: intersect; }
+.res-stamp.is-wait > svg { opacity: 0; }
+/* 仲間がいる時：リュズは左寄り、右の上にはんこ、右の紙のふちに仲間 */
+.has-pal .res-rz { left: 42%; }
+.has-pal .res-stamp { right: 6%; top: 26px; width: 82px; height: 82px; }
+.has-pal .res-stamp > svg { padding: 17px; outline-offset: -9px; }
+.res-pal { position: absolute; right: 1%; bottom: 33px; width: calc(var(--fig) * .6); transform-origin: 50% 100%; }
+.res-pal img { display: block; width: 100%; }
+.res > .k-board { flex: 1; padding-bottom: calc(var(--safe-b) + 24px); }
+.res-sum { display: flex; align-items: baseline; gap: 12px; }
+.res-name { flex: 1; min-width: 0; margin: 0; font-size: 29px; font-weight: 700; line-height: 1.16; word-break: auto-phrase; overflow-wrap: anywhere; }
+.res-act { flex: none; font-size: 24px; font-weight: 600; }
+.got { display: flex; justify-content: space-around; margin: 16px 0 0; }
+.res-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; margin: 20px 0 18px; }
+.res-go > .k-btn { position: relative; flex: 1 1 auto; gap: 8px; padding-right: 14px; }
+.res-go > .k-btn.wide { width: auto; padding-right: 52px; }
+.res-go > .res-rest { flex: none; padding-right: 22px; }
+.res-go > .k-mb { width: 56px; height: 56px; }
+.res-go > .is-low:not(:active) { background: var(--c-surface); color: var(--c-fg); }
+/* 途中でやめた時：上の段は「続きから」だけ。下の段にホーム（左）・休憩・部屋（右） */
+.res-go.is-half { justify-content: space-between; }
+.res-go > .res-again { flex: 1 0 100%; }
+.res-go .k-btn > i > img { width: 78%; height: 78%; object-fit: contain; }
+.res-go .k-btn > span > b { margin-left: 8px; font-size: 17px; font-weight: 600; }
+.res-rows, .res-extra { list-style: none; margin: 0; padding: 0; }
+.res-row { display: flex; align-items: center; gap: 13px; padding: 8px 2px; font-size: 19px; font-weight: 500; }
+.res-row + .res-row { border-top: 4px dotted var(--c-nui); }
+.res-row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.res-row-sec { flex: none; }
+.res-row.is-left { opacity: .5; }
+.res-extra { margin-bottom: 12px; }
+.res-extra li { display: flex; justify-content: space-between; padding: 8px 2px; font-size: 18px; }
+/* 計測した行：名前とダイヤル（編集画面の輪をそのまま使う・色の輪は出さない）・チェック */
+.res-meas { margin: 0 0 16px; padding: 10px 0 14px; border-top: 1px solid var(--c-line); }
+.res-meas-row { padding: 6px 0; }
+.res-meas-name { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+.res-meas-name .mk-p { width: 28px; height: 28px; flex: none; }
+.res-meas .et-col[data-col="c"] { display: none; }
+.res-meas-ok { width: 64px; height: 64px; margin: 10px auto 0; }
+:is(.res-meas-ok, .res-stop-ok):not(:active) { background: var(--c-accent); color: var(--c-fg); }
+/* 止めていた時間（1回ずつ）：時刻と長さ・メモの欄とマイク・含める／含めない・チェック */
+.res-stop { margin: 14px 0 0; padding: 12px; border-radius: var(--radius); background: var(--c-surface); }
+.res-stop-top { display: flex; align-items: center; gap: 8px; }
+.res-stop-q { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5; }
+.res-stop-q b { font-weight: 700; }
+.res-stop-q > :is(.mk, .mk-p) { width: 24px; height: 24px; }
+.res-stop-n { font-family: var(--font-num); color: var(--c-fg-dim); }
+.res-stop-x { flex: none; align-self: flex-start; width: 44px; height: 44px; margin: -8px -8px 0 0; display: flex; align-items: center; justify-content: center; }
+.res-stop-x > .mk-p { width: 24px; height: 24px; }
+.res-stop-in { display: flex; gap: 8px; margin-top: 8px; }
+.res-stop-in textarea { flex: 1; min-width: 0; min-height: 56px; padding: 8px 10px; resize: none; border: 1px solid var(--c-line); border-radius: var(--radius-s);
+  background: var(--c-bg); color: var(--c-fg); font: inherit; font-size: 17px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.res-stop-mic { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-s); border: 1px solid var(--c-line); }
+.res-stop-mic > .mk-p { width: 36px; height: 36px; }
+.res-stop-mic.is-on { background: var(--c-warn); color: var(--c-bg); }
+.res-stop-mic.is-ng { color: var(--c-fg-dim); opacity: .45; }
+.res-stop-count { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.res-stop-count > .mk-p { flex: none; width: 30px; height: 30px; }
+.res-stop-count [data-count] { flex: 1; min-height: 44px; border-radius: var(--radius-s); border: 1px solid var(--c-line); font-size: 15px; color: var(--c-fg-dim); }
+.res-stop-count button[aria-pressed="true"] { border-color: var(--c-accent); color: var(--c-fg); font-weight: 700; }
+.res-stop-ok { width: 52px; height: 52px; margin-left: 6px; }

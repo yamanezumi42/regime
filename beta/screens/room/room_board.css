@@ -1,0 +1,138 @@
+/* 子：リュズの部屋の置き方・下の板（家具・プレゼント・アルバム・手紙）・下から出る板（2027-01-01・見本の #room .syu .mats .nakayosi .al .tg .bin）。親の変数を指すだけ */
+#app[data-screen="room"] #view { min-height: 100%; display: flex; flex-direction: column; }
+.rm { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; }
+.rm-world { flex: none; height: calc(min(622px, clamp(216px, 112.5vw - 18px, 54vh - 34px)) / var(--ui-zoom, 1)); } /* 字の大きさ（#view の zoom）で部屋の絵を動かさない */
+.rm-stage { position: absolute; left: 0; right: 0; bottom: 0; isolation: isolate; }
+.rm-board { flex: 1; padding-top: 18px; }
+.rm-board .k-dots { margin: 0 0 8px; }
+.rm-back { position: absolute; z-index: 5; left: 12px; top: 10px; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 12px; border-radius: 23px; background: var(--c-btn); color: var(--c-bg); font-size: 20px; font-weight: 600; }
+.rm-back img { width: 30px; height: 30px; }
+.rm-back > .mk-p { width: 24px; height: 24px; }
+.rm-back.is-soon { background: var(--c-accent); color: var(--c-fg); }
+/* 丸いボタン4つと、右の角の模様替え */
+.rb-top { display: flex; align-items: center; gap: 14px; min-height: 52px; margin-bottom: 12px; padding: 0 5px; }
+.rm-move { margin-left: auto; width: clamp(38px, 16%, 46px); height: auto; aspect-ratio: 1; }
+.rm-move[hidden] { display: none; }
+.rb-tabs { flex: 0 1 250px; display: grid; grid-template-columns: repeat(4, minmax(0, 52px)); justify-content: space-between; gap: 6px; }
+.rb-tabs[hidden] { display: none; }
+.rb-tabs button { position: relative; aspect-ratio: 1; padding: 13%; border-radius: 50%; background: var(--c-surface); }
+.rb-tabs button > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.rb-tabs [aria-pressed="true"] { background: var(--c-accent); transform: scale(1.13); }
+/* 家具：素材の数と、まだ作っていない家具 */
+.rm-mats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; align-items: center; margin-bottom: 8px; }
+.rm-mat { position: relative; display: grid; place-items: center; width: 50px; aspect-ratio: 1; border-radius: 50%; background: var(--c-surface); }
+.rm-mats > * { width: min(50px, 100% - 7px); height: auto; aspect-ratio: 1; }
+.rm-mat img { width: 76%; height: 76%; object-fit: contain; }
+.rm-mat b { position: absolute; right: -3px; bottom: -4px; font-size: 16px; line-height: 1.1; font-weight: 600;
+  text-shadow: 2px 0 var(--c-bg), -2px 0 var(--c-bg), 0 2px var(--c-bg), 0 -2px var(--c-bg), 1.4px 1.4px var(--c-bg), -1.4px 1.4px var(--c-bg), 1.4px -1.4px var(--c-bg), -1.4px -1.4px var(--c-bg); }
+.rm-list { align-items: start; }
+.rm-list .k-tile-t { width: min(100%, 98px - (var(--ui-zoom, 1) - 1) * 104px); } /* 字が大きい時は台を少し小さく＝1段目の帯まで、下のタブに隠れない */
+/* そろうまでの進み（一覧・プレゼント）。太い帯の中に、合わせた数 */
+.rb-bar { display: block; width: min(100% - 8px, 90px); height: 22px; margin: 4px auto 0; border-radius: 11px; color: var(--c-fg);
+  background: linear-gradient(90deg, var(--c-mi) calc(var(--v) * 100%), var(--c-line) 0); }
+.rb-bar b { display: block; font-size: 16px; line-height: 22px; font-weight: 700; }
+:is(.rb-bar, .rb-wrap, .rs-cost, .rs-uses, .rb-src > [data-swap]) small { font-size: .8em; font-weight: 600; }
+/* プレゼント：なかよし度（5段・次の段は赤い輪の進み）・包み紙・はんこの柄 */
+.rb-pal { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.rb-face > img { width: 92%; height: 92%; border-radius: 50%; object-fit: cover; }
+.rb-steps { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.rb-steps > button { position: relative; aspect-ratio: 1; max-width: 50px; border-radius: 50%; background: var(--c-surface); }
+.rb-steps i { position: absolute; inset: 15%; display: grid; place-items: center; font-style: normal; font-size: 20px; font-weight: 700; color: var(--c-fg-dim); }
+.rb-steps img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.rb-steps .is-on { background: var(--c-r7); }
+.rb-steps .is-now { background: conic-gradient(var(--c-new) calc(var(--n) * 360deg), var(--c-line) 0); }
+.rb-steps .is-now::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--c-bg); }
+/* 包み紙の所持数（足りない品を押すと、要る数と黄色の地） */
+.rb-src { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 9px; }
+.rb-wrap { display: flex; align-items: center; gap: 9px; padding: 5px 16px 5px 6px; border-radius: 30px; background: var(--c-surface); }
+.rb-wrap.is-want { background: var(--c-accent); }
+.rb-wrap > span { font-size: 15px; font-weight: 600; }
+.rb-wrap > b { font-size: 24px; font-weight: 600; line-height: 1; }
+.rb-src > [data-swap] { position: relative; display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 18px 0 10px; border-radius: 24px; background: var(--c-accent); font-size: 24px; line-height: 1; }
+.rb-src > [data-swap] > img { width: 32px; height: 32px; object-fit: contain; }
+.rb-src > [data-swap] > b { font-weight: 600; }
+/* 品は4つ横に並べて、開いてすぐ名前と数まで見えるように（狭い時は3つか2つ） */
+.rb-gifts { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.rb-gifts .k-tile-t { width: min(100%, 68px); margin-bottom: 4px; border-radius: 22px; }
+.rb-page > .k-tiles + .k-dots { margin: 16px 0; }
+.rb-seals { display: flex; justify-content: space-between; gap: 7px; padding: 2px 6px 8px; }
+.rb-seals > div { flex: 0 1 50px; min-width: 0; aspect-ratio: 1; }
+.rb-seals > div, .rb-seal { padding: 10px; border-radius: 50%; border: 3px solid var(--c-new); color: var(--c-new); transform: rotate(-10deg); }
+.rb-seals > .is-off { display: grid; place-items: center; padding: 0; border-color: var(--c-line); color: var(--c-fg-dim); font-size: 20px; font-weight: 700; transform: none; }
+.rb-seals > .is-now { background: var(--c-stamp); box-shadow: 0 0 0 3px var(--c-bg), 0 0 0 6px var(--c-accent); }
+.rb-heart { color: var(--c-new); }
+/* アルバム */
+.rb-album { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+.rb-album > button { padding: 8px 8px 11px; border-radius: 20px; background: var(--c-paper); box-shadow: 0 5px 0 var(--c-sh3); transform: rotate(-1.4deg); font-size: 15px; font-weight: 600; }
+.rb-album > :nth-child(even) { transform: rotate(1.2deg); }
+.rb-album span { display: block; overflow: hidden; aspect-ratio: 1.12; margin-bottom: 8px; border-radius: 14px; background: var(--c-surface); }
+.rb-album span img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rb-album .is-next { display: grid; place-items: center; min-height: 118px; border-radius: 20px; box-shadow: inset 0 0 0 2.5px var(--c-line); color: var(--c-line); transform: none; }
+.rb-album .is-next svg { width: 44px; height: 44px; }
+/* 大きい絵が届くまでは、一覧で読んだ小さい写しを見せる */
+.rb-album.is-one span { background: var(--c-surface) center / cover; }
+.rb-album.is-one { display: block; margin: 6px 4px 10px; }
+.rb-album.is-one > button { display: block; width: 100%; padding: 12px 12px 16px; font-size: 20px; transform: none; }
+/* 手紙 */
+.rb-mail { display: grid; gap: 12px; }
+.rb-mail .k-row { width: 100%; min-height: 70px; padding-left: 8px; border-radius: 35px; text-align: left; }
+.rb-mail .k-name b { font-size: 18px; }
+.rb-mail .k-seal { right: 6px; top: -6px; }
+.rb-write { position: relative; margin-bottom: 5px; padding-right: 52px; }
+.rb-write > u { position: absolute; right: 22px; width: 26px; height: 26px; color: var(--c-accent); }
+.rb-none { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; padding-right: 10px; }
+.rb-who { flex: 1 1 0; min-width: 0; max-width: 160px; }
+.rb-who img { display: block; width: 100%; }
+.rb-near { flex: 1.5 1 0; max-width: 180px; display: grid; gap: 14px; }
+.rb-do { display: flex; justify-content: center; gap: 18px; }
+.rb-do button { position: relative; }
+.rb-do .k-disc { box-shadow: 0 5px 0 var(--c-sh); }
+.rb-do .k-seal { right: -6px; top: -6px; }
+.rb-none .rb-steps { grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 10px; }
+.rb-none .rb-steps > button { width: 100%; }
+.rb-steps .is-goal { box-shadow: 0 0 0 3px var(--c-bg), 0 0 0 6px var(--c-accent); }
+.rb-paper { margin: 4px 0 18px; padding: 22px 20px 18px; min-height: 236px; border-radius: 24px; box-shadow: 0 5px 0 var(--c-sh3); font-size: 18px; line-height: 38px;
+  background: repeating-linear-gradient(transparent 0 36px, var(--c-nui) 36px 38px) 0 20px / 100% 38px, var(--c-paper); }
+.rb-paper p { margin: 0; min-height: 152px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rb-paper > div { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.rb-seal { width: 52px; height: 52px; background: var(--c-paper); }
+.rb-paper textarea { display: block; width: 100%; height: 190px; padding: 0; border: 0; outline: none; resize: none; border-radius: 0; background: none; color: var(--c-fg); font: 500 18px/38px var(--font); -webkit-user-select: text; user-select: text; }
+.rb-paper textarea::placeholder { color: var(--c-faint); }
+/* 家具を作る板・素材の板・交換の板 */
+.rs h2 { margin: 12px 0 14px; text-align: center; font-size: 25px; font-weight: 600; line-height: 1.2; }
+.rs h3 { margin: 18px 0 9px; font-size: 15px; font-weight: 500; color: var(--c-fg-dim); }
+.rs-pic { display: grid; place-items: center; width: min(190px, 25vh); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: var(--c-r4); }
+.rs-pic img { width: 74%; height: 74%; object-fit: contain; }
+.rs-pic.is-dim { background: var(--c-surface); }
+.rs-pic.is-dim img { filter: brightness(0) sepia(1); opacity: .2; }
+.rs-cost { display: flex; justify-content: center; gap: 14px; margin-bottom: 54px; }
+.rs-cost > * { position: relative; flex: 0 1 58px; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; background: var(--c-surface); }
+.rs-cost b { position: absolute; top: calc(100% + 7px); left: 50%; translate: -50% 0; font-size: 22px; line-height: 1; font-weight: 700; }
+[data-swap] > i { position: absolute; right: -5px; top: -5px; width: 21px; height: 21px; padding: 4px; border-radius: 50%; background: var(--c-btn); color: var(--c-bg); }
+.rs-cost > .is-ok { background: var(--c-r2); }
+.rs-cost img { width: 76%; height: 76%; object-fit: contain; }
+.rs-head { display: flex; align-items: center; gap: 18px; }
+.rs-head .rs-pic { width: 92px; margin: 0; background: var(--c-r2); }
+.rs-head h2 { margin: 0 0 8px; text-align: left; }
+.rs-head p { margin: 0; font-size: 26px; line-height: 1; font-weight: 700; }
+.rs-uses { margin-top: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; text-align: center; }
+.rs-uses span { display: grid; place-items: center; width: min(100%, 58px); aspect-ratio: 1; margin: 0 auto 4px; border-radius: 18px; background: var(--c-surface); }
+.rs-uses img { width: 78%; height: 78%; object-fit: contain; }
+.rs-uses b { display: block; font-size: 17px; line-height: 1; font-weight: 700; }
+.rs-uses + .k-btn { margin-top: 24px; }
+.rs-head + .k-btn { margin-top: 24px; }
+.rs-row { display: flex; justify-content: space-between; padding: 0 4px; }
+.rs-row .is-on { box-shadow: 0 0 0 3px var(--c-bg), 0 0 0 6px var(--c-accent); }
+.rs-row .rm-mat:disabled { opacity: .3; }
+.rs-row + .k-btn { margin-top: 24px; }
+.rs-eq + .rs-row { margin-top: 20px; }
+.rs-down { display: block; width: 24px; height: 24px; margin: 12px auto; rotate: 90deg; }
+.rs-eq { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.rs-eq > i { width: 24px; height: 24px; }
+.rs-eq > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 8px 10px 7px; border-radius: 26px; background: var(--c-surface); }
+.rs-eq > div > b { flex: 1 0 100%; text-align: center; font-size: 16px; line-height: 1; font-weight: 700; }
+.rs-slot { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--c-r2); }
+.rs-slot.is-to { background: var(--c-r4); }
+.rs-slot.is-empty { background: none; box-shadow: inset 0 0 0 3px var(--c-line); }
+.rs-slot img { width: 74%; height: 74%; object-fit: contain; }
+@media (max-width: 340px) { .rs-slot { width: 46px; height: 46px; } .rs-head .rs-pic { width: 76px; } .rs-uses span { width: 48px; } .rs-row .rm-mat { width: 44px; } .rb-pal { gap: 9px; } .rb-seals > div { padding: 8px; } .rb-seals { padding: 2px 0 8px; } .rb-album { gap: 12px 10px; } .rb-paper { font-size: 17px; padding-left: 15px; padding-right: 15px; } }

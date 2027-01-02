@@ -1,0 +1,34 @@
+/* 子：始める前・続きから（2027-01-01）。流れの色の全面。共通の部品は theme/parts.css。親の変数を指すだけ。 */
+.start { position: absolute; inset: 0; background: var(--run-bg, var(--c-c1)); color: var(--c-fg); display: flex; flex-direction: column; align-items: center;
+  padding: var(--top-pad) 26px calc(var(--safe-b) + 18px); }
+.start > :not(.k-sew) { position: relative; }
+.start > .k-sew { inset: 2px 10px 8px; border-color: var(--c-sh2); }
+.start-top { align-self: flex-start; height: 46px; margin-left: -8px; flex: none; }
+.start-main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: clamp(8px, 1.8vh, 18px); }
+.start-disc { --z: clamp(96px, 20vh, 172px) !important; box-shadow: 0 7px 0 var(--c-sh); }
+.start-name { margin: 0; font-size: clamp(36px, 11.5vw, 52px); font-weight: 700; line-height: 1.16; word-break: auto-phrase; overflow-wrap: anywhere; }
+.start-nums { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; }
+.start-nums > span { display: inline-flex; align-items: center; gap: 8px; }
+.start-nums b { font-weight: inherit; }
+@media (max-width: 340px) { .start-nums { column-gap: 16px; } .start-nums > span { gap: 5px; } }
+.start-nums .mk-p { width: clamp(25px, 8vw, 32px); height: clamp(25px, 8vw, 32px); }
+.start-with { display: flex; gap: 8px; margin-top: 4px; }
+.start-with > button { position: relative; width: 74px; height: 74px; padding: 4px; border-radius: 50%; background: var(--c-bg); box-shadow: 0 5px 0 var(--c-sh); }
+.start-with > button.is-on { background: var(--c-accent); }
+.start-with img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--c-bg); }
+.start-with i { position: absolute; right: -2px; bottom: 0; width: 27px; height: 27px; padding: 4px; border-radius: 50%; background: var(--c-accent); visibility: hidden; }
+.start-with .is-on i { visibility: visible; }
+/* 帯と休憩のカップ（bar.js） */
+.st-line { width: 100%; padding-top: 56px; margin-bottom: 14px; flex: none; }
+.st-bar { display: flex; gap: 3px; height: 28px; padding: 5px; border-radius: 14px; background: var(--c-bg); overflow: hidden; }
+.st-bar.is-many { gap: 1px; }
+.st-bar > i { flex: 0 1 0; min-width: 2px; border-radius: 4px; background: var(--b); box-shadow: inset 0 0 0 1px var(--c-sh3); }
+.st-bar > i:first-child { border-radius: 9px 4px 4px 9px; }
+.st-bar > i:last-child { border-radius: 4px 9px 9px 4px; }
+.st-bar > i.is-past { opacity: .3; }
+.st-cup { position: absolute; top: 0; z-index: 2; width: 50px; height: 50px; margin-left: -25px; padding: 8px; border-radius: 50%; background: var(--c-bg); box-shadow: 0 5px 0 var(--c-sh); touch-action: none; cursor: grab; }
+.st-cup::before { content: ""; position: absolute; inset: -6px -6px -14px; border-radius: 30px; }
+.st-cup::after { content: ""; position: absolute; left: 50%; top: 100%; margin: -3px 0 0 -7px; width: 14px; height: 10px; background: var(--c-bg); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.st-cup > img { position: relative; width: 100%; height: 100%; object-fit: contain; }
+.st-cup.is-after { z-index: 1; cursor: default; }
+.start-go.is-low { margin-top: 12px; }

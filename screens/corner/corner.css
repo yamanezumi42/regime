@@ -1,0 +1,33 @@
+/* 子：音の窓・お知らせの板・長押しの吹き出しと、隠れた画面の右上のボタン。板そのものは theme/parts.css の .k-sheet。親の変数を指すだけ。 */
+.cn-btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; touch-action: manipulation; }
+.cn-btn:active { background: var(--c-accent); }
+.cn-btn .ic { width: 24px; height: 24px; }
+.cn-spk.is-off { color: var(--c-warn); }
+.cn-news { position: relative; }
+.cn-news.is-new::after { content: ''; position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-new); }
+/* 音の窓 */
+.cn-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; padding-top: 6px; }
+.cn-tiles .k-tile { font-size: 14px; }
+.cn-tiles .k-tile-t { border-radius: 30%; }
+.cn-volrow { display: flex; align-items: center; gap: 12px; margin: 20px 0 6px; }
+.cn-volrow > i { flex: none; width: 26px; height: 26px; }
+.cn-volrow .k-slide { flex: 1; }
+.cn-num { min-width: 2.1em; text-align: right; font-size: 20px; font-weight: 700; }
+/* お知らせ（版ごとの日時と新しくなった所） */
+.cn-top { display: grid; place-items: center; margin-bottom: 12px; }
+.cn-ver, .cn-hist-at { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; color: var(--c-fg-dim); }
+.cn-ver { min-height: 40px; font-size: 15px; font-weight: 600; }
+.cn-ver .ic { width: 18px; height: 18px; color: var(--c-fg); }
+.cn-hist { border-top: 3px dotted var(--c-nui); padding-top: 4px; }
+.cn-top + .cn-hist { border-top: 0; }
+.cn-news-list { margin: 0; padding: 2px 0 10px 20px; font-size: 16px; font-weight: 500; line-height: 1.6; }
+.cn-news-list li::marker { color: var(--c-new); }
+/* 画面の寸法の表（お知らせの版の行を長押し） */
+.cn-safe { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cn-safe th { text-align: left; font-weight: 400; color: var(--c-fg-dim); padding: 6px 8px 6px 0; border-top: 1px solid var(--c-line); white-space: nowrap; }
+.cn-safe td { text-align: right; padding: 6px 0; border-top: 1px solid var(--c-line); }
+/* 長押しの説明（隠れた画面だけ） */
+.tip { position: fixed; z-index: 50; max-width: min(84vw, 340px); padding: 6px 12px; border-radius: var(--radius-s); background: var(--c-fg); color: var(--c-bg);
+  font-size: 14px; line-height: 1.5; pointer-events: none; display: flex; flex-direction: column; }
+.tip b { font-weight: 700; }
+.tip span { font-weight: 400; }

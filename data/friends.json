@@ -1,0 +1,30 @@
+{
+ "schema": 1,
+ "steps": [0, 10, 25, 50, 105],
+ "can": ["pair", "seal", "letter", "tomorrow", "errand"],
+ "runPt": 1,
+ "runsPerDay": 3,
+ "runMin": 3,
+ "giftPt": 3,
+ "first": { "wrap": 8 },
+ "gifts": [
+  { "id": "tea", "name": "はちみつ茶", "need": { "wrap": 26, "glass": 1 }, "use": "drink" },
+  { "id": "paper", "name": "便せん", "need": { "wrap": 30, "wood": 1 }, "use": "write" },
+  { "id": "ribbon", "name": "リボン", "need": { "wrap": 32, "cloth": 1 }, "use": "wear" },
+  { "id": "stand", "name": "はんこの台", "need": { "wrap": 36, "brass": 1 }, "use": "stamp" }
+ ],
+ "seals": [
+  { "id": "paw", "stage": 2 },
+  { "id": "letter", "stage": 3 },
+  { "id": "moon", "stage": 4 },
+  { "id": "gear", "stage": 5 },
+  { "id": "flower", "gift": "stand" }
+ ],
+ "friends": [
+  { "id": "fumi", "name": "フミ", "good": { "name": "机まわり", "pomo": true, "routines": ["desk_clean"], "min": 25, "cap": 1, "give": { "wrap": 1 } },
+    "say": {
+     "done": ["これ、できましたね。", "これも、できましたね。", "ここも、できましたね。", "はい、できていますね。"],
+     "open": ["今日の手帳です。", "ここに、はんこを押しますね。"]
+    } }
+ ]
+}

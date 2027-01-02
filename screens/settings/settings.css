@@ -1,0 +1,69 @@
+/* 子：設定（2027-01-01・見本の #set .moj .tuna）。親の変数を指すだけ。 */
+.st { max-width: 560px; margin: 0 auto; padding: 76px 22px 24px; color: var(--c-fg); }
+.st [aria-busy="true"] { opacity: .5; }
+.st-size { display: flex; align-items: center; gap: 14px; margin: 24px 0 18px; font-weight: 600; }
+.st-size .k-slide { flex: 1; }
+.st-size > span:first-child { font-size: 16px; }
+.st-size > span:last-child { font-size: 28px; }
+.st-link { width: 100%; margin-top: 20px; text-align: left; }
+.st-go { width: 28px; height: 28px; margin-right: 8px; }
+.st-link > .k-seal { right: 8px; top: -6px; }
+/* 入/切の札：角に小さいスイッチ（入＝緑でつまみが右・切＝左）。切った札の絵は見える薄さで残す。押すと窓が開くだけの「お知らせ」には付けない */
+.st .k-tile-t { position: relative; }
+.st .k-tile.is-dim > .k-tile-t > img { filter: none; opacity: .42; }
+.st [role="switch"] > .k-tile-t::after { content: ''; position: absolute; right: -4%; bottom: -4%; width: 44%; aspect-ratio: 5 / 3; border-radius: 99px; box-shadow: 0 0 0 3px var(--c-bg);
+  background: radial-gradient(circle closest-side at 70% 50%, var(--c-btn) 74%, transparent 79%) var(--c-mi); }
+.st [role="switch"][aria-checked="false"] > .k-tile-t::after { background: radial-gradient(circle closest-side at 30% 50%, var(--c-btn) 74%, transparent 79%) var(--c-line); }
+/* 下の窓を開いている間は、× は窓の物だけ */
+body:has(.k-veil:not(.is-out)) .hd-x { visibility: hidden; }
+/* 連携（下から出る板） */
+.tn > .k-dots { margin: 8px 0; }
+.tn-row { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+.tn-row > b:not(.tn-num) { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; }
+.tn-row .k-mb { width: 42px; height: 42px; }
+.tn-row .k-mb > .ic { width: 54%; height: 54%; }
+.tn-row .k-mb.is-bad { background: var(--c-warn); }
+.tn-row .k-mb[aria-busy="true"] { opacity: .5; }
+/* 消す：コピーから離し、輪だけの赤。押すと伏せ字とコピーが「削除」に替わり、もう1回押すと消える（同じ所は × ＝やめる） */
+.tn-row .tn-del { margin-left: 12px; background: none; box-shadow: inset 0 0 0 2.5px var(--c-warn); color: var(--c-warn); }
+.tn-row .tn-yes { display: none; height: 42px; padding: 0 20px; border-radius: 21px; background: var(--c-warn); color: var(--c-bg); font-size: 17px; font-weight: 600; white-space: nowrap; }
+.tn-row.is-arm .tn-yes { display: block; }
+.tn-row.is-arm :is(.tn-mask, [data-a]:not(.tn-yes)) { display: none; }
+.tn-row.is-arm .tn-del { background: var(--c-btn); box-shadow: none; color: var(--c-bg); }
+.tn-row .set-sw { margin-right: 2px; }
+.tn-num { font-size: 22px; font-weight: 700; }
+.tn-mask { letter-spacing: .08em; color: var(--c-fg-dim); }
+.tn-in { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.tn-in .k-in { flex: 1; min-width: 0; }
+.tn[data-key="1"] .tn-no, .set-push[data-pkey="1"] .tn-pno { display: none; }
+.tn[data-key="0"] [data-row="key"] :is(.tn-mask, .k-mb, .tn-yes), .set-push[data-pkey="0"] [data-row="pkey"] :is(.tn-mask, .k-mb, .tn-yes) { display: none; }
+.tn-wait:empty { display: none; }
+.tn-wait { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 8px; }
+.tn-wait > span { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--c-surface); font-size: 15px; color: var(--c-fg-dim); }
+.tn-wait b { color: var(--c-fg); font-weight: 700; }
+.tn-wait i, .tn-bad { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 600; color: var(--c-warn); }
+.tn-wait .ic, .tn-bad .ic { width: 18px; height: 18px; }
+:is(.tn-wait, .tn-bad) .mk-p { width: 24px; height: 24px; }
+.tn-bad { margin-bottom: 8px; }
+.tn-bad[hidden] { display: none; }
+.tn-beta { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--c-fg-dim); }
+.tn-beta .ic { width: 20px; height: 20px; }
+.set-st { display: inline-flex; align-items: center; gap: 3px; color: var(--c-good); font-weight: 600; }
+.set-st.is-bad { color: var(--c-warn); }
+.set-st .ic { width: 20px; height: 20px; }
+.set-st .mk-p { width: 24px; height: 24px; }
+.set-sw { width: 56px; height: 34px; border-radius: 17px; background: var(--c-line); position: relative; flex: none; }
+.set-sw i { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--c-btn); transition: transform .2s cubic-bezier(.34,1.45,.5,1); }
+.set-sw[aria-checked="true"] { background: var(--c-mi); }
+.set-sw[aria-checked="true"] i { transform: translateX(22px); }
+/* ほかの画面（予定表・集計・声・時刻のきっかけ）が使う並び */
+.set { max-width: 560px; margin: 0 auto; padding: var(--top-pad) 16px 24px; }
+.set-title { margin: 0 0 12px; min-height: 40px; display: flex; align-items: center; font-size: 22px; }
+.set-group { background: var(--c-surface); border-radius: var(--radius); padding: 4px 14px; margin-bottom: 14px; }
+.set-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--c-line); }
+.set-row:last-child { border-bottom: 0; }
+.set-name { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; flex: 1; min-width: 0; }
+.set-name .ic { width: 20px; height: 20px; color: var(--c-fg-dim); flex: none; }
+.set-btn { width: 44px; height: 40px; border-radius: var(--radius-s); background: var(--c-line); display: flex; align-items: center; justify-content: center; flex: none; }
+.set-btn:active { background: var(--c-accent); }
+@media (max-width: 340px) { .st { padding-left: 16px; padding-right: 16px; } .tn-row { gap: 8px; } .tn-row .tn-del { margin-left: 8px; } .tn-row > b:not(.tn-num) { font-size: 16px; } .tn-mask { letter-spacing: 0; } .tn-wait > span { padding: 0 11px; font-size: 14px; } }

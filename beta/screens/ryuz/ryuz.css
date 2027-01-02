@@ -1,0 +1,28 @@
+/* 子：リュズ（実行の画面）。親の変数を指すだけ。大きさは ryuz.js が空いている高さに合わせて --rz-fig に入れる。押せない（指の動きは下へ通す） */
+.rz { display: none; }
+.has-rz .rz { display: block; position: relative; flex: none; width: 100%; margin-top: auto; pointer-events: none; }
+.has-rz .run-main { position: relative; isolation: isolate; }
+.rz-fig { position: absolute; left: 50%; bottom: 0; width: var(--rz-fig); height: var(--rz-fig); margin-left: calc(var(--rz-fig) / -2); }
+.rz-fig > div { position: absolute; inset: 0; }
+.rz-fig > .rz-back { z-index: -1; } /* 光は数字と名前の後ろ */
+.rz-body { transform-origin: 46% 97%; will-change: transform; }
+.rz-pics { position: absolute; inset: 0; }
+.rz-pics img { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; -webkit-user-drag: none; user-select: none; }
+.rz-fx { position: absolute; will-change: transform, opacity; }
+.rz-fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rz-say { position: absolute; left: 50%; bottom: calc(var(--rz-fig) + 14px); transform: translate(-50%, 6px); width: max-content; max-width: 100%; z-index: 2;
+  padding: 11px 20px 12px; border-radius: 26px; background: var(--c-bg); color: var(--c-fg); filter: drop-shadow(0 5px 0 var(--c-sh2)); font-size: 19px; font-weight: 600; line-height: 1.35; text-align: center; word-break: auto-phrase; text-wrap: balance;
+  opacity: 0; transition: opacity .22s, transform .22s; }
+.rz-say::after { content: ""; position: absolute; left: 50%; top: calc(100% - 2px); width: 20px; height: 13px; margin-left: -10px; background: var(--c-bg); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.rz-say.is-on { opacity: 1; transform: translate(-50%, 0); }
+.rz.is-tight .rz-say { bottom: calc(var(--rz-fig) + 10px); padding: 7px 15px 8px; font-size: 15.5px; }
+/* 止めている間：吹き出しの所に止めた印を置く（印が出ても絵の大きさと場所が変わらない） */
+.is-paused .rz-say { opacity: 0; }
+.has-rz.is-paused .run-paused { position: absolute; left: 50%; top: var(--rz-pause); margin: 0; transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: reduce) { .rz-say { transition: none; } }
+/* いっしょにいる仲間（pal.js）：左の手前に小さく。リュズは右へ寄る */
+.rz-pal { position: absolute; left: 0; bottom: 0; width: calc(var(--rz-fig) * .56); opacity: 0; }
+.rz-pal.is-on { opacity: 1; }
+.rz.has-pal .rz-fig { left: 62%; }
+.rz.has-pal .rz-say { left: 60%; max-width: 78%; }
+.rz.has-pal[data-kind="furo"] .rz-pal { width: calc(var(--rz-fig) * .48); } /* おけは幅が広いので、仲間を少し小さく */

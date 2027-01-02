@@ -1,0 +1,16 @@
+/* 子：共通の右上（全部の画面で同じ・2027-01-01）。歯車だけの画面では場所を取らず、中身の上に重ねる。中身は header.js。親の変数を指すだけ。 */
+.hd { position: absolute; z-index: 30; right: 14px; top: calc(env(safe-area-inset-top) + var(--top-extra, 0px) + 6px); color: var(--c-fg); font-size: 14px; }
+body[data-head="none"] .hd, body:not([data-head="tools"]) .hd-tools, body:not([data-head="gear"]) .hd-gear, body[data-head="gear"] .hd-x { display: none; }
+body[data-head="tools"] .hd { display: flex; align-items: center; gap: 8px; position: relative; flex: none; right: 0; top: 0; height: var(--hd-h); padding: 1px 14px 0; }
+.hd-tools { flex: 1; display: flex; align-items: center; gap: 8px; height: 100%; }
+.hd-logo.is-busy { pointer-events: none; }
+.hd-logo.is-busy .ic { animation: hd-pulse .7s ease-in-out infinite alternate; }
+@keyframes hd-pulse { to { opacity: .35; } }
+.hd-beta { display: inline-flex; }
+.hd-beta .ic, .hd-bad .ic, .hd-out .ic { width: 20px; height: 20px; }
+.hd-bad .mk-p { width: 24px; height: 24px; }
+@media (max-width: 340px) { .hd-bad .mk-p { width: 20px; height: 20px; } }
+.hd-bad, .hd-out { display: inline-flex; align-items: center; gap: 3px; }
+.hd-bad, .hd-out.is-old { color: var(--c-warn); }
+.hd-bad[hidden], .hd-out[hidden] { display: none; }
+.hd-btns { margin-left: auto; display: flex; gap: 8px; }

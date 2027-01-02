@@ -1,0 +1,14 @@
+/* 子：この行を消す（drop_btn.js・2027-01-02）。一時停止・次へは右下なので、反対の左下に。大きさと高さは右下の印と同じ */
+.run-sute { position: absolute; z-index: 2; left: 18px; bottom: calc(var(--safe-b) + 98px); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--c-han); box-shadow: inset 0 0 0 3px var(--c-sh); touch-action: none; -webkit-touch-callout: none; }
+.run-sute .mk-p { width: 29px; height: 29px; }
+.run-sute:active { background: var(--c-bg); }
+.run-sute[hidden] { display: none; }
+/* 元に戻す：速足しの札と同じ見た目。消すボタンと「次へ」の間 */
+.run-undo { left: 74px; bottom: calc(var(--safe-b) + 98px); min-height: 46px; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+.run-undo.is-on { visibility: visible; pointer-events: auto; transition: opacity .2s ease; }
+.run-undo .mk-p { width: 26px; height: 26px; }
+/* 同じ段に押す物がある行（ポモドーロ・筋トレ・選ぶ行）では、次の行の板（押せない）の所に、同じ大きさで */
+.run:is(.is-choice, :has(.run-part:is(.pomo, .trn))) .run-undo { left: 18px; right: 18px; bottom: calc(var(--safe-b) + 12px); min-height: 72px; border-radius: 36px; box-shadow: 0 6px 0 var(--c-sh); }
+@media (max-width: 340px) { .run-undo { padding: 6px 12px; gap: 6px; font-size: 16px; } }
+@media (max-height: 640px) { .run-sute { bottom: calc(var(--safe-b) + 86px); } .run-undo { bottom: calc(var(--safe-b) + 86px); } .run:is(.is-choice, :has(.run-part:is(.pomo, .trn))) .run-undo { bottom: calc(var(--safe-b) + 12px); min-height: 62px; } }

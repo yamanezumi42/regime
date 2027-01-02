@@ -1,0 +1,40 @@
+/* 子：＋の窓（add_sheet.js）。下から出る。親の変数を指すだけ。高さ・位置は js が見えている範囲に合わせる */
+.ad-ov { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 41; display: flex; align-items: flex-end; justify-content: center; background: var(--c-shade); touch-action: none; }
+.ad-box { position: relative; width: min(100%, 560px); display: flex; flex-direction: column; gap: 18px; padding: 32px 24px calc(var(--safe-b) + 22px);
+  background: var(--c-bg); color: var(--c-fg); border-radius: 46px 46px 0 0; box-shadow: 0 -6px 0 var(--c-sh3); }
+.ad-box > .k-sew { inset: 11px 11px 0; border-radius: 36px 36px 0 0; border-bottom: 0; }
+/* 左から右へ、やる順。選んだ側に新しい行の札（黄色）が入り、もう片方は空の枠 */
+.ad-pos { --ad-z: 72px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr); align-items: start; height: 98px; }
+.ad-pos > .mk { width: 30px; height: 30px; margin-top: calc(var(--ad-z) / 2 - 15px); color: var(--c-fg); transition: opacity .15s; }
+.ad-pos > button[data-pos="before"][aria-pressed="false"] + .mk, .ad-pos > .mk:has(+ button[aria-pressed="false"]) { opacity: .25; }
+.ad-pos > button, .ad-head { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 16px; touch-action: manipulation; }
+.ad-pos b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ad-pos .k-disc { --z: var(--ad-z) !important; }
+.ad-pos > button > i { display: grid; place-items: center; width: var(--ad-z); height: var(--ad-z); }
+.ad-pos > button > i > .mk-p { width: 48px; height: 48px; padding: 9px; border: 3px dashed var(--c-nui); border-radius: 50%; opacity: .6; }
+/* 右上の角に半分かかる（ui/sheet.js の × と同じ場所） */
+.ad-box > .ad-x { position: absolute; z-index: 2; right: 14px; top: -22px; box-shadow: 0 0 0 5px var(--c-bg); }
+/* 16px より小さいと iPhone が勝手に拡大する */
+.ad-name { position: relative; width: 100%; height: 56px; padding: 0 24px; border: 0; border-radius: 28px; background: var(--c-surface); color: var(--c-fg);
+  font: inherit; font-size: 20px; font-weight: 600; -webkit-user-select: text; user-select: text; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+.ad-name:focus { outline: 3px solid var(--c-accent); outline-offset: -1px; }
+.ad-name::placeholder { color: var(--c-fg-dim); }
+.ad-time { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ad-sec { font-variant-numeric: tabular-nums; font-size: 62px; font-weight: 700; line-height: 1.05; }
+.ad-bar { --ad-x: calc(22px + (100% - 44px) * var(--ad-at, 0)); position: relative; width: 100%; height: 56px; touch-action: none; cursor: pointer; }
+.ad-bar:focus { outline: none; }
+.ad-bar:focus-visible .ad-knob { outline: 2px solid var(--c-fg); outline-offset: 2px; }
+.ad-bar::before, .ad-fill { content: ''; position: absolute; left: 0; top: 22px; height: 12px; border-radius: 6px; }
+.ad-bar::before { right: 0; background: var(--c-line); }
+.ad-fill { width: var(--ad-x); background: var(--c-mi); }
+/* 吸い付く所（30秒・1分・5分）の小さな印 */
+.ad-tick { position: absolute; z-index: 1; top: 25px; left: calc(22px + (100% - 44px) * var(--t)); width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--c-fg-dim); opacity: .55; }
+.ad-knob { position: absolute; z-index: 2; top: 5px; left: var(--ad-x); width: 46px; height: 46px; margin-left: -23px; padding: 11px; border-radius: 50%; background: var(--c-btn); color: var(--c-bg); }
+/* キーボードが出て低い時：時間は数字とつまみを横に並べる */
+.ad-ov.is-tight .ad-box { gap: 8px; padding-top: 22px; padding-bottom: 12px; }
+.ad-ov.is-tight .ad-pos { --ad-z: 46px; height: 72px; }
+.ad-ov.is-tight .ad-pos > button > i > .mk-p { width: 40px; height: 40px; padding: 9px; }
+.ad-ov.is-tight .ad-name { height: 46px; }
+.ad-ov.is-tight .ad-time { flex-direction: row; gap: 14px; }
+.ad-ov.is-tight .ad-sec { flex: none; min-width: 92px; font-size: 36px; }
+.ad-ov.is-tight .ad-ok { height: 54px; }
