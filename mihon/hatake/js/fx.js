@@ -36,6 +36,7 @@
     const c = H.$('fx'), g = F.g || (F.g = c.getContext('2d')), q = H.fq;
     if (box) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(box[0] * q - 4, box[1] * q - 4, (box[2] - box[0]) * q + 8, (box[3] - box[1]) * q + 8); box = null; }
     let x0 = 1e4, y0 = 1e4, x1 = -1e4, y1 = -1e4;
+    if (F.under) F.under(g, q, (x, y, e) => { x0 = Math.min(x0, x - e); y0 = Math.min(y0, y - e); x1 = Math.max(x1, x + e); y1 = Math.max(y1, y + e); });
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i]; p.t += dt; if (p.t >= p.life) { P.splice(i, 1); if (p.end) p.end(p); continue; }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;

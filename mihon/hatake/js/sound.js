@@ -36,7 +36,7 @@
     fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + d); b.connect(fl); fl.connect(env(v, t, a, d)); b.start(t, Math.random()); b.stop(t + a + d + 0.05);
   };
   const SC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; const nt = (i, base = 392) => base * Math.pow(2, SC[H.clamp(i, 0, 10)] / 12);
-  const r = H.rnd;
+  const r = H.rnd; S.tone = tone; S.hiss = hiss; // 1打の見本（utsu_*.js）も使う
   S.float = () => { tone(260, 620, 0.7, 0.13, 'sine', 0, 0.2); tone(390, 930, 0.7, 0.08, 'sine', 0.06, 0.2); hiss(1800, 1, 0.6, 0.03, 0, 'bandpass', 4200, 0.2); };
   /** 固い土に、がつっ */
   S.thud = (k) => { tone(r(118, 128) - k * 5, 46, 0.17, 0.75); hiss(900 - k * 90, 1.1, 0.09, 0.55); hiss(r(2600, 3400), 2.4, 0.045, 0.24); for (let i = 0; i < 3; i++) hiss(r(1500, 3000), 5, 0.03, 0.12, 0.05 + i * r(0.03, 0.05)); };

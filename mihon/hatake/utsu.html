@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>1打の見本</title>
+<link rel="icon" href="img/i_hoe_old.webp">
+<link rel="stylesheet" href="style.css">
+<style>
+#bed { border-radius: 16px; background: #b9773f; box-shadow: 0 0 0 3px var(--ink), 0 9px 0 3px #7d4a26, 0 20px 16px #3a241855; }
+#soil { position: absolute; }
+#hoe { left: 0; top: 0; pointer-events: none; will-change: transform; }
+#modes { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); display: flex; gap: 10px; }
+#modes button { width: 84px; height: 84px; border-radius: 24px; background: #ecdcb6; border: 3px solid var(--ink); font-size: 15px; font-weight: 700; opacity: .72; box-shadow: 0 5px 0 #3a241877; }
+#modes button.on { background: var(--yellow); opacity: 1; transform: translateY(3px); box-shadow: 0 2px 0 #3a241877; }
+#modes svg { display: block; width: 36px; margin: 0 auto 3px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div id="st">
+  <div id="world"><img id="scene" src="img/scene.webp" alt=""><div id="bed"><canvas id="soil"></canvas></div></div>
+  <div id="cat"><i></i><img src="img/cat.webp" alt=""><img src="img/cat_joy.webp" alt=""><em></em></div>
+  <canvas id="hoe"></canvas>
+  <canvas id="fx"></canvas>
+  <div id="hint"><i></i><img src="img/finger.webp" alt=""></div>
+  <div id="modes">
+    <button data-m="aim"><svg viewBox="0 0 36 36"><path d="M4 9l8 6-2 8 9 3 3 8M12 15l9-4 11 3M19 26l9-5"/></svg>ねらう</button>
+    <button data-m="beat"><svg viewBox="0 0 36 36"><path d="M3 26q5-20 10 0q5-20 10 0q5-20 10 0"/></svg>リズム</button>
+  </div>
+  <button id="snd" aria-label="音"><img src="img/oto.webp" alt=""><svg viewBox="0 0 40 40"><path d="M7 35L34 6"/></svg></button>
+  <button id="mark" aria-label="記録"><i></i><i></i><i></i></button>
+  <div id="rec"></div>
+</div>
+<script src="js/base.js"></script><script src="js/sound.js"></script><script src="js/fx.js"></script><script src="js/hint.js"></script>
+<script src="js/utsu_soil.js"></script><script src="js/utsu_dig.js"></script><script src="js/utsu_hoe.js"></script><script src="js/utsu_main.js"></script>
+</body>
+</html>
