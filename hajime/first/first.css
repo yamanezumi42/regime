@@ -1,0 +1,60 @@
+/* 初めての人用：ホーム画面に置く画面（.fi-put）と、まっ暗な中の光（.fi-light）。色は theme/base.css の変数だけ */
+@media (display-mode: standalone) { html { --page-bg: var(--c-yami); } }
+html[data-at="app"] { --page-bg: var(--c-yami); }
+html[data-at="app"] body { padding: 0; }
+body::before, body::after { display: none; }
+#first { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* 置く画面 */
+.fi-put { max-width: 430px; margin: 0 auto; padding: 10px 14px calc(18px + env(safe-area-inset-bottom)); }
+.fi-head { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
+.fi-logo { width: 84px; height: 84px; border-radius: 20px; margin-bottom: 6px; }
+.fi-nui { width: 104px; height: 104px; object-fit: contain; }
+.fi-komas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fi-komas li { position: relative; background: var(--c-paper); border: 3px solid var(--c-kawa); border-radius: var(--radius); padding: 12px 12px 14px 30px; overflow: hidden;
+  outline: 2px dashed var(--c-ito); outline-offset: -8px; }
+.fi-komas svg { display: block; width: 100%; height: auto; }
+.fi-no { position: absolute; left: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 1;
+  background: var(--c-accent); border: 2px solid var(--c-kawa); font-size: 18px; font-weight: 800; }
+.fi-one { display: grid; justify-items: center; gap: 18px; padding-top: 24px; }
+.fi-big { width: 168px; height: 168px; }
+.fi-say { margin: 0; font-size: 24px; font-weight: 800; }
+.fi-btn { display: block; width: min(300px, 100%); padding: 16px; border-radius: var(--radius); text-align: center; text-decoration: none; font-size: 20px; font-weight: 800;
+  background: var(--c-kawa); color: var(--c-paper); box-shadow: 0 5px 0 var(--c-kawa2); }
+.fi-btn.sub { background: var(--c-paper); color: var(--c-fg); box-shadow: 0 4px 0 var(--c-nui); font-size: 17px; }
+
+/* こまの絵 */
+.k-l { fill: none; stroke: var(--c-fg); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.k-l.dim { stroke: var(--c-ito); }
+.k-dot { fill: var(--c-fg); }
+.k-bar { fill: var(--c-surface); stroke: var(--c-nui); stroke-width: 1.5; }
+.k-dust { fill: var(--c-line); }
+.k-menu, .k-sheet { fill: var(--c-bg); stroke: var(--c-nui); stroke-width: 1.5; }
+.k-hr { stroke: var(--c-line); stroke-width: 1.5; }
+.k-hit { fill: var(--c-paper); }
+.k-go, .k-sw { fill: var(--c-good); }
+.k-knob { fill: var(--c-paper); }
+.k-t { fill: var(--c-fg); font-family: var(--font); font-weight: 700; font-size: 16px; }
+.k-t.big { font-size: 21px; }
+.k-t.small { font-size: 15px; }
+.k-t.tiny { font-size: 12.5px; }
+.k-t.mid { text-anchor: middle; }
+.k-t.white { fill: var(--c-paper); }
+.k-ring { fill: none; stroke: var(--c-new); stroke-width: 4; animation: fi-ring 1.6s ease-in-out infinite; }
+.k-ring.n2 { animation-delay: .8s; }
+.k-rim { fill: var(--c-ito); stroke: var(--c-kawa); stroke-width: 3; }
+.k-face { fill: var(--c-paper); stroke: var(--c-kawa); stroke-width: 2; }
+.k-tick { stroke: var(--c-kawa); stroke-width: 3; stroke-linecap: round; }
+.k-n { fill: var(--c-new); }
+.k-s { fill: var(--c-kawa); }
+@keyframes fi-ring { 50% { opacity: .35; } }
+
+/* 光 */
+html[data-at="app"] #first { display: grid; place-items: center; overflow: hidden; }
+.fi-light { position: relative; width: 220px; height: 220px; display: grid; place-items: center; outline: none; }
+.fi-light i, .fi-light b { grid-area: 1 / 1; border-radius: 50%; transition: scale 1.6s ease-out, opacity 1.6s ease-out; }
+.fi-light i { width: 200px; height: 200px; opacity: .5; scale: .6; background: radial-gradient(closest-side, var(--c-mi), transparent); animation: fi-iki 5s ease-in-out infinite; }
+.fi-light b { width: 22px; height: 22px; background: radial-gradient(closest-side, var(--c-rz-foam), var(--c-mi) 60%, transparent); animation: fi-iki 5s ease-in-out infinite; }
+.fi-light.on i { opacity: .85; scale: 1.05; }
+.fi-light.on b { scale: 1.35; }
+@keyframes fi-iki { 0%, 100% { transform: scale(.78); filter: opacity(.6); } 50% { transform: scale(1); filter: opacity(1); } }

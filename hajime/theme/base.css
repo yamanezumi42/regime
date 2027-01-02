@@ -1,0 +1,67 @@
+@font-face { font-family: "Murecho"; src: url("../fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* 親：色の値を書くのはこのファイルだけ（SPEC §4-2）。子・孫は var(--…) で指すだけ。 */
+:root {
+  /* 地と字（2027-01-01 新しい見た目。正本＝見本/新しい見た目/色と形の表.md） */
+  --c-bg: #f6efdd; --c-surface: #e9dfc6; --c-line: #ddd0b1; --c-fg: #4a4035; --c-fg-dim: #63573b;
+  --c-accent: #f4c550; /* 黄：地だけに使う（字に使うと読めない） */
+  --c-warn: #a93c2a; --c-good: #17796a; --c-on-item: #4a4035; --c-shade: #4a40356b;
+  --c-btn: #4a4035; --c-nui: #d9ccac; --c-mi: #43cbb6; --c-new: #d8604c; --c-paper: #fffaf0; --c-faint: #776b54;
+  --c-r1: #dcd0b3; --c-r2: #b9d3a4; --c-r3: #9fcad6; --c-r4: #f0c777; --c-r5: #e8a88e; --c-r6: #c5b1e2; --c-r7: #e9b9b5;
+  --c-kawa: #8d4e2b; --c-kawa2: #6d3a1e; --c-ito: #d29a63;
+  /* 影はぼかさない（下へずらすだけ） */
+  --c-sh: #4a403538; --c-sh2: #4a403530; --c-sh3: #4a403522; --c-seam: #4a40352e; --c-stamp: #d8604c24; --c-veil: #f6efdd80; --c-han: #f6efddcc;
+  /* 項目の色 */
+  --c-c1: #c7bfb4; --c-c2: #98d2b8; --c-c3: #a2addf; --c-c4: #cea1c8; --c-c5: #84b5d5; --c-c6: #76bbbd; --c-c7: #9db985; --c-c8: #f3ca8a;
+  --c-c9: #e39e91; --c-c10: #c4def4; --c-c11: #bbaf7f; --c-c12: #f8bbc7; --c-c13: #e5eaae; --c-c14: #a2b3b4; --c-c15: #d6caed; --c-c16: #cda889;
+  --c-c17: #c2edec; /* 水色：名前に「準備」が付く小分類だけ（2026-12-01 本人） */
+  /* 記録のカレンダー：勉強の分の6段・上下の色・筋トレ・選んだ日・未来の日の字 */
+  --c-h0: var(--c-surface); --c-h1: #f3dfae; --c-h2: #f4d184; --c-h3: #f4c050; --c-h4: #eda63c; --c-h5: #ee9e5c;
+  --c-up: #17796a; --c-down: #a93c2a; --c-gym: #4a4035; --c-accent-deep: #eda63c; --c-sel: #4a4035; --c-off: #776b54;
+  --c-train-num: #1f5f93; --c-train-num-on: #164a86;
+
+  /* リュズ（実行中の絵の演出・吹き出し。2027-01-01） */
+  --c-rz-ink: #3b2417; --c-rz-gold: #ffc94d; --c-rz-white: #ffffff; --c-rz-foam: #eef8ff; --c-rz-cream: #fff4e2; --c-rz-sweat: #bfe6fa;
+  --c-rz-water: #9fdcf7; --c-rz-lamp: #ffe27a; --c-rz-coral: #ff9d8a; --c-rz-mint: #8fe0d2;
+
+  --c-yami: #0b0d12; /* 始まりのお話の、まっ暗な部屋 */
+  --c-room-wall: #f7d6bd; /* リュズの部屋：背景の絵が出るまでの壁 */
+
+  /* 字はこの1つだけ（全部入り・fonts/OFL.txt） */
+  --font: "Murecho", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+  --font-num: var(--font);
+  --radius: 26px;
+  --radius-s: 16px;
+  --gap: 12px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+/* 外枠（2026-12-01）：文書そのものは動かさない。動くのは #app の中だけ（iOS で固定の物の位置と押す所がずれるのを防ぐ）。
+   --page-bg は実行・入口の時に項目の色へ向け直す（画面の端の端まで同じ色にする）。
+   2026-12-01b：上の端（時刻・電池の所）は body の余白にして中身を潜らせない。高さは 100%（実機の窓の高さ）。
+   iOS のホーム画面アプリで窓が画面より短い時（下に --clip-gap の分だけ描かれない帯が出る）は main.js が --clip-gap を入れる */
+html { height: 100%; background: var(--page-bg, var(--c-bg)); color: var(--c-fg); font-family: var(--font); font-weight: 500; font-variant-numeric: tabular-nums; overflow: hidden; }
+body { margin: 0; position: fixed; top: 0; left: 0; right: 0; height: 100%; overflow: hidden;
+  padding-top: calc(env(safe-area-inset-top) + var(--top-extra, 0px));
+  display: flex; flex-direction: column; background: var(--page-bg, var(--c-bg));
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+/* 2026-12-01d：窓の外の帯（iOS が描く・ページからは塗れない）は body の色になる（実機のこま 12-01c）。
+   2027-01-01：body はいつも1色（ふだん＝クリーム・入口と実行＝行の色）。時刻の所に別の色や絵を敷かない（敷くと下の帯まで同じ色になる） */
+/* 時刻と電池の後ろだけに敷く革の札（2027-01-01）：iPhone の時刻と電池の字はいつも白（black-translucent）で、クリームや行の色の上では読めない。
+   body の色と、上の端の真ん中（ノッチの所）は変えない＝窓の外の下の帯の色に響かせない。ノッチの無い窓・横向き・ブラウザでは高さ0＝出ない */
+body::before, body::after { content: ""; position: absolute; z-index: 2000; top: 0; width: calc(50% - 78px); height: env(safe-area-inset-top); background: var(--c-btn); pointer-events: none; }
+body::before { left: 0; border-bottom-right-radius: 20px; }
+body::after { right: 0; border-bottom-left-radius: 20px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg.ic { width: 24px; height: 24px; display: block; }
+/* #app＝流れる所（画面 #view を入れる）。共通のヘッダー #hd は #app の外・上にあり、流しても動かない（2026-12-22） */
+#app { flex: 1; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; }
+#view { zoom: var(--ui-zoom, 1); }
+#app:is([data-screen="home"], [data-screen="result"]) #view { min-height: 100%; display: flex; flex-direction: column; }
+#app[data-screen="home"] .home, #app[data-screen="result"] .res { flex: 1; width: 100%; min-height: 0; }
+#app[data-screen="run"], #app[data-screen="start"] { overflow: hidden; }
+#app[data-screen="run"] #view, #app[data-screen="start"] #view { zoom: 1; }
+/* --hd-h＝共通のヘッダーの高さ（screens/header/）。--hd-mini-w＝実行・入口で右上に残す音のボタンの幅（上の行はこの分だけ右を空ける）。
+   --safe-b＝下の安全な余白（窓の外に出た分は引く）。--top-extra＝窓が短い時に上の端のぼかしの分だけ下げる（main.js） */
+:root { --hd-h: 56px; --hd-mini-w: 56px; --top-pad: 8px;
+  --safe-b: max(0px, calc(env(safe-area-inset-bottom) - var(--clip-gap, 0px))); }

@@ -1,0 +1,15 @@
+{
+  "name": "リジーム",
+  "short_name": "リジーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    { "src": "first/mark/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "first/mark/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "first/mark/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
