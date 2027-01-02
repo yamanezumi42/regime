@@ -1,0 +1,35 @@
+:root { --bg: #efeae0; --line: #b9b1a2; --ink: #3b362e; --mi: #6fae3d; --ki: #a9743f; --mizu: #4a90c8; --ryo: #e08a3c; --akari: #e9b92f; --dekita: #b4dc3c; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--ink); font: 700 14px/1 -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; position: fixed; inset: 0; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#top { position: fixed; left: 0; right: 0; top: 0; padding-top: env(safe-area-inset-top); pointer-events: none; }
+#top > * { pointer-events: none; } #top button { pointer-events: auto; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; touch-action: none; }
+#sora { height: 56px; position: relative; }
+#dot { position: absolute; left: 0; top: 0; width: 48px; height: 48px; pointer-events: auto; }
+#dot::after { content: ""; position: absolute; left: 10px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: #0003; }
+#tsuki { position: absolute; right: 4px; top: 4px; width: 46px; height: 46px; }
+#tsuki svg { width: 22px; height: 22px; }
+#fuda { height: 92px; padding: 6px 8px 4px; display: flex; gap: 6px; }
+.fuda { flex: 1; min-width: 0; background: #fff; border: 2px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 2px; position: relative; }
+.fuda:active { transform: scale(.96); }
+.fuda .na { font-size: 12px; } .fuda .kawaru { display: flex; align-items: center; gap: 4px; height: 24px; } .fuda .kawaru em { width: 0; height: 0; border: 5px solid transparent; border-left-color: var(--line); border-right: 0; }
+.fuda .nedan { display: flex; gap: 7px; font-size: 13px; } .nedan span { display: inline-flex; align-items: center; gap: 2px; } .nedan span.ok { color: var(--mi); }
+.fuda.hitotsu { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 6px 10px; flex: 3; flex-wrap: wrap; align-content: center; }
+.hitotsu .bo { flex-basis: 100%; display: flex; gap: 8px; } .hitotsu .bo span { flex: 1; display: flex; align-items: center; gap: 3px; font-size: 13px; }
+.bo b { flex: 1; height: 8px; border-radius: 4px; background: #e5dfd2; overflow: hidden; } .bo b i { display: block; height: 100%; border-radius: 4px; transition: width .25s; }
+.fuda.dekita { background: var(--dekita); border-color: #6f9a12; animation: puku 1.1s infinite; }
+@keyframes puku { 50% { transform: scale(1.025); } }
+.naoshi { flex: 1; border: 2px dashed var(--line); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 62px; }
+.naoshi.tomari { opacity: .5; } .naoshi.atarashi { background: var(--dekita); border-style: solid; }
+.hajimete .fuda[data-l] { animation: puku 1.1s infinite; }
+#mono { height: 30px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+#mono span { display: flex; align-items: center; gap: 4px; min-width: 48px; transition: transform .12s; } #mono span.pon { transform: scale(1.3); }
+svg { display: block; flex: none; }
+#owari { position: fixed; inset: 0; background: #1d2440d9; color: #f3efe6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; animation: yoru 1.6s both; }
+#owari[hidden], #ita[hidden] { display: none; } @keyframes yoru { from { opacity: 0; } }
+#owari .narabu { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 300px; } #owari .narabu span { display: flex; gap: 4px; align-items: center; }
+#owari button, #ita button { min-width: 78px; min-height: 48px; border-radius: 10px; background: #f3efe6; color: var(--ink); padding: 0 12px; }
+#ita { position: fixed; inset: 0; background: #fffffff2; overflow: auto; padding: calc(env(safe-area-inset-top) + 12px) 14px 30px; touch-action: pan-y; }
+#ita p { margin: 14px 0 6px; font-size: 13px; } #ita .r { display: flex; gap: 6px; flex-wrap: wrap; } #ita button { background: #e9e3d6; min-width: 62px; min-height: 44px; } #ita button.on { background: var(--dekita); }
+#ita table { border-collapse: collapse; font-size: 13px; line-height: 1.5; font-weight: 400; } #ita td { border: 1px solid var(--line); padding: 3px 8px; }
